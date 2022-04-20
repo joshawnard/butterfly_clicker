@@ -1,4 +1,6 @@
 import React, { useEffect, useState } from 'react';
+import Inventory from './components/Inventory';
+import Plots from './components/Plots';
 
 import ResourceBar from './components/ResourceBar';
 import GameContext, { GameContextInterface } from './GameContext';
@@ -21,11 +23,18 @@ const CURRENCY_NAME = 'Crystalis';
 const FENNEL_PRICE = 9;
 
 const ButterflyClicker = () => {
+  const [GAME_INTERVAL] = useState<number>(1000);
+
+  // RESOURCES
   const [CRYSTALIS, setCrystalis] = useState<Crystalis>(0);
   const [FERTILIZER, setFertilizer] = useState<Fertilizer>(0);
   const [FERTILIZER_PER_CLICK, setFertilizerPerClick] = useState<Fertilizer>(1);
   const [TICKETS_PER_CLICK, setCrystalisPerClick] = useState<CrystalisPerClick>(1);
-  const [GAME_INTERVAL] = useState<number>(1000);
+
+  // PLOTS
+  const [CABBAGE_WHITE_PLOT_UNLOCKED, setCabbageWhitePlotUnlocked] = useState<boolean>(false);
+
+  // INVENTORY
   const [INVENTORY, setInventory] = useState<Inventory>(initialInventory);
 
   useEffect(() => {
@@ -67,6 +76,7 @@ const ButterflyClicker = () => {
 
   const setGameContext = (): GameContextInterface => {
     return {
+      CABBAGE_WHITE_PLOT_UNLOCKED,
       CRYSTALIS,
       CURRENCY_NAME,
       FERTILIZER,
@@ -93,17 +103,10 @@ const ButterflyClicker = () => {
 
         <main>
           <ResourceBar />
-
           <hr />
-
-          <div>
-            <h3>Inventory</h3>
-
-            <p>
-              Fennel seeds: {fennelSeeds}
-            </p>
-          </div>
-
+          <Plots />
+          <hr />
+          <Inventory />
           <hr />
 
           <h3>Store</h3>

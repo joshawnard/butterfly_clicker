@@ -1,6 +1,7 @@
 import { createContext } from "react";
 
 export interface GameContextInterface {
+  CABBAGE_WHITE_PLOT_UNLOCKED: boolean;
   CRYSTALIS: number;
   CURRENCY_NAME: string;
   FERTILIZER: number;
