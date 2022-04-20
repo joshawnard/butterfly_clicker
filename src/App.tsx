@@ -2,14 +2,25 @@ import React, { useEffect, useState } from 'react';
 import './App.css';
 
 type Gold = number;
-type GoldPerClick = number
+type GoldPerClick = number;
+
+interface Inventory {
+  fennelSeeds: number;
+}
+
+const initialInventory = {
+  fennelSeeds: 0,
+};
+
+const FENNEL_PRICE = 9;
 
 function App() {
   // Handle Globals here
   // TODO: need a Provider & context
   const [GOLD, setGold] = useState<Gold>(0);
   const [GOLD_PER_CLICK, setGoldPerClick] = useState<GoldPerClick>(1);
-  const [GAME_INTERVAL, setGameInterval] = useState<number>(1000)
+  const [GAME_INTERVAL, setGameInterval] = useState<number>(1000);
+  const [INVENTORY, setInventory] = useState<Inventory>(initialInventory);
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -33,6 +44,20 @@ function App() {
   const handleGoldPerClickIncrease = () => {
     setGoldPerClick(GOLD_PER_CLICK + GOLD_PER_CLICK)
   };
+
+  const handleBuy = ({ price, name }: { price: number; name: string; }) => {
+    if (GOLD - price <= 0) {
+      throw Error('Not enough gold');
+    } else {
+      setGold(GOLD - price);
+      setInventory({
+        ...INVENTORY,
+        fennelSeeds: INVENTORY.fennelSeeds + 1,
+      });
+    }
+  };
+
+  const { fennelSeeds } = INVENTORY;
 
   return (
     <div className="App">
@@ -61,6 +86,14 @@ function App() {
           CLICK ME
         </button>
 
+        <div>
+          Inventory:
+
+          <p>
+            Fennel seeds: {fennelSeeds}
+          </p>
+        </div>
+
         <button
             onClick={handleGoldPerClickIncrease}
           >
@@ -71,9 +104,17 @@ function App() {
           Store
         </h3>
 
-        {/*<button>*/}
-        {/*  */}
-        {/*</button>*/}
+        <h4>Fennel seeds (1)</h4>
+        <button
+          onClick={() => {
+            handleBuy({
+              name: 'fennel',
+              price: FENNEL_PRICE,
+            });
+          }}
+        >
+          Buy Fennel seeds
+        </button>
       </main>
     </div>
   );
