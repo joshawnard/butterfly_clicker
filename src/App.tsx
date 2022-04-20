@@ -18,6 +18,9 @@ const initialInventory: Inventory = {
 const CURRENCY_NAME = 'Crystalis';
 const FENNEL_PRICE = 9;
 
+
+// TODO: move this into entry component ButterflyClicker
+// See if you can run tests on that
 function App() {
   const [CRYSTALIS, setCrystalis] = useState<Crystalis>(0);
   const [TICKETS_PER_CLICK, setCrystalisPerClick] = useState<CrystalisPerClick>(1);
@@ -90,7 +93,7 @@ function App() {
           <button
             onClick={handleSetCrystalis}
           >
-            CLICK ME
+            Mine Crystalis
           </button>
 
           <hr />
