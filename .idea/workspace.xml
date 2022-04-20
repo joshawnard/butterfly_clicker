@@ -2,6 +2,9 @@
 <project version="4">
   <component name="ChangeListManager">
     <list default="true" id="a0b6a10f-feb0-4052-8c4c-b894e1a5dff9" name="Changes" comment="">
+      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/butterfly_clicker/node_modules/.cache/default-development/0.pack" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/butterfly_clicker/node_modules/.cache/default-development/index.pack" beforeDir="false" />
       <change beforePath="$PROJECT_DIR$/src/App.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/App.tsx" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
@@ -41,7 +44,7 @@
       <option name="number" value="Default" />
       <option name="presentableId" value="Default" />
       <updated>1650418494903</updated>
-      <workItem from="1650418496324" duration="5163000" />
+      <workItem from="1650418496324" duration="6886000" />
     </task>
     <servers />
   </component>

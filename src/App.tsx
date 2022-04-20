@@ -1,6 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import './App.css';
 
+import butterflyImg from './images/blue-butterfly.png';
+
+// type Karma = number;
 type Gold = number;
 type GoldPerClick = number;
 
@@ -12,14 +15,16 @@ const initialInventory = {
   fennelSeeds: 0,
 };
 
+const CURRENCY_NAME = 'monies';
 const FENNEL_PRICE = 9;
 
 function App() {
   // Handle Globals here
   // TODO: need a Provider & context
+  // const [KARMA, setKarma] = useState<Karma>(0);
   const [GOLD, setGold] = useState<Gold>(0);
   const [GOLD_PER_CLICK, setGoldPerClick] = useState<GoldPerClick>(1);
-  const [GAME_INTERVAL, setGameInterval] = useState<number>(1000);
+  const [GAME_INTERVAL] = useState<number>(1000);
   const [INVENTORY, setInventory] = useState<Inventory>(initialInventory);
 
   useEffect(() => {
@@ -46,8 +51,8 @@ function App() {
   };
 
   const handleBuy = ({ price, name }: { price: number; name: string; }) => {
-    if (GOLD - price <= 0) {
-      throw Error('Not enough gold');
+    if (GOLD - price < 0) {
+      throw Error(`Not enough ${CURRENCY_NAME}`);
     } else {
       setGold(GOLD - price);
       setInventory({
@@ -62,22 +67,20 @@ function App() {
   return (
     <div className="App">
       <header className="App-header">
+        <img src={butterflyImg} alt="blue butterfly" />
+
         <h1>
           Butterfly Garden Clicker
         </h1>
-
-        {/*<h2>*/}
-        {/*  Raise Butterflies! Grow your garden and attract different species.*/}
-        {/*</h2>*/}
       </header>
 
       <main>
         <p>
-          Gold: {GOLD}
+          {CURRENCY_NAME}: {GOLD}
         </p>
 
         <p>
-          Gold per click: {GOLD_PER_CLICK}
+          {CURRENCY_NAME} per click: {GOLD_PER_CLICK}
         </p>
 
         <button
@@ -86,25 +89,26 @@ function App() {
           CLICK ME
         </button>
 
-        <div>
-          Inventory:
-
-          <p>
-            Fennel seeds: {fennelSeeds}
-          </p>
-        </div>
-
         <button
             onClick={handleGoldPerClickIncrease}
           >
             Double GPC
         </button>
 
-        <h3>
-          Store
-        </h3>
+        <hr />
 
-        <h4>Fennel seeds (1)</h4>
+        <div>
+          <h3>Inventory</h3>
+
+          <p>
+            Fennel seeds: {fennelSeeds}
+          </p>
+        </div>
+
+        <hr />
+
+        <h3>Store</h3>
+        <h4>Fennel seeds ({FENNEL_PRICE} {CURRENCY_NAME})</h4>
         <button
           onClick={() => {
             handleBuy({
