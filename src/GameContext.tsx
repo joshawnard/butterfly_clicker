@@ -2,6 +2,11 @@ import { createContext } from "react";
 
 export interface GameContextInterface {
   CRYSTALIS: number;
+  CURRENCY_NAME: string;
+  FERTILIZER: number;
+  handleSetCrystalis: () => void;
+  handleSetFertilizer: () => void;
+  TICKETS_PER_CLICK: number;
 };
 
 const GameContext = createContext({} as GameContextInterface);

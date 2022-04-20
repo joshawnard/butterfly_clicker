@@ -1,11 +1,13 @@
 import React, { useEffect, useState } from 'react';
 
+import ResourceBar from './components/ResourceBar';
 import GameContext, { GameContextInterface } from './GameContext';
 
 import butterflyImg from './images/blue-butterfly.png';
 
 type Crystalis = number;
 type CrystalisPerClick = number;
+type Fertilizer = number;
 
 interface Inventory {
   fennelSeeds: number;
@@ -20,6 +22,8 @@ const FENNEL_PRICE = 9;
 
 const ButterflyClicker = () => {
   const [CRYSTALIS, setCrystalis] = useState<Crystalis>(0);
+  const [FERTILIZER, setFertilizer] = useState<Fertilizer>(0);
+  const [FERTILIZER_PER_CLICK, setFertilizerPerClick] = useState<Fertilizer>(1);
   const [TICKETS_PER_CLICK, setCrystalisPerClick] = useState<CrystalisPerClick>(1);
   const [GAME_INTERVAL] = useState<number>(1000);
   const [INVENTORY, setInventory] = useState<Inventory>(initialInventory);
@@ -42,6 +46,10 @@ const ButterflyClicker = () => {
     setCrystalis(CRYSTALIS + TICKETS_PER_CLICK);
   };
 
+  const handleSetFertilizer = () => {
+    setFertilizer(FERTILIZER + FERTILIZER_PER_CLICK);
+  };
+
   const handleBuy = ({ price, name }: { price: number; name: string; }) => {
     if (CRYSTALIS - price < 0) {
       // TODO: implement toast notification
@@ -60,6 +68,11 @@ const ButterflyClicker = () => {
   const setGameContext = (): GameContextInterface => {
     return {
       CRYSTALIS,
+      CURRENCY_NAME,
+      FERTILIZER,
+      handleSetCrystalis,
+      handleSetFertilizer,
+      TICKETS_PER_CLICK,
     };
   };
 
@@ -67,7 +80,11 @@ const ButterflyClicker = () => {
     <GameContext.Provider value={setGameContext()}>
       <div className="App">
         <header className="App-header">
-          <img src={butterflyImg} alt="blue butterfly" />
+          <img
+            src={butterflyImg}
+            alt="blue butterfly"
+            height={100}
+          />
 
           <h1>
             Butterfly Garden Clicker
@@ -75,23 +92,7 @@ const ButterflyClicker = () => {
         </header>
 
         <main>
-          <p>
-            <span style={{ color: 'cadetblue' }}>
-              &#9830;
-            </span>
-            {' '}
-            {CURRENCY_NAME}: {CRYSTALIS}
-          </p>
-
-          <p>
-            Ticket selling rate: {TICKETS_PER_CLICK}
-          </p>
-
-          <button
-            onClick={handleSetCrystalis}
-          >
-            Mine Crystalis
-          </button>
+          <ResourceBar />
 
           <hr />
 
