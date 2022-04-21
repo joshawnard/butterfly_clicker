@@ -1,23 +1,17 @@
 import React, { useContext } from 'react';
 
-import CrystalisIcon from './CrystalisIcon';
-import GameContext from '../GameContext';
-
-import formatInventoryItemName from '../utils/formatInventoryItemName';
-
-import { storeItem } from '../types/storeItem';
+import { storeItem } from "../types/storeItem";
+import GameContext from "../GameContext";
 
 interface Props {
   name: storeItem;
   price: number;
 }
 
-const StoreItem = ({
+const BuyItemButton = ({
   name,
   price,
-}: Props): JSX.Element => {
-  const formattedName = formatInventoryItemName(name);
-
+}: Props) => {
   const {
     CRYSTALIS,
     CURRENCY_NAME,
@@ -45,21 +39,16 @@ const StoreItem = ({
   };
 
   return (
-    <div data-testid={`inventory-item-${name}`}>
-      <h4>
-        {formattedName} - {price}<CrystalisIcon />
-      </h4>
-
-      <button
+    <button
+        data-testid={`buy-item-${name}`}
         disabled={cannotAfford(price)}
         onClick={() => {
           handleBuy({ name, price });
         }}
       >
-        Buy {formattedName}
+        Buy
       </button>
-    </div>
   );
 };
 
-export default StoreItem;
+export default BuyItemButton;
