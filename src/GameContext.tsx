@@ -1,4 +1,4 @@
-import { createContext } from "react";
+import { createContext, Dispatch, SetStateAction } from "react";
 
 export interface GameContextInterface {
   CABBAGE_WHITE_PLOT_UNLOCKED: boolean;
@@ -7,6 +7,7 @@ export interface GameContextInterface {
   FERTILIZER: number;
   handleSetCrystalis: () => void;
   handleSetFertilizer: () => void;
+  setCrystalis: Dispatch<SetStateAction<number>>;
   TICKETS_PER_CLICK: number;
 };
 
