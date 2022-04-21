@@ -1,8 +1,8 @@
-import React, { useContext } from 'react';
+import React  from 'react';
 
-import GameContext from '../GameContext';
 import { storeItem } from '../types/storeItem';
-import StoreItem from './StoreItem';
+import BuyItemButton from "./BuyItemButton";
+import formatInventoryItemName from "../utils/formatInventoryItemName";
 
 interface StoreItemInterface {
   name: storeItem;
@@ -33,16 +33,45 @@ const Store = (): JSX.Element => {
         Store
       </h3>
 
-      {
-        storeItems.map((si) => {
-          return (
-            <StoreItem
-              name={si.name}
-              price={si.price}
-            />
-          );
-        })
-      }
+      <table>
+        <thead>
+          <tr>
+            <td>
+              Item
+            </td>
+
+            <td>
+              Price
+            </td>
+
+            <td>
+              Buy
+            </td>
+          </tr>
+        </thead>
+
+        <tbody>
+        {
+          storeItems.map((si) => {
+            return (
+              <tr>
+                <td>
+                  {formatInventoryItemName(si.name)}
+                </td>
+
+                <td>
+                  {si.price}
+                </td>
+
+                <td>
+                  <BuyItemButton name={si.name} price={si.price} />
+                </td>
+              </tr>
+            );
+          })
+        }
+        </tbody>
+      </table>
     </div>
   );
 };

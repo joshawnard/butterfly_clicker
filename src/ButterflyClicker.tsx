@@ -93,11 +93,21 @@ const ButterflyClicker = () => {
         <main>
           <ResourceBar />
           <hr />
+
+          <div>
+            <div style={{ width: '50%', float: 'left' }}>
+              <Inventory />
+            </div>
+
+            <div style={{ width: '50%', float: 'left' }}>
+              <Store />
+            </div>
+          </div>
+          <div style={{ clear: 'left' }} />
+
+          <hr />
+
           <Plots />
-          <hr />
-          <Inventory />
-          <hr />
-          <Store />
         </main>
       </div>
     </GameContext.Provider>

@@ -1,4 +1,15 @@
 import React from 'react';
+import Plot from "./Plot";
+
+import { PlotInterface } from "../types/sharedInterfaces";
+
+const GAME_PLOTS: PlotInterface[] = [
+  {
+    name: 'cabbage',
+    locked: true,
+    price: 30,
+  },
+]
 
 // PLOTS PROVIDER
 const Plots = () => {
@@ -7,7 +18,11 @@ const Plots = () => {
       className="plots"
       data-testid="plots"
     >
-      PLOTS HERE LAWL
+      {
+        GAME_PLOTS.map((plot) => {
+          return <Plot plot={plot} />;
+        })
+      }
     </div>
   );
 };
