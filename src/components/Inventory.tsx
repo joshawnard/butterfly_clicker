@@ -1,19 +1,41 @@
-import React from 'react';
+import React, { useContext, useState } from 'react';
+
+import InventoryItem from './InventoryItem';
+
+import { storeItem } from '../types/storeItem';
+import GameContext from '../GameContext';
 
 const Inventory = () => {
-  return (
-    <div
-      className="inventory"
-      data-testid="inventory"
-    >
-      <h3>
-        Inventory
-      </h3>
+  const {
+    INVENTORY: {
+      cabbageSeeds,
+      fennelSeeds,
+    },
+  } = useContext(GameContext);
 
-      <p>
-        {/*Fennel seeds: {fennelSeeds}*/}
-      </p>
-    </div>
+  return (
+    <>
+      <div
+        className="inventory"
+        data-testid="inventory"
+      >
+        <h3>
+          Inventory
+        </h3>
+
+        <ul>
+          <InventoryItem
+            amount={cabbageSeeds}
+            name="cabbageSeeds"
+          />
+
+          <InventoryItem
+            amount={fennelSeeds}
+            name="fennelSeeds"
+          />
+        </ul>
+      </div>
+    </>
   );
 };
 

@@ -1,6 +1,7 @@
 import React, { useContext } from 'react';
 
 import GameContext from '../GameContext';
+import CrystalisIcon from './CrystalisIcon';
 
 const MineCrystalis = () => {
   const {
@@ -20,9 +21,7 @@ const MineCrystalis = () => {
       </p>
 
       <span>
-        <span style={{ color: 'cadetblue' }}>
-          &#9830;
-        </span>
+        <CrystalisIcon />
         {' '}
         {CURRENCY_NAME}: {CRYSTALIS}
       </span>

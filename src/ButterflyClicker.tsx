@@ -3,27 +3,31 @@ import Inventory from './components/Inventory';
 import Plots from './components/Plots';
 
 import ResourceBar from './components/ResourceBar';
+import Store from './components/Store';
 import GameContext, { GameContextInterface } from './GameContext';
 
 import butterflyImg from './images/blue-butterfly.png';
+
+import { InventoryInterface } from './types/sharedInterfaces';
+
+// ********************************************************
 
 type Crystalis = number;
 type CrystalisPerClick = number;
 type Fertilizer = number;
 
-interface Inventory {
-  fennelSeeds: number;
-}
-
-const initialInventory: Inventory = {
+const INITIAL_INVENTORY: InventoryInterface = {
+  cabbageSeeds: 0,
   fennelSeeds: 0,
 };
 
 const CURRENCY_NAME = 'Crystalis';
-const FENNEL_PRICE = 9;
 
 const ButterflyClicker = () => {
   const [GAME_INTERVAL] = useState<number>(1000);
+
+  // INVENTORY
+  const [INVENTORY, setInventory] = useState<InventoryInterface>(INITIAL_INVENTORY);
 
   // RESOURCES
   const [CRYSTALIS, setCrystalis] = useState<Crystalis>(0);
@@ -33,9 +37,6 @@ const ButterflyClicker = () => {
 
   // PLOTS
   const [CABBAGE_WHITE_PLOT_UNLOCKED, setCabbageWhitePlotUnlocked] = useState<boolean>(false);
-
-  // INVENTORY
-  const [INVENTORY, setInventory] = useState<Inventory>(initialInventory);
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -59,21 +60,6 @@ const ButterflyClicker = () => {
     setFertilizer(FERTILIZER + FERTILIZER_PER_CLICK);
   };
 
-  const handleBuy = ({ price, name }: { price: number; name: string; }) => {
-    if (CRYSTALIS - price < 0) {
-      // TODO: implement toast notification
-      throw Error(`Not enough ${CURRENCY_NAME}`);
-    } else {
-      setCrystalis(CRYSTALIS - price);
-      setInventory({
-        ...INVENTORY,
-        fennelSeeds: INVENTORY.fennelSeeds + 1,
-      });
-    }
-  };
-
-  const { fennelSeeds } = INVENTORY;
-
   const setGameContext = (): GameContextInterface => {
     return {
       CABBAGE_WHITE_PLOT_UNLOCKED,
@@ -82,6 +68,9 @@ const ButterflyClicker = () => {
       FERTILIZER,
       handleSetCrystalis,
       handleSetFertilizer,
+      INVENTORY,
+      setCrystalis,
+      setInventory,
       TICKETS_PER_CLICK,
     };
   };
@@ -108,19 +97,7 @@ const ButterflyClicker = () => {
           <hr />
           <Inventory />
           <hr />
-
-          <h3>Store</h3>
-          <h4>Fennel seeds ({FENNEL_PRICE} {CURRENCY_NAME})</h4>
-          <button
-            onClick={() => {
-              handleBuy({
-                name: 'fennel',
-                price: FENNEL_PRICE,
-              });
-            }}
-          >
-            Buy Fennel seeds
-          </button>
+          <Store />
         </main>
       </div>
     </GameContext.Provider>
