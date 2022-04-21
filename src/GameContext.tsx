@@ -1,4 +1,5 @@
-import { createContext, Dispatch, SetStateAction } from "react";
+import { createContext, Dispatch, SetStateAction } from 'react';
+import { InventoryInterface } from './types/sharedInterfaces';
 
 export interface GameContextInterface {
   CABBAGE_WHITE_PLOT_UNLOCKED: boolean;
@@ -7,7 +8,9 @@ export interface GameContextInterface {
   FERTILIZER: number;
   handleSetCrystalis: () => void;
   handleSetFertilizer: () => void;
+  INVENTORY: InventoryInterface;
   setCrystalis: Dispatch<SetStateAction<number>>;
+  setInventory: Dispatch<SetStateAction<InventoryInterface>>;
   TICKETS_PER_CLICK: number;
 };
 

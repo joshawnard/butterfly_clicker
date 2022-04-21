@@ -2,12 +2,18 @@
 <project version="4">
   <component name="ChangeListManager">
     <list default="true" id="a0b6a10f-feb0-4052-8c4c-b894e1a5dff9" name="Changes" comment="">
-      <change afterPath="$PROJECT_DIR$/src/components/InventoryItem.tsx" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/types/storeItem.ts" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/components/CrystalisIcon.tsx" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/components/Store.tsx" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/components/StoreItem.tsx" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/tests/StoreItem.test.tsx" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/types/sharedInterfaces.ts" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/utils/formatInventoryItemName.ts" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/ButterflyClicker.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/ButterflyClicker.tsx" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/GameContext.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/GameContext.tsx" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/components/Inventory.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/components/Inventory.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/components/InventoryItem.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/components/InventoryItem.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/components/MineCrystalis.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/components/MineCrystalis.tsx" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -235,7 +241,7 @@
       <workItem from="1650489598591" duration="58000" />
       <workItem from="1650489669918" duration="12000" />
       <workItem from="1650489685225" duration="3858000" />
-      <workItem from="1650497944323" duration="2750000" />
+      <workItem from="1650497944323" duration="7030000" />
     </task>
     <servers />
   </component>

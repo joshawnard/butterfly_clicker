@@ -3,9 +3,12 @@ import Inventory from './components/Inventory';
 import Plots from './components/Plots';
 
 import ResourceBar from './components/ResourceBar';
+import Store from './components/Store';
 import GameContext, { GameContextInterface } from './GameContext';
 
 import butterflyImg from './images/blue-butterfly.png';
+
+import { InventoryInterface } from './types/sharedInterfaces';
 
 // ********************************************************
 
@@ -13,10 +16,18 @@ type Crystalis = number;
 type CrystalisPerClick = number;
 type Fertilizer = number;
 
+const INITIAL_INVENTORY: InventoryInterface = {
+  cabbageSeeds: 0,
+  fennelSeeds: 0,
+};
+
 const CURRENCY_NAME = 'Crystalis';
 
 const ButterflyClicker = () => {
   const [GAME_INTERVAL] = useState<number>(1000);
+
+  // INVENTORY
+  const [INVENTORY, setInventory] = useState<InventoryInterface>(INITIAL_INVENTORY);
 
   // RESOURCES
   const [CRYSTALIS, setCrystalis] = useState<Crystalis>(0);
@@ -57,7 +68,9 @@ const ButterflyClicker = () => {
       FERTILIZER,
       handleSetCrystalis,
       handleSetFertilizer,
+      INVENTORY,
       setCrystalis,
+      setInventory,
       TICKETS_PER_CLICK,
     };
   };
@@ -83,6 +96,8 @@ const ButterflyClicker = () => {
           <Plots />
           <hr />
           <Inventory />
+          <hr />
+          <Store />
         </main>
       </div>
     </GameContext.Provider>

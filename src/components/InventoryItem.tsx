@@ -1,23 +1,23 @@
 import React, { useContext } from 'react';
 import GameContext from '../GameContext';
 
+import formatInventoryItemName from '../utils/formatInventoryItemName';
+
 interface Props {
   name: string;
-  price: number;
+  amount: number;
 }
 
 const InventoryItem = ({
   name,
-  price,
+  amount,
 }: Props): JSX.Element => {
-  const { CURRENCY_NAME } = useContext(GameContext);;
+  const { CURRENCY_NAME } = useContext(GameContext);
 
   return (
-    <div data-testid={`inventory-item-${name}`}>
-      <h4>
-        {name} - ({price} {CURRENCY_NAME.slice(1).toLowerCase()})
-      </h4>
-    </div>
+    <li data-testid={`inventory-item-${name}`}>
+      {formatInventoryItemName(name)} - {amount}
+    </li>
   );
 };
 
