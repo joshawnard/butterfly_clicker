@@ -3,10 +3,14 @@ import { render, screen, within } from '@testing-library/react';
 
 import ButterflyClicker from '../ButterflyClicker';
 import userEvent from '@testing-library/user-event';
+import INITIAL_GAME_PLOTS from "../items/initialGamePlots";
 
 describe('<Store />', () => {
   test('can click to buy', () => {
-    render(<ButterflyClicker />);
+    render(<ButterflyClicker initialCrystalis={INITIAL_GAME_PLOTS["cabbage"].price} />);
+
+    const buyCabbagePlotButton = screen.getByRole('button', { name: 'Unlock cabbage plot' });
+    userEvent.click(buyCabbagePlotButton);
 
     const mineCrystalisButton = screen
       .getByRole('button', { name: 'Mine Crystalis' });
@@ -20,7 +24,7 @@ describe('<Store />', () => {
     expect(screen.getByText('Crystalis: 9')).toBeInTheDocument();
 
     const buyCabbageButton = screen
-        .getByTestId('buy-item-cabbageSeeds');
+        .getByTestId('buy-item-cabbage.seeds');
 
     userEvent.click(buyCabbageButton);
 
@@ -28,12 +32,15 @@ describe('<Store />', () => {
   });
 
   test('cannot buy when you can\'t afford', () => {
-    render(<ButterflyClicker />);
+    render(<ButterflyClicker initialCrystalis={INITIAL_GAME_PLOTS["cabbage"].price} />)
+
+    const buyCabbagePlotButton = screen.getByRole('button', { name: 'Unlock cabbage plot' });
+    userEvent.click(buyCabbagePlotButton);
 
     expect(screen.getByText('Crystalis: 0')).toBeInTheDocument();
 
     const buyCabbageButton = screen
-        .getByTestId('buy-item-cabbageSeeds');
+        .getByTestId('buy-item-cabbage.seeds');
 
     userEvent.click(buyCabbageButton);
 

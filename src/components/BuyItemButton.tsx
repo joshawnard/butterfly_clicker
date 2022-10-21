@@ -29,11 +29,13 @@ const BuyItemButton = ({
       // TODO: implement toast notification
       throw Error(`Not enough ${CURRENCY_NAME}`);
     } else {
+      const inventoryObject = name.split(".")[0];
+
       // TODO: consider combining crystalis and inventory into one object for state update
       setCrystalis(CRYSTALIS - price);
       setInventory({
         ...INVENTORY,
-        [name]: INVENTORY[name] + 1,
+        [inventoryObject]: { seeds: INVENTORY[inventoryObject].seeds + 1 },
       });
     }
   };

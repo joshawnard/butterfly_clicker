@@ -11,7 +11,8 @@ import butterflyImg from './images/blue-butterfly.png';
 
 import INITIAL_INVENTORY from "./items/initialInventory";
 
-import { InventoryInterface } from './types/sharedInterfaces';
+import { InventoryInterface, UnlockInterface } from './types/sharedInterfaces';
+import INITIAL_UNLOCKS from "./items/initialUnlocks";
 
 // ********************************************************
 
@@ -21,14 +22,21 @@ type Fertilizer = number;
 
 const CURRENCY_NAME = 'Crystalis';
 
-const ButterflyClicker = () => {
+interface Props {
+  initialCrystalis?: number; // for test purposes
+}
+
+const ButterflyClicker = ({ initialCrystalis = 0 }: Props) => {
   const [GAME_INTERVAL] = useState<number>(1000);
+
+  // UNLOCKS
+  const [unlocks, setUnlocks] = useState<UnlockInterface>(INITIAL_UNLOCKS);
 
   // INVENTORY
   const [INVENTORY, setInventory] = useState<InventoryInterface>(INITIAL_INVENTORY);
 
   // RESOURCES
-  const [CRYSTALIS, setCrystalis] = useState<Crystalis>(0);
+  const [CRYSTALIS, setCrystalis] = useState<Crystalis>(initialCrystalis);
   const [FERTILIZER, setFertilizer] = useState<Fertilizer>(0);
   const [FERTILIZER_PER_CLICK, setFertilizerPerClick] = useState<Fertilizer>(1);
   const [TICKETS_PER_CLICK, setCrystalisPerClick] = useState<CrystalisPerClick>(1);
@@ -65,7 +73,9 @@ const ButterflyClicker = () => {
       INVENTORY,
       setCrystalis,
       setInventory,
+      setUnlocks,
       TICKETS_PER_CLICK,
+      unlocks,
     };
   };
 

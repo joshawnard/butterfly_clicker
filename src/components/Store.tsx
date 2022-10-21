@@ -1,8 +1,9 @@
-import React  from 'react';
+import React, { useContext } from 'react';
 
 import { storeItem } from '../types/storeItem';
 import BuyItemButton from "./BuyItemButton";
 import formatInventoryItemName from "../utils/formatInventoryItemName";
+import GameContext from "../GameContext";
 
 interface StoreItemInterface {
   name: storeItem;
@@ -14,16 +15,18 @@ const FENNEL_SEED_PRICE = 27;
 
 const storeItems: StoreItemInterface[] = [
   {
-    name: 'cabbageSeeds',
+    name: 'cabbage.seeds',
     price: CABBAGE_SEED_PRICE,
   },
   {
-    name: 'fennelSeeds',
+    name: 'fennel.seeds',
     price: FENNEL_SEED_PRICE,
   },
 ];
 
 const Store = (): JSX.Element => {
+  const { unlocks } = useContext(GameContext);
+
   return (
     <div
       className="store"
@@ -53,21 +56,25 @@ const Store = (): JSX.Element => {
         <tbody>
         {
           storeItems.map((si) => {
-            return (
-              <tr key={si.name}>
-                <td>
-                  {formatInventoryItemName(si.name)}
-                </td>
+            if (unlocks[si.name.split('.')[0]]) {
+              return (
+                <tr key={si.name}>
+                  <td>
+                    {formatInventoryItemName(si.name)}
+                  </td>
 
-                <td>
-                  {si.price}
-                </td>
+                  <td>
+                    {si.price}
+                  </td>
 
-                <td>
-                  <BuyItemButton name={si.name} price={si.price} />
-                </td>
-              </tr>
-            );
+                  <td>
+                    <BuyItemButton name={si.name} price={si.price} />
+                  </td>
+                </tr>
+              );
+            } else {
+              return null;
+            }
           })
         }
         </tbody>

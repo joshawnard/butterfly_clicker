@@ -8,8 +8,8 @@ import GameContext from '../GameContext';
 const Inventory = () => {
   const {
     INVENTORY: {
-      cabbageSeeds,
-      fennelSeeds,
+      cabbage: { seeds: cabbageSeeds },
+      fennel: { seeds: fennelSeeds },
     },
   } = useContext(GameContext);
 

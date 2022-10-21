@@ -1,9 +1,10 @@
 import { plotName } from "./plotName";
 
 export interface InventoryInterface {
-  cabbageSeeds: number;
-  fennelSeeds: number;
-  milkweedSeeds: number;
+  [key: string]: { seeds: number };
+  cabbage: { seeds: number };
+  fennel: { seeds: number };
+  milkweed: { seeds: number };
 }
 
 export interface PlotInterface {
@@ -17,5 +18,9 @@ export interface PlotInterface {
 export interface PlotsObjectInterface {
   [key: string]: PlotInterface;
 }
+
+export type UnlockInterface = {
+  [key: string]: boolean;
+};
 
 export default {};

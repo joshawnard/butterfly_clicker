@@ -1,26 +1,15 @@
 import React from 'react';
 import { render, screen } from '@testing-library/react';
 
-import GameContext from '../GameContext';
-import gameContextFixture from "./fixtures/gameContextFixture";
 import INITIAL_GAME_PLOTS from "../items/initialGamePlots";
-import Plots from "../components/Plots";
 import userEvent from "@testing-library/user-event";
-
-
-const gameContextMock = gameContextFixture;
+import ButterflyClicker from "../ButterflyClicker";
 
 describe("<Plots />", () => {
   describe("buy plot buttons", () => {
     test("can unlock a plot", () => {
-      const thisGameContextMock = {
-        ...gameContextMock,
-        CRYSTALIS: INITIAL_GAME_PLOTS["cabbage"].price,
-      }
       render(
-        <GameContext.Provider value={thisGameContextMock}>
-          <Plots />
-        </GameContext.Provider>
+        <ButterflyClicker initialCrystalis={INITIAL_GAME_PLOTS["cabbage"].price} />
       );
 
       const buyCabbagePlotButton = screen.getByRole('button', { name: 'Unlock cabbage plot' });
@@ -32,14 +21,8 @@ describe("<Plots />", () => {
 
     test("plots are unlocked incrementally", () => {
       // Cabbage must be unlocked before fennel
-      const thisGameContextMock = {
-        ...gameContextMock,
-        CRYSTALIS: 100000, // Plenty of monies
-      }
       render(
-        <GameContext.Provider value={thisGameContextMock}>
-          <Plots />
-        </GameContext.Provider>
+        <ButterflyClicker initialCrystalis={100000} />
       );
 
       const buyCabbagePlotButton = screen.getByRole('button', { name: 'Unlock cabbage plot' });
@@ -51,7 +34,6 @@ describe("<Plots />", () => {
       userEvent.click(buyCabbagePlotButton);
 
       // Buying previous plot unlocks the next
-
       expect(buyFennelPlotButton).not.toBeDisabled();
     });
   });

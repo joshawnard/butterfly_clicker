@@ -16,20 +16,16 @@ const BuyPlotButton = ({ plot }: Props) => {
     CRYSTALIS,
     CURRENCY_NAME,
     setCrystalis,
+    setUnlocks,
+    unlocks,
   } = useContext(GameContext);
-  const {
-    GAME_PLOTS,
-    setGamePlots,
-  } = useContext(PlotContext);
+  const { GAME_PLOTS } = useContext(PlotContext);
 
   const unlockPlot = (name: plotName) => {
-    setGamePlots({
-      ...GAME_PLOTS,
-      [name]: {
-        ...GAME_PLOTS[name],
-        unlocked: true,
-      }
-    })
+    setUnlocks({
+      ...unlocks,
+      [name]: true,
+    });
   };
 
   const cannotAfford = (price: number): boolean => {
@@ -48,12 +44,20 @@ const BuyPlotButton = ({ plot }: Props) => {
   };
 
   const lastPlotUnlockOrder = (): number => {
-    const unlockedPlots = Object.values(GAME_PLOTS).filter((plot) => {
-      return plot.unlocked;
+    let unlockedPlotNames: plotName[] = [];
+
+    Object.keys(unlocks).forEach((name) => {
+      if (unlocks[name]) {
+        unlockedPlotNames.push(name as plotName);
+      }
     });
 
-    if (unlockedPlots.length) {
-      return Math.max(...unlockedPlots.map(plot => plot.order));
+    if (unlockedPlotNames.length) {
+      return Math.max(
+        ...Object.values(GAME_PLOTS).filter((plot) => {
+          return unlockedPlotNames.includes(plot.name);
+        }).map(plot => plot.order),
+      );
     }
 
     return 0;

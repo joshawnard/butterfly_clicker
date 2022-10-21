@@ -1,2 +1,2 @@
-export type storeItem = 'fennelSeeds'
-  | 'cabbageSeeds';
+export type storeItem = 'fennel.seeds'
+  | 'cabbage.seeds';
