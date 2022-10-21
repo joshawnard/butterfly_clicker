@@ -17,4 +17,10 @@ export interface PlotsObjectInterface {
   [key: string]: PlotInterface;
 }
 
+export interface PlotInterface {
+  name: plotName,
+  locked: boolean,
+  price: number;
+}
+
 export default {};
