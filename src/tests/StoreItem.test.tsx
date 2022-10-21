@@ -20,7 +20,7 @@ describe('<Store />', () => {
     expect(screen.getByText('Crystalis: 9')).toBeInTheDocument();
 
     const buyCabbageButton = screen
-        .getByRole('button', { name: 'Buy Cabbage Seeds' });
+        .getByTestId('buy-item-cabbageSeeds');
 
     userEvent.click(buyCabbageButton);
 
@@ -33,7 +33,7 @@ describe('<Store />', () => {
     expect(screen.getByText('Crystalis: 0')).toBeInTheDocument();
 
     const buyCabbageButton = screen
-        .getByRole('button', { name: 'Buy Cabbage Seeds' });
+        .getByTestId('buy-item-cabbageSeeds');
 
     userEvent.click(buyCabbageButton);
 

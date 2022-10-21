@@ -1,8 +1,7 @@
 import { createContext, Dispatch, SetStateAction } from 'react';
-import { InventoryInterface } from './types/sharedInterfaces';
+import { InventoryInterface, PlotInterface, PlotsObjectInterface } from './types/sharedInterfaces';
 
 export interface GameContextInterface {
-  CABBAGE_WHITE_PLOT_UNLOCKED: boolean;
   CRYSTALIS: number;
   CURRENCY_NAME: string;
   FERTILIZER: number;
@@ -12,7 +11,7 @@ export interface GameContextInterface {
   setCrystalis: Dispatch<SetStateAction<number>>;
   setInventory: Dispatch<SetStateAction<InventoryInterface>>;
   TICKETS_PER_CLICK: number;
-};
+}
 
 const GameContext = createContext({} as GameContextInterface);
 

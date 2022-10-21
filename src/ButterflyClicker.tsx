@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+
 import Inventory from './components/Inventory';
 import Plots from './components/Plots';
 
@@ -8,6 +9,8 @@ import GameContext, { GameContextInterface } from './GameContext';
 
 import butterflyImg from './images/blue-butterfly.png';
 
+import INITIAL_INVENTORY from "./items/initialInventory";
+
 import { InventoryInterface } from './types/sharedInterfaces';
 
 // ********************************************************
@@ -15,11 +18,6 @@ import { InventoryInterface } from './types/sharedInterfaces';
 type Crystalis = number;
 type CrystalisPerClick = number;
 type Fertilizer = number;
-
-const INITIAL_INVENTORY: InventoryInterface = {
-  cabbageSeeds: 0,
-  fennelSeeds: 0,
-};
 
 const CURRENCY_NAME = 'Crystalis';
 
@@ -34,9 +32,6 @@ const ButterflyClicker = () => {
   const [FERTILIZER, setFertilizer] = useState<Fertilizer>(0);
   const [FERTILIZER_PER_CLICK, setFertilizerPerClick] = useState<Fertilizer>(1);
   const [TICKETS_PER_CLICK, setCrystalisPerClick] = useState<CrystalisPerClick>(1);
-
-  // PLOTS
-  const [CABBAGE_WHITE_PLOT_UNLOCKED, setCabbageWhitePlotUnlocked] = useState<boolean>(false);
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -62,7 +57,6 @@ const ButterflyClicker = () => {
 
   const setGameContext = (): GameContextInterface => {
     return {
-      CABBAGE_WHITE_PLOT_UNLOCKED,
       CRYSTALIS,
       CURRENCY_NAME,
       FERTILIZER,
@@ -93,11 +87,28 @@ const ButterflyClicker = () => {
         <main>
           <ResourceBar />
           <hr />
+
+          <button
+            onClick={() => setCrystalis(CRYSTALIS + 1000000)}
+            type="button"
+          >
+            Get Crystalis!
+          </button>
+
+          <div>
+            <div style={{ width: '50%', float: 'left' }}>
+              <Inventory />
+            </div>
+
+            <div style={{ width: '50%', float: 'left' }}>
+              <Store />
+            </div>
+          </div>
+          <div style={{ clear: 'left' }} />
+
+          <hr />
+
           <Plots />
-          <hr />
-          <Inventory />
-          <hr />
-          <Store />
         </main>
       </div>
     </GameContext.Provider>
