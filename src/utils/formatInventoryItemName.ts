@@ -1,12 +1,15 @@
 const formatInventoryItemName = (name: string): string => {
-  const rexReplacer = /([A-Z])([A-Z])([a-z])|([a-z])([A-Z])/g;
-  const rexName = name
-    .replace(rexReplacer, '$1$4 $2$3$5');
-  const formattedName = rexName
+  const split = name.split(".");
+  const type = split[0];
+  const objname = split[1]
+  // const rexReplacer = /([A-Z])([A-Z])([a-z])|([a-z])([A-Z])/g;
+  // const rexName = name
+  //   .replace(rexReplacer, '$1$4 $2$3$5');
+  const formattedType = type
     .charAt(0)
-    .toUpperCase() + rexName.slice(1)
+    .toUpperCase() + type.slice(1)
 
-  return formattedName;
+  return `${formattedType} ${objname}`;
 };
 
 export default formatInventoryItemName;

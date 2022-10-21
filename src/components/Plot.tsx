@@ -10,11 +10,7 @@ interface Props {
 
 const Plot = ({ plot }: Props): JSX.Element => {
   const { unlocks } = useContext(GameContext);
-  const { name, unlocked } = plot;
-
-  console.log(unlocks);
-  console.log(name);
-  console.log(unlocks[name])
+  const { name } = plot;
 
   if (!unlocks[name]) {
     return (

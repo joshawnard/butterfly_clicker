@@ -28,7 +28,7 @@ describe('<Store />', () => {
 
     userEvent.click(buyCabbageButton);
 
-    expect(within(screen.getByTestId('inventory')).getByText('Cabbage Seeds - 1')).toBeInTheDocument();
+    expect(within(screen.getByTestId('inventory')).getByText('Cabbage seeds - 1')).toBeInTheDocument();
   });
 
   test('cannot buy when you can\'t afford', () => {
@@ -47,6 +47,6 @@ describe('<Store />', () => {
     // TODO: after adding toast notification
     // expect(screen.getByText('Not enough crystalis')).toBeInTheDocument();
 
-    expect(within(screen.getByTestId('inventory')).getByText('Cabbage Seeds - 0')).toBeInTheDocument();
+    expect(within(screen.getByTestId('inventory')).getByText('Cabbage seeds - 0')).toBeInTheDocument();
   });
 });

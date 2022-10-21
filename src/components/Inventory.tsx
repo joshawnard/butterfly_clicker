@@ -26,12 +26,12 @@ const Inventory = () => {
         <ul>
           <InventoryItem
             amount={cabbageSeeds}
-            name="cabbageSeeds"
+            name="cabbage.seeds"
           />
 
           <InventoryItem
             amount={fennelSeeds}
-            name="fennelSeeds"
+            name="fennel.seeds"
           />
         </ul>
       </div>
