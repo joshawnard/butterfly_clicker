@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+
 import Inventory from './components/Inventory';
 import Plots from './components/Plots';
 
@@ -8,8 +9,9 @@ import GameContext, { GameContextInterface } from './GameContext';
 
 import butterflyImg from './images/blue-butterfly.png';
 
-import { InventoryInterface } from './types/sharedInterfaces';
 import INITIAL_INVENTORY from "./items/initialInventory";
+
+import { InventoryInterface } from './types/sharedInterfaces';
 
 // ********************************************************
 

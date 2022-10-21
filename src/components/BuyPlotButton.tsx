@@ -2,8 +2,9 @@ import React, { useContext } from 'react';
 
 import { plotName } from "../types/plotName";
 import GameContext from "../GameContext";
-import { PlotInterface } from "../types/sharedInterfaces";
 import PlotContext from "../contexts/PlotContext";
+
+import { PlotInterface } from "../types/sharedInterfaces";
 
 interface Props {
   plot: PlotInterface;

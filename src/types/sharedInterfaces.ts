@@ -10,17 +10,12 @@ export interface PlotInterface {
   name: plotName,
   order: number;
   price: number;
+  // size: number;
   unlocked: boolean,
 }
 
 export interface PlotsObjectInterface {
   [key: string]: PlotInterface;
-}
-
-export interface PlotInterface {
-  name: plotName,
-  locked: boolean,
-  price: number;
 }
 
 export default {};
