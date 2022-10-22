@@ -36,5 +36,29 @@ describe("<Plots />", () => {
       // Buying previous plot unlocks the next
       expect(buyFennelPlotButton).not.toBeDisabled();
     });
+
+    test("can plant seeds to increase plants", () => {
+      render(
+        <ButterflyClicker initialCrystalis={100000} />
+      )
+
+      const buyCabbagePlotButton = screen.getByRole('button', { name: 'Unlock cabbage plot' });
+
+      userEvent.click(buyCabbagePlotButton);
+
+      const buyCabbageSeedsButton = screen.getByTestId('buy-item-cabbage.seeds');
+
+      userEvent.click(buyCabbageSeedsButton);
+      userEvent.click(buyCabbageSeedsButton);
+      userEvent.click(buyCabbageSeedsButton);
+
+      const plantCabbageSeedsButton = screen.getByTestId('plant-cabbage-seeds');
+
+      userEvent.click(plantCabbageSeedsButton);
+      userEvent.click(plantCabbageSeedsButton);
+      userEvent.click(plantCabbageSeedsButton);
+
+      expect(screen.getByText("cabbage plants: 3")).toBeInTheDocument()
+    });
   });
 });

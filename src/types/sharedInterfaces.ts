@@ -10,6 +10,7 @@ export interface InventoryInterface {
 export interface PlotInterface {
   name: plotName,
   order: number;
+  plants: number;
   price: number;
   // size: number;
   unlocked: boolean,

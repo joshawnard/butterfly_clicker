@@ -10,9 +10,9 @@ import GameContext, { GameContextInterface } from './GameContext';
 import butterflyImg from './images/blue-butterfly.png';
 
 import INITIAL_INVENTORY from "./items/initialInventory";
+import INITIAL_UNLOCKS from "./items/initialUnlocks";
 
 import { InventoryInterface, UnlockInterface } from './types/sharedInterfaces';
-import INITIAL_UNLOCKS from "./items/initialUnlocks";
 
 // ********************************************************
 

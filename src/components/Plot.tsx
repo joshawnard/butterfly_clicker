@@ -4,6 +4,7 @@ import { PlotInterface } from "../types/sharedInterfaces";
 import BuyPlotButton from "./BuyPlotButton";
 import GameContext from "../GameContext";
 import PlantSeedButton from "./PlantSeedButton";
+import PlotContext from "../contexts/PlotContext";
 
 interface Props {
   plot: PlotInterface;
@@ -11,7 +12,9 @@ interface Props {
 
 const Plot = ({ plot }: Props): JSX.Element => {
   const { unlocks } = useContext(GameContext);
+  const { GAME_PLOTS } = useContext(PlotContext)
   const { name } = plot;
+  const { plants } = GAME_PLOTS[name];
 
   if (!unlocks[name]) {
     return (
@@ -29,7 +32,7 @@ const Plot = ({ plot }: Props): JSX.Element => {
 
       <PlantSeedButton plotName={name} />
 
-      <h4>{name} plants: </h4>
+      <h4>{name} plants: {plants}</h4>
     </div>
   );
 };
