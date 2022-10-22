@@ -1,16 +1,15 @@
-import React, { useContext, useState } from 'react';
+import React, { useContext } from 'react';
 
 import InventoryItem from './InventoryItem';
 
-import { storeItem } from '../types/storeItem';
 import GameContext from '../GameContext';
+
+import { plotName } from "../types/plotName";
 
 const Inventory = () => {
   const {
-    INVENTORY: {
-      cabbage: { seeds: cabbageSeeds },
-      fennel: { seeds: fennelSeeds },
-    },
+    INVENTORY,
+    unlocks,
   } = useContext(GameContext);
 
   return (
@@ -23,17 +22,39 @@ const Inventory = () => {
           Inventory
         </h3>
 
-        <ul>
-          <InventoryItem
-            amount={cabbageSeeds}
-            name="cabbage.seeds"
-          />
+        {
+          Object.entries(INVENTORY).map((inventory) => {
+            if (unlocks[inventory[0]]) {
+              const name = inventory[0] as plotName; // cabbage, fennel, etc
 
-          <InventoryItem
-            amount={fennelSeeds}
-            name="fennel.seeds"
-          />
-        </ul>
+              return (
+                // TODO: InventorySection component
+                <div key={name}>
+                  <h4>{name}</h4>
+
+                  <ul>
+                    {
+                      Object.entries(inventory[1]).map((item) => {
+                        const itemName = item[0];
+
+                        return (
+                          <InventoryItem
+                            key={itemName}
+                            amount={item[1]}
+                            name={itemName}
+                            plotName={name}
+                          />
+                        );
+                      })
+                    }
+                  </ul>
+                </div>
+              );
+            }
+
+            return null;
+          })
+        }
       </div>
     </>
   );

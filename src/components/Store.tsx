@@ -11,7 +11,8 @@ interface StoreItemInterface {
 }
 
 const CABBAGE_SEED_PRICE = 9;
-const FENNEL_SEED_PRICE = 27;
+const FENNEL_SEED_PRICE = 49;
+const MILKWEED_SEED_PRICE = 269;
 
 const storeItems: StoreItemInterface[] = [
   {
@@ -21,6 +22,10 @@ const storeItems: StoreItemInterface[] = [
   {
     name: 'fennel.seeds',
     price: FENNEL_SEED_PRICE,
+  },
+  {
+    name: 'milkweed.seeds',
+    price: MILKWEED_SEED_PRICE,
   },
 ];
 
@@ -52,10 +57,6 @@ const Store = (): JSX.Element => {
               <td>
                 Price
               </td>
-
-              <td>
-                Buy
-              </td>
             </tr>
           </thead>
 
@@ -78,9 +79,9 @@ const Store = (): JSX.Element => {
                     </td>
                   </tr>
                 );
-              } else {
-                return null;
               }
+
+              return null;
             })
           }
           </tbody>

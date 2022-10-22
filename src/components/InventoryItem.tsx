@@ -2,21 +2,22 @@ import React, { useContext } from 'react';
 import GameContext from '../GameContext';
 
 import formatInventoryItemName from '../utils/formatInventoryItemName';
+import { plotName } from "../types/plotName";
 
 interface Props {
-  name: string;
   amount: number;
+  name: string;
+  plotName: plotName,
 }
 
 const InventoryItem = ({
-  name,
   amount,
+  name,
+  plotName,
 }: Props): JSX.Element => {
-  const { CURRENCY_NAME } = useContext(GameContext);
-
   return (
-    <li data-testid={`inventory-item-${name}`}>
-      {formatInventoryItemName(name)} - {amount}
+    <li data-testid={`inventory-item-${plotName}-${name}`}>
+      {name} - {amount}
     </li>
   );
 };
