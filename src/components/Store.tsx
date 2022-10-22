@@ -24,6 +24,11 @@ const storeItems: StoreItemInterface[] = [
   },
 ];
 
+const storeWrapperStyle = {
+  display: "flex",
+  justifyContent: "center",
+};
+
 const Store = (): JSX.Element => {
   const { unlocks } = useContext(GameContext);
 
@@ -36,49 +41,51 @@ const Store = (): JSX.Element => {
         Store
       </h3>
 
-      <table>
-        <thead>
-          <tr>
-            <td>
-              Item
-            </td>
+      <div style={storeWrapperStyle}>
+        <table>
+          <thead>
+            <tr>
+              <td>
+                Item
+              </td>
 
-            <td>
-              Price
-            </td>
+              <td>
+                Price
+              </td>
 
-            <td>
-              Buy
-            </td>
-          </tr>
-        </thead>
+              <td>
+                Buy
+              </td>
+            </tr>
+          </thead>
 
-        <tbody>
-        {
-          storeItems.map((si) => {
-            if (unlocks[si.name.split('.')[0]]) {
-              return (
-                <tr key={si.name}>
-                  <td>
-                    {formatInventoryItemName(si.name)}
-                  </td>
+          <tbody>
+          {
+            storeItems.map((si) => {
+              if (unlocks[si.name.split('.')[0]]) {
+                return (
+                  <tr key={si.name}>
+                    <td>
+                      {formatInventoryItemName(si.name)}
+                    </td>
 
-                  <td>
-                    {si.price}
-                  </td>
+                    <td>
+                      {si.price}
+                    </td>
 
-                  <td>
-                    <BuyItemButton name={si.name} price={si.price} />
-                  </td>
-                </tr>
-              );
-            } else {
-              return null;
-            }
-          })
-        }
-        </tbody>
-      </table>
+                    <td>
+                      <BuyItemButton name={si.name} price={si.price} />
+                    </td>
+                  </tr>
+                );
+              } else {
+                return null;
+              }
+            })
+          }
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 };

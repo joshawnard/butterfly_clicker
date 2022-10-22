@@ -7,6 +7,12 @@ import Plot from "./Plot";
 
 import { PlotsObjectInterface } from "../types/sharedInterfaces";
 
+const plotsWrapperStyle = {
+  alignItems: 'center',
+  display: 'flex',
+  justifyContent: 'space-around',
+};
+
 const Plots = () => {
   const [GAME_PLOTS, setGamePlots] = useState<PlotsObjectInterface>(INITIAL_GAME_PLOTS);
 
@@ -27,16 +33,18 @@ const Plots = () => {
           Garden Plots
         </h2>
 
-        {
-          Object.values(GAME_PLOTS).map((plot) => {
-            return (
-              <Plot
-                key={plot.name}
-                plot={plot}
-              />
-            );
-          })
-        }
+        <div style={plotsWrapperStyle}>
+          {
+            Object.values(GAME_PLOTS).map((plot) => {
+              return (
+                <Plot
+                  key={plot.name}
+                  plot={plot}
+                />
+              );
+            })
+          }
+        </div>
       </div>
     </PlotContext.Provider>
   );
