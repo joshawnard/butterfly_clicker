@@ -4,6 +4,16 @@ import { render, screen } from '@testing-library/react';
 import INITIAL_GAME_PLOTS from "../items/initialGamePlots";
 import userEvent from "@testing-library/user-event";
 import ButterflyClicker from "../ButterflyClicker";
+import PlotContext from "../contexts/PlotContext";
+import Plots from "../components/Plots";
+import GameContext from "../GameContext";
+import gameContextFixture from "./fixtures/gameContextFixture";
+import Plot from "../components/Plot";
+
+const plotsContextMock = {
+  GAME_PLOTS: INITIAL_GAME_PLOTS,
+  setGamePlots: () => undefined,
+};
 
 describe("<Plots />", () => {
   describe("buy plot buttons", () => {
@@ -59,6 +69,38 @@ describe("<Plots />", () => {
       userEvent.click(plantCabbageSeedsButton);
 
       expect(screen.getByText("Plants: 3")).toBeInTheDocument()
+      expect(screen.getByText("Caterpillars: 1")).toBeInTheDocument()
+    });
+
+    test("can reach maximum caterpillars", () => {
+      const thisGameContextFixture = {
+        ...gameContextFixture,
+        unlocks: {
+          ...gameContextFixture.unlocks,
+          cabbage: true,
+        }
+      };
+      const thisPlotsContextMock = {
+        ...plotsContextMock,
+        GAME_PLOTS: {
+          ...plotsContextMock.GAME_PLOTS,
+          cabbage: {
+            ...plotsContextMock.GAME_PLOTS.cabbage,
+            caterpillars: 50,
+            plants: 5,
+          },
+        },
+      }
+
+      render(
+        <GameContext.Provider value={thisGameContextFixture}>
+          <PlotContext.Provider value={thisPlotsContextMock}>
+            <Plot plot={thisPlotsContextMock.GAME_PLOTS.cabbage} />
+          </PlotContext.Provider>
+        </GameContext.Provider>
+      )
+
+      expect(screen.getByText("Plant more cabbage to get more caterpillars!")).toBeInTheDocument()
     });
   });
 });

@@ -4,6 +4,7 @@ import { PlotInterface } from "../types/sharedInterfaces";
 import BuyPlotButton from "./BuyPlotButton";
 import GameContext from "../GameContext";
 import PlantSeedButton from "./PlantSeedButton";
+import PlotContext from "../contexts/PlotContext";
 
 interface Props {
   plot: PlotInterface;
@@ -11,11 +12,12 @@ interface Props {
 
 const Plot = ({ plot }: Props): JSX.Element => {
   const { unlocks } = useContext(GameContext);
+  const { GAME_PLOTS } = useContext(PlotContext);
   const { name, plants } = plot;
 
   // NOTE: can't store in GAME_PLOTS because trying to set state
   // in setInterval only updates last item in component array
-  const [caterpillars, setCaterpillars] = useState<number>(0);
+  const [caterpillars, setCaterpillars] = useState<number>(GAME_PLOTS[name].caterpillars);
   const maxCaterpillarsReached = caterpillars >= plants * 10
 
   const savedCallback: MutableRefObject<(() => void)> = useRef(() => undefined); // { current: null }
