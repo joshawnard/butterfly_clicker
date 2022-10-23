@@ -69,7 +69,7 @@ describe("<Plots />", () => {
       userEvent.click(plantCabbageSeedsButton);
 
       expect(screen.getByText("Plants: 3")).toBeInTheDocument()
-      expect(screen.getByText("Caterpillars: 1")).toBeInTheDocument()
+      expect(screen.getByText("Caterpillars: 0")).toBeInTheDocument()
     });
 
     test("can reach maximum caterpillars", () => {

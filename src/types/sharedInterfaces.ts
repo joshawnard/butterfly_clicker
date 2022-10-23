@@ -8,6 +8,7 @@ export interface InventoryInterface {
 }
 
 export interface PlotInterface {
+  butterflies: number;
   caterpillars: number;
   name: plotName,
   order: number;

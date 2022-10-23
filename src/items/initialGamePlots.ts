@@ -6,10 +6,10 @@ const COTTONWOOD: plotName = 'cottonwood';
 const FENNEL: plotName = 'fennel';
 const MILKWEED: plotName = 'milkweed';
 
-
 // TODO: incorporate some sort of logarithmic growth on price depending on order
 const defaultProperties = {
-  caterpillars: 1,
+  butterflies: 0,
+  caterpillars: 0,
   plants: 0,
   unlocked: false,
 };

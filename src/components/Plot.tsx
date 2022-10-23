@@ -1,4 +1,4 @@
-import React, { MutableRefObject, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import React, { MutableRefObject, useContext, useEffect, useRef, useState } from 'react';
 
 import { PlotInterface } from "../types/sharedInterfaces";
 import BuyPlotButton from "./BuyPlotButton";
@@ -10,33 +10,71 @@ interface Props {
   plot: PlotInterface;
 }
 
+// TODO Move butterfly group to flower garden
+// exponentially more butterflies needed
+// Adds to ticket selling rate
+
 const Plot = ({ plot }: Props): JSX.Element => {
+  const CATERPILLAR_INTERVAL = 10000;
+  const BUTTERFLY_INTERVAL = 10000;
+
   const { unlocks } = useContext(GameContext);
   const { GAME_PLOTS } = useContext(PlotContext);
   const { name, plants } = plot;
 
   // NOTE: can't store in GAME_PLOTS because trying to set state
   // in setInterval only updates last item in component array
+  const [butterflies, setButterflies] = useState<number>(GAME_PLOTS[name].butterflies);
   const [caterpillars, setCaterpillars] = useState<number>(GAME_PLOTS[name].caterpillars);
   const maxCaterpillarsReached = caterpillars >= plants * 10
 
-  const savedCallback: MutableRefObject<(() => void)> = useRef(() => undefined); // { current: null }
+  const savedButterflyCallback: MutableRefObject<(() => void)> = useRef(() => undefined);
+  const savedCaterpillarCallback: MutableRefObject<(() => void)> = useRef(() => undefined);
 
-  const callback = () => {
+  const butterflyCallback = () => {
+    if (caterpillars > 0) {
+      const butterflyRoll = Math.floor(caterpillars * Math.random());
+
+      if (Math.random() > 0.67) {
+        setButterflies(butterflies + butterflyRoll);
+        setCaterpillars(caterpillars - butterflyRoll)
+      }
+    }
+  };
+
+  const caterpillarCallback = () => {
     if (plants > 0 && (!maxCaterpillarsReached)) {
-      setCaterpillars(caterpillars + 1);
+      const caterpillarRoll = caterpillars + Math.floor((plants + 1) * Math.random());
+
+      const roll = Math.random();
+      if (roll > 0.34) {
+        setCaterpillars(caterpillarRoll);
+      }
     }
   };
 
   useEffect(() => {
-    savedCallback.current = callback;
+    savedButterflyCallback.current = butterflyCallback;
   });
 
   useEffect(() => {
-    const caterpillarRollCallback = () => {
-      savedCallback.current();
+    savedCaterpillarCallback.current = caterpillarCallback;
+  });
+
+  useEffect(() => {
+    const butterflyHatchCallback = () => {
+      savedButterflyCallback.current();
     };
-    const intervalid = setInterval(caterpillarRollCallback, 1000);
+    const intervalid = setInterval(butterflyHatchCallback, BUTTERFLY_INTERVAL);
+
+    return () => clearInterval(intervalid);
+  }, []);
+
+  useEffect(() => {
+    const caterpillarRollCallback = () => {
+      savedCaterpillarCallback.current();
+    };
+    const intervalid = setInterval(caterpillarRollCallback, CATERPILLAR_INTERVAL);
 
     return () => clearInterval(intervalid);
   }, []);
@@ -70,6 +108,12 @@ const Plot = ({ plot }: Props): JSX.Element => {
               )
             }
           </>
+        )
+      }
+
+      {
+        butterflies > 0 && (
+          <h4>Butterflies: {butterflies}</h4>
         )
       }
     </div>

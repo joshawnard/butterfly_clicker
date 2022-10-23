@@ -42,14 +42,14 @@ const BuyItemButton = ({
 
   return (
     <button
-        data-testid={`buy-item-${name}`}
-        disabled={cannotAfford(price)}
-        onClick={() => {
-          handleBuy({ name, price });
-        }}
-      >
-        Buy
-      </button>
+      data-testid={`buy-item-${name}`}
+      disabled={cannotAfford(price)}
+      onClick={() => {
+        handleBuy({ name, price });
+      }}
+    >
+      Buy
+    </button>
   );
 };
 
