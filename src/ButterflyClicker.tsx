@@ -105,12 +105,16 @@ const ButterflyClicker = ({ initialCrystalis = 0 }: Props) => {
             Get Crystalis!
           </button>
 
-          <div>
-            <div style={{ width: '50%', float: 'left' }}>
+          <div
+            style={{
+              display: 'flex',
+            }}
+          >
+            <div style={{ padding: '2rem', borderRight: '1px solid gray' }}>
               <Inventory />
             </div>
 
-            <div style={{ width: '50%', float: 'left' }}>
+            <div style={{ padding: '2rem', borderRight: '1px solid gray' }}>
               <Store />
             </div>
           </div>

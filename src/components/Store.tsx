@@ -11,6 +11,7 @@ interface StoreItemInterface {
 }
 
 const CABBAGE_SEED_PRICE = 9;
+const COTTONWOOD_SEED_PRICE = 989;
 const FENNEL_SEED_PRICE = 49;
 const MILKWEED_SEED_PRICE = 269;
 
@@ -18,6 +19,10 @@ const storeItems: StoreItemInterface[] = [
   {
     name: 'cabbage.seeds',
     price: CABBAGE_SEED_PRICE,
+  },
+  {
+    name: 'cottonwood.seeds',
+    price: COTTONWOOD_SEED_PRICE,
   },
   {
     name: 'fennel.seeds',
@@ -66,15 +71,15 @@ const Store = (): JSX.Element => {
               if (unlocks[si.name.split('.')[0]]) {
                 return (
                   <tr key={si.name}>
-                    <td>
+                    <td style={{ padding: '5px 0px' }}>
                       {formatInventoryItemName(si.name)}
                     </td>
 
-                    <td>
+                    <td style={{ padding: '5px 0px' }}>
                       {si.price}
                     </td>
 
-                    <td>
+                    <td style={{ padding: '5px 0px' }}>
                       <BuyItemButton name={si.name} price={si.price} />
                     </td>
                   </tr>

@@ -3,7 +3,7 @@ import React from 'react';
 const CrystalisIcon = () => {
   return (
     <span style={{ color: 'cadetblue' }}>
-      &#9830;
+      &#127853;
     </span>
   );
 };

@@ -10,6 +10,12 @@ interface Props {
   plot: PlotInterface;
 }
 
+const unlockPlotButtonStyle = {
+  backgroundColor: 'aliceblue',
+  borderRadius: '10px',
+  padding: '2rem',
+};
+
 const BuyPlotButton = ({ plot }: Props) => {
   const { name, order, price } = plot;
   const {
@@ -83,6 +89,7 @@ const BuyPlotButton = ({ plot }: Props) => {
         onClick={() => {
           handleBuy({ name, price });
         }}
+        style={unlockPlotButtonStyle}
       >
         {buttonText}
       </button>

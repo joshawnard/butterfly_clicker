@@ -29,10 +29,20 @@ const Inventory = () => {
 
               return (
                 // TODO: InventorySection component
-                <div key={name}>
-                  <h4>{name}</h4>
+                <div
+                  key={name}
+                  style={{ marginBottom: '15px' }}
+                >
+                  <h4
+                    style={{
+                      margin: '0 0 10px 0',
+                      textAlign: 'left',
+                    }}
+                  >
+                    {name}
+                  </h4>
 
-                  <ul>
+                  <ul style={{ margin: '0' }}>
                     {
                       Object.entries(inventory[1]).map((item) => {
                         const itemName = item[0];

@@ -58,7 +58,7 @@ describe("<Plots />", () => {
       userEvent.click(plantCabbageSeedsButton);
       userEvent.click(plantCabbageSeedsButton);
 
-      expect(screen.getByText("cabbage plants: 3")).toBeInTheDocument()
+      expect(screen.getByText("Plants: 3")).toBeInTheDocument()
     });
   });
 });
