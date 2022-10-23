@@ -10,6 +10,7 @@ const MILKWEED: plotName = 'milkweed';
 const defaultProperties = {
   butterflies: 0,
   caterpillars: 0,
+  kaleidoscopes: 0,
   plants: 0,
   unlocked: false,
 };

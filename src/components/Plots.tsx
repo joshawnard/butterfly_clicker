@@ -30,7 +30,7 @@ const Plots = () => {
         data-testid="plots"
       >
         <h2>
-          Garden Plots
+          Butterfly Plots
         </h2>
 
         <div style={plotsWrapperStyle}>

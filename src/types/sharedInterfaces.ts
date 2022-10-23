@@ -7,9 +7,14 @@ export interface InventoryInterface {
   milkweed: { seeds: number };
 }
 
+export interface KaleidoscopesObjectInterface {
+  [key: string]: number;
+}
+
 export interface PlotInterface {
   butterflies: number;
   caterpillars: number;
+  kaleidoscopes: number;
   name: plotName,
   order: number;
   plants: number;

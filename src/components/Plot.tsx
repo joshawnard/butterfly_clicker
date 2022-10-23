@@ -5,6 +5,7 @@ import BuyPlotButton from "./BuyPlotButton";
 import GameContext from "../GameContext";
 import PlantSeedButton from "./PlantSeedButton";
 import PlotContext from "../contexts/PlotContext";
+import MoveKaleidoscopeButton from "./MoveKaleidoscopeButton";
 
 interface Props {
   plot: PlotInterface;
@@ -15,8 +16,13 @@ interface Props {
 // Adds to ticket selling rate
 
 const Plot = ({ plot }: Props): JSX.Element => {
-  const CATERPILLAR_INTERVAL = 10000;
-  const BUTTERFLY_INTERVAL = 10000;
+  // OFFICIAL
+  // const CATERPILLAR_INTERVAL = 10000;
+  // const BUTTERFLY_INTERVAL = 10000;
+
+  // PLAYTEST
+  const CATERPILLAR_INTERVAL = 800;
+  const BUTTERFLY_INTERVAL = 800;
 
   const { unlocks } = useContext(GameContext);
   const { GAME_PLOTS } = useContext(PlotContext);
@@ -116,6 +122,12 @@ const Plot = ({ plot }: Props): JSX.Element => {
           <h4>Butterflies: {butterflies}</h4>
         )
       }
+
+      <MoveKaleidoscopeButton
+        butterflies={butterflies}
+        plot={plot}
+        setButterflies={setButterflies}
+      />
     </div>
   );
 };

@@ -12,7 +12,9 @@ import butterflyImg from './images/blue-butterfly.png';
 import INITIAL_INVENTORY from "./items/initialInventory";
 import INITIAL_UNLOCKS from "./items/initialUnlocks";
 
-import { InventoryInterface, UnlockInterface } from './types/sharedInterfaces';
+import { InventoryInterface, KaleidoscopesObjectInterface, UnlockInterface } from './types/sharedInterfaces';
+import FlowerGarden from "./components/FlowerGarden";
+import INITIAL_KALEIDOSCOPES from "./items/initialKaleidoscopes";
 
 // ********************************************************
 
@@ -40,6 +42,9 @@ const ButterflyClicker = ({ initialCrystalis = 0 }: Props) => {
   const [FERTILIZER, setFertilizer] = useState<Fertilizer>(0);
   const [FERTILIZER_PER_CLICK, setFertilizerPerClick] = useState<Fertilizer>(1);
   const [TICKETS_PER_CLICK, setCrystalisPerClick] = useState<CrystalisPerClick>(1);
+
+  // KALEIDOSCOPES
+  const [kaleidoscopes, setKaleidoscopes] = useState<KaleidoscopesObjectInterface>(INITIAL_KALEIDOSCOPES);
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -71,8 +76,11 @@ const ButterflyClicker = ({ initialCrystalis = 0 }: Props) => {
       handleSetCrystalis,
       handleSetFertilizer,
       INVENTORY,
+      kaleidoscopes,
       setCrystalis,
+      setCrystalisPerClick,
       setInventory,
+      setKaleidoscopes,
       setUnlocks,
       TICKETS_PER_CLICK,
       unlocks,
@@ -96,14 +104,18 @@ const ButterflyClicker = ({ initialCrystalis = 0 }: Props) => {
 
         <main>
           <ResourceBar />
-          <hr />
-
           <button
             onClick={() => setCrystalis(CRYSTALIS + 1000000)}
             type="button"
           >
             Get Crystalis!
           </button>
+
+          <hr />
+
+          <FlowerGarden />
+
+          <hr />
 
           <div
             style={{
@@ -118,6 +130,7 @@ const ButterflyClicker = ({ initialCrystalis = 0 }: Props) => {
               <Store />
             </div>
           </div>
+
           <div style={{ clear: 'left' }} />
 
           <hr />

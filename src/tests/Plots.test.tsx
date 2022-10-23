@@ -5,7 +5,6 @@ import INITIAL_GAME_PLOTS from "../items/initialGamePlots";
 import userEvent from "@testing-library/user-event";
 import ButterflyClicker from "../ButterflyClicker";
 import PlotContext from "../contexts/PlotContext";
-import Plots from "../components/Plots";
 import GameContext from "../GameContext";
 import gameContextFixture from "./fixtures/gameContextFixture";
 import Plot from "../components/Plot";
