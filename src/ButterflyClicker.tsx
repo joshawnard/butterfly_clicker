@@ -28,6 +28,13 @@ interface Props {
   initialCrystalis?: number; // for test purposes
 }
 
+// TODO: IDEAS
+// Add crystalis decrement on moving butterflies to garden
+// Add fertilizer requirements for planting
+// Add water resource; used for planting and maintaining, plants use water over time
+// add Gnome employment
+// gnomes can pray for rain to gather water of make fertilizer
+
 const ButterflyClicker = ({ initialCrystalis = 0 }: Props) => {
   const [GAME_INTERVAL] = useState<number>(1000);
 
@@ -103,16 +110,6 @@ const ButterflyClicker = ({ initialCrystalis = 0 }: Props) => {
         </header>
 
         <main>
-          <ResourceBar />
-          <button
-            onClick={() => setCrystalis(CRYSTALIS + 1000000)}
-            type="button"
-          >
-            Get Crystalis!
-          </button>
-
-          <hr />
-
           <FlowerGarden />
 
           <hr />
@@ -122,6 +119,17 @@ const ButterflyClicker = ({ initialCrystalis = 0 }: Props) => {
               display: 'flex',
             }}
           >
+            <div style={{ padding: '2rem', borderRight: '1px solid gray' }}>
+              <ResourceBar />
+
+              <button
+              onClick={() => setCrystalis(CRYSTALIS + 1000000)}
+              type="button"
+            >
+              Get Crystalis!
+            </button>
+            </div>
+
             <div style={{ padding: '2rem', borderRight: '1px solid gray' }}>
               <Inventory />
             </div>

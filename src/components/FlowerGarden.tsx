@@ -11,27 +11,50 @@ const FlowerGarden = () => {
         Flower Garden
       </h2>
 
-      {
-        Object.entries(kaleidoscopes).map((kaleidoscope) => {
-          const name = kaleidoscope[0];
-          const value = kaleidoscope[1];
+      <div
+        style={{
+          alignItems: 'center',
+          display: 'flex',
+          justifyContent: 'center',
+        }}
+      >
+        {
+          Object.entries(kaleidoscopes).map((kaleidoscope) => {
+            const name = kaleidoscope[0];
+            const value = kaleidoscope[1];
 
-          if (kaleidoscopes[name]) {
-            return (
-              <span
-                key={name}
-                style={{ display: 'inline-block', marginRight: '1rem' }}
-              >
-                <span>&#129419;</span>
-                {' '}
-                {butterflyNames[name]} - {value}
-              </span>
-            );
-          }
+            if (kaleidoscopes[name]) {
+              return (
+                <div
+                  key={name}
+                  style={{
+                    display: 'inline-block',
+                    marginRight: '1rem',
+                    maxWidth: '20%',
+                  }}
+                >
+                  <h3>{butterflyNames[name]}</h3>
 
-          return null;
-        })
-      }
+                  {
+                    [...Array(value)].map((num, i) => {
+                      return (
+                        <span
+                          key={`${num}-${i}`}
+                          style={{ padding: '1px' }}
+                        >
+                          &#129419;
+                        </span>
+                      );
+                    })
+                  }
+                </div>
+              );
+            }
+
+            return null;
+          })
+        }
+      </div>
     </div>
   );
 };
