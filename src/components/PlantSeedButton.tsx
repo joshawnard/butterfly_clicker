@@ -9,16 +9,23 @@ interface Props {
 
 const PlantSeedButton = ({ plotName }: Props): JSX.Element => {
   const { GAME_PLOTS, setGamePlots } = useContext(PlotContext);
-  const { INVENTORY, setInventory } = useContext(GameContext);
+  const { FERTILIZER, INVENTORY, setFertilizer, setInventory } = useContext(GameContext);
   const plotInventory = INVENTORY[plotName];
 
+  const plot = GAME_PLOTS[plotName];
+
+  const requiredFertilizer = Math.floor(((plot.plants + 1) * plot.price ) / 2);
+  const fertilizerRequirementsMet = FERTILIZER >= requiredFertilizer;
+
   const handleDisabled = (): boolean => {
-    return plotInventory.seeds <= 0;
+    return plotInventory.seeds <= 0 || !fertilizerRequirementsMet;
   };
 
   const handlePlantSeedClick = () => {
     const currentPlot = GAME_PLOTS[plotName];
     const plotInventory = INVENTORY[plotName];
+
+    setFertilizer(FERTILIZER - requiredFertilizer);
 
     setGamePlots({
       ...GAME_PLOTS,
@@ -44,6 +51,9 @@ const PlantSeedButton = ({ plotName }: Props): JSX.Element => {
       onClick={handlePlantSeedClick}
     >
       Plant {plotName} seeds
+      {fertilizerRequirementsMet
+        ? ` (Costs ${requiredFertilizer} fertilizer)`
+        : ` (Need ${requiredFertilizer} fertilizer)`}
     </button>
   );
 };

@@ -26,6 +26,7 @@ const CURRENCY_NAME = 'Crystalis';
 
 interface Props {
   initialCurrency?: number; // for test purposes
+  initialFertilizer?: number; // for test purposes
 }
 
 // TODO: IDEAS
@@ -34,8 +35,9 @@ interface Props {
 // Add water resource; used for planting and maintaining, plants use water over time
 // add Gnome employment
 // gnomes can pray for rain to gather water of make fertilizer
+// amount of kaleidoscopes in garden generates a special currency for more upgrades
 
-const ButterflyClicker = ({ initialCurrency = 0 }: Props) => {
+const ButterflyClicker = ({ initialCurrency = 0, initialFertilizer = 0 }: Props) => {
   const [GAME_INTERVAL] = useState<number>(1000);
 
   // UNLOCKS
@@ -46,7 +48,7 @@ const ButterflyClicker = ({ initialCurrency = 0 }: Props) => {
 
   // RESOURCES
   const [CURRENCY, setCurrency] = useState<Currency>(initialCurrency);
-  const [FERTILIZER, setFertilizer] = useState<Fertilizer>(0);
+  const [FERTILIZER, setFertilizer] = useState<Fertilizer>(initialFertilizer);
   const [FERTILIZER_PER_CLICK, setFertilizerPerClick] = useState<Fertilizer>(1);
   const [CURRENCY_PER_CLICK, setCurrencyPerClick] = useState<CurrencyPerClick>(1);
 
@@ -86,6 +88,8 @@ const ButterflyClicker = ({ initialCurrency = 0 }: Props) => {
       kaleidoscopes,
       setCurrency,
       setCurrencyPerClick,
+      setFertilizerPerClick,
+      setFertilizer,
       setInventory,
       setKaleidoscopes,
       setUnlocks,
@@ -123,11 +127,18 @@ const ButterflyClicker = ({ initialCurrency = 0 }: Props) => {
               <ResourceBar />
 
               <button
-              onClick={() => setCurrency(CURRENCY + 1000000)}
-              type="button"
-            >
-              Get {CURRENCY_NAME}!
-            </button>
+                onClick={() => setCurrency(CURRENCY + 1000)}
+                type="button"
+              >
+                Get {CURRENCY_NAME}!
+              </button>
+
+              <button
+                onClick={() => setFertilizer(FERTILIZER + 100)}
+                type="button"
+              >
+                Get Fertilizer!
+              </button>
             </div>
 
             <div style={{ padding: '2rem', borderRight: '1px solid gray' }}>

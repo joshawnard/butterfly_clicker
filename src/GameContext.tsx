@@ -17,6 +17,8 @@ export interface GameContextInterface {
   kaleidoscopes: KaleidoscopesObjectInterface;
   setCurrency: Dispatch<SetStateAction<number>>;
   setCurrencyPerClick: Dispatch<SetStateAction<number>>;
+  setFertilizer: Dispatch<SetStateAction<number>>;
+  setFertilizerPerClick: Dispatch<SetStateAction<number>>;
   setInventory: Dispatch<SetStateAction<InventoryInterface>>;
   setKaleidoscopes: Dispatch<SetStateAction<KaleidoscopesObjectInterface>>;
   setUnlocks: Dispatch<SetStateAction<UnlockInterface>>;

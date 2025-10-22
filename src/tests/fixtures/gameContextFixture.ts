@@ -14,6 +14,8 @@ const gameContextFixture: GameContextInterface = {
   kaleidoscopes: INITIAL_KALEIDOSCOPES,
   setCurrency: () => undefined,
   setCurrencyPerClick: () => undefined,
+  setFertilizer: () => undefined,
+  setFertilizerPerClick: () => undefined,
   setInventory: () => undefined,
   setKaleidoscopes: () => undefined,
   setUnlocks: () => undefined,

@@ -48,7 +48,7 @@ describe("<Plots />", () => {
 
     test("can plant seeds to increase plants", () => {
       render(
-        <ButterflyClicker initialCurrency={100000} />
+        <ButterflyClicker initialCurrency={100000} initialFertilizer={100000} />
       )
 
       const buyCabbagePlotButton = screen.getByRole('button', { name: 'Unlock cabbage plot' });
@@ -68,7 +68,7 @@ describe("<Plots />", () => {
       userEvent.click(plantCabbageSeedsButton);
 
       expect(screen.getByText("Plants: 3")).toBeInTheDocument()
-      expect(screen.getByText("Caterpillars: 0")).toBeInTheDocument()
+      expect(screen.getByText("Caterpillars: 0 / 30")).toBeInTheDocument()
     });
 
     test("can reach maximum caterpillars", () => {

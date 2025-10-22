@@ -32,6 +32,8 @@ const Plot = ({ plot }: Props): JSX.Element => {
   // in setInterval only updates last item in component array
   const [butterflies, setButterflies] = useState<number>(GAME_PLOTS[name].butterflies);
   const [caterpillars, setCaterpillars] = useState<number>(GAME_PLOTS[name].caterpillars);
+
+  const MAX_CATERPILLARS = plants * 10;
   const maxCaterpillarsReached = caterpillars >= plants * 10
 
   const savedButterflyCallback: MutableRefObject<(() => void)> = useRef(() => undefined);
@@ -106,7 +108,7 @@ const Plot = ({ plot }: Props): JSX.Element => {
       {
         plants > 0 && (
           <>
-            <h4>Caterpillars: {caterpillars}</h4>
+            <h4>Caterpillars: {caterpillars} / {MAX_CATERPILLARS}</h4>
 
             {
               maxCaterpillarsReached && (
