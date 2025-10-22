@@ -18,7 +18,7 @@ describe("<Plots />", () => {
   describe("buy plot buttons", () => {
     test("can unlock a plot", () => {
       render(
-        <ButterflyClicker initialCurrency={INITIAL_GAME_PLOTS["cabbage"].price} />
+        <ButterflyClicker initialResources={{ currency: INITIAL_GAME_PLOTS["cabbage"].price }} />
       );
 
       const buyCabbagePlotButton = screen.getByRole('button', { name: 'Unlock cabbage plot' });
@@ -31,7 +31,7 @@ describe("<Plots />", () => {
     test("plots are unlocked incrementally", () => {
       // Cabbage must be unlocked before fennel
       render(
-        <ButterflyClicker initialCurrency={100000} />
+        <ButterflyClicker initialResources={{ currency: 100000 }} />
       );
 
       const buyCabbagePlotButton = screen.getByRole('button', { name: 'Unlock cabbage plot' });
@@ -48,7 +48,7 @@ describe("<Plots />", () => {
 
     test("can plant seeds to increase plants", () => {
       render(
-        <ButterflyClicker initialCurrency={100000} initialFertilizer={100000} />
+        <ButterflyClicker initialResources={{ currency: 100000, fertilizer: 10000 }} />
       )
 
       const buyCabbagePlotButton = screen.getByRole('button', { name: 'Unlock cabbage plot' });

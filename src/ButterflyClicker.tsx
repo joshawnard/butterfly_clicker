@@ -18,15 +18,18 @@ import INITIAL_KALEIDOSCOPES from "./items/initialKaleidoscopes";
 
 // ********************************************************
 
-type Currency = number;
-type CurrencyPerClick = number;
-type Fertilizer = number;
+export type Currency = number;
+export type Fertilizer = number;
+export type Water = number;
 
 const CURRENCY_NAME = 'Crystalis';
 
 interface Props {
-  initialCurrency?: number; // for test purposes
-  initialFertilizer?: number; // for test purposes
+  initialResources?: {
+    currency?: number;
+    fertilizer?: number;
+    water?: number;
+  }
 }
 
 // TODO: IDEAS
@@ -37,7 +40,7 @@ interface Props {
 // gnomes can pray for rain to gather water of make fertilizer
 // amount of kaleidoscopes in garden generates a special currency for more upgrades
 
-const ButterflyClicker = ({ initialCurrency = 0, initialFertilizer = 0 }: Props) => {
+const ButterflyClicker = ({ initialResources = { currency: 0, fertilizer: 0, water: 0 } }: Props) => {
   const [GAME_INTERVAL] = useState<number>(1000);
 
   // UNLOCKS
@@ -47,10 +50,12 @@ const ButterflyClicker = ({ initialCurrency = 0, initialFertilizer = 0 }: Props)
   const [INVENTORY, setInventory] = useState<InventoryInterface>(INITIAL_INVENTORY);
 
   // RESOURCES
-  const [CURRENCY, setCurrency] = useState<Currency>(initialCurrency);
-  const [FERTILIZER, setFertilizer] = useState<Fertilizer>(initialFertilizer);
+  const [CURRENCY, setCurrency] = useState<Currency>(initialResources.currency || 0);
+  const [CURRENCY_PER_CLICK, setCurrencyPerClick] = useState<Currency>(1);
+  const [FERTILIZER, setFertilizer] = useState<Fertilizer>(initialResources.fertilizer || 0);
   const [FERTILIZER_PER_CLICK, setFertilizerPerClick] = useState<Fertilizer>(1);
-  const [CURRENCY_PER_CLICK, setCurrencyPerClick] = useState<CurrencyPerClick>(1);
+  const [WATER, setWater] = useState<Water>(initialResources.water || 0);
+  const [WATER_PER_CLICK, setWaterPerClick] = useState<Water>(1);
 
   // KALEIDOSCOPES
   const [kaleidoscopes, setKaleidoscopes] = useState<KaleidoscopesObjectInterface>(INITIAL_KALEIDOSCOPES);
@@ -77,24 +82,31 @@ const ButterflyClicker = ({ initialCurrency = 0, initialFertilizer = 0 }: Props)
     setFertilizer(FERTILIZER + FERTILIZER_PER_CLICK);
   };
 
+  const handleSetWater = () => {
+    setWater(WATER + WATER_PER_CLICK);
+  }
+
   const setGameContext = (): GameContextInterface => {
     return {
       CURRENCY,
       CURRENCY_NAME,
+      CURRENCY_PER_CLICK,
       FERTILIZER,
+      INVENTORY,
       handleSetCurrency,
       handleSetFertilizer,
-      INVENTORY,
+      handleSetWater,
       kaleidoscopes,
       setCurrency,
       setCurrencyPerClick,
-      setFertilizerPerClick,
       setFertilizer,
+      setFertilizerPerClick,
+      setWater,
       setInventory,
       setKaleidoscopes,
       setUnlocks,
-      CURRENCY_PER_CLICK,
       unlocks,
+      WATER,
     };
   };
 
@@ -138,6 +150,13 @@ const ButterflyClicker = ({ initialCurrency = 0, initialFertilizer = 0 }: Props)
                 type="button"
               >
                 Get Fertilizer!
+              </button>
+
+              <button
+                onClick={() => setWater(WATER + 100)}
+                type="button"
+              >
+                Get Water!
               </button>
             </div>
 

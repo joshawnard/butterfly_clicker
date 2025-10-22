@@ -2,6 +2,7 @@ import React from 'react';
 
 import MineCrystalis from './MineCrystalis';
 import MineFertilizer from './MineFertilizer';
+import MineWater from './MineWater';
 
 const ResourceBar = () => {
   return (
@@ -16,6 +17,10 @@ const ResourceBar = () => {
           
         <li>
           <MineFertilizer />  
+        </li>
+
+        <li>
+          <MineWater />
         </li>
       </ul>
     </div>

@@ -11,15 +11,18 @@ const gameContextFixture: GameContextInterface = {
   INVENTORY: INITIAL_INVENTORY,
   handleSetCurrency: () => undefined,
   handleSetFertilizer: () => undefined,
+  handleSetWater: () => undefined,
   kaleidoscopes: INITIAL_KALEIDOSCOPES,
   setCurrency: () => undefined,
   setCurrencyPerClick: () => undefined,
   setFertilizer: () => undefined,
   setFertilizerPerClick: () => undefined,
   setInventory: () => undefined,
+  setWater: () => undefined,
   setKaleidoscopes: () => undefined,
   setUnlocks: () => undefined,
   unlocks: INITIAL_UNLOCKS,
+  WATER: 0,
 };
 
 export default gameContextFixture;
