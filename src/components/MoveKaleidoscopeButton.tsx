@@ -37,7 +37,7 @@ const MoveKaleidoscopeButton = ({
 
     setButterflies(butterflies - requirement);
 
-    setCurrencyPerClick(CURRENCY_PER_CLICK + Math.floor(requirement * 0.2));
+    setCurrencyPerClick(CURRENCY_PER_CLICK + Math.ceil(requirement * 0.01 + 1));
   };
 
   return (

@@ -19,6 +19,7 @@ import {
 } from './types/sharedInterfaces';
 import FlowerGarden from './components/FlowerGarden';
 import INITIAL_KALEIDOSCOPES from './items/initialKaleidoscopes';
+import Gnomes from './components/Gnomes';
 
 // ********************************************************
 
@@ -60,7 +61,7 @@ const ButterflyClicker = ({
   const [CURRENCY, setCurrency] = useState<Currency>(
     initialResources.currency || 0
   );
-  const [CURRENCY_PER_CLICK, setCurrencyPerClick] = useState<Currency>(1);
+  const [CURRENCY_PER_CLICK, setCurrencyPerClick] = useState<Currency>(0);
   const [FERTILIZER, setFertilizer] = useState<Fertilizer>(
     initialResources.fertilizer || 0
   );
@@ -83,7 +84,7 @@ const ButterflyClicker = ({
   }, [GAME_INTERVAL, CURRENCY, CURRENCY_PER_CLICK]);
 
   const handleSetCurrency = () => {
-    setCurrency(CURRENCY + CURRENCY_PER_CLICK);
+    setCurrency(CURRENCY + (CURRENCY_PER_CLICK + 1));
   };
 
   const handleSetFertilizer = () => {
@@ -159,6 +160,8 @@ const ButterflyClicker = ({
                 Get Water!
               </button>
             </div>
+
+            <Gnomes />
 
             <div style={{ padding: '2rem', borderRight: '1px solid gray' }}>
               <Inventory />

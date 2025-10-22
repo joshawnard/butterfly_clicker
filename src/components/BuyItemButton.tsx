@@ -9,11 +9,24 @@ interface Props {
 }
 
 const BuyItemButton = ({ name, price }: Props) => {
-  const { CURRENCY, CURRENCY_NAME, INVENTORY, setCurrency, setInventory } =
-    useContext(GameContext);
+  const {
+    CURRENCY,
+    CURRENCY_NAME,
+    INVENTORY,
+    setCurrency,
+    setInventory,
+    setUnlocks,
+  } = useContext(GameContext);
 
   const cannotAfford = (price: number): boolean => {
     return CURRENCY - price < 0;
+  };
+
+  const handleUnlock = (name: string) => {
+    setUnlocks((unlocks) => ({
+      ...unlocks,
+      [name]: true,
+    }));
   };
 
   const handleBuy = ({ price, name }: { price: number; name: storeItem }) => {
@@ -22,13 +35,21 @@ const BuyItemButton = ({ name, price }: Props) => {
       throw Error(`Not enough ${CURRENCY_NAME}`);
     } else {
       const inventoryObject = name.split('.')[0];
+      const itemType = name.split('.')[1];
 
-      // TODO: consider combining crystalis and inventory into one object for state update
+      if (itemType === 'seeds') {
+        // TODO: consider combining currency and inventory into one object for state update
+        setInventory({
+          ...INVENTORY,
+          [inventoryObject]: { seeds: INVENTORY[inventoryObject].seeds + 1 },
+        });
+      }
+
+      if (itemType === 'unlock') {
+        handleUnlock(inventoryObject);
+      }
+
       setCurrency(CURRENCY - price);
-      setInventory({
-        ...INVENTORY,
-        [inventoryObject]: { seeds: INVENTORY[inventoryObject].seeds + 1 },
-      });
     }
   };
 

@@ -27,8 +27,8 @@ const Plot = ({ plot }: Props): JSX.Element => {
   // const BUTTERFLY_INTERVAL = 10000;
 
   // PLAYTEST
-  const CATERPILLAR_INTERVAL = 800;
-  const BUTTERFLY_INTERVAL = 800;
+  const CATERPILLAR_INTERVAL = 500;
+  const BUTTERFLY_INTERVAL = 500;
 
   const { unlocks } = useContext(GameContext);
   const { GAME_PLOTS } = useContext(PlotContext);
