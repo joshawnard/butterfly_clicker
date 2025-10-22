@@ -8,19 +8,19 @@ import {
 } from './types/sharedInterfaces';
 
 export interface GameContextInterface {
-  CRYSTALIS: number;
+  CURRENCY: number;
   CURRENCY_NAME: string;
   FERTILIZER: number;
-  handleSetCrystalis: () => void;
+  handleSetCurrency: () => void;
   handleSetFertilizer: () => void;
   INVENTORY: InventoryInterface;
   kaleidoscopes: KaleidoscopesObjectInterface;
-  setCrystalis: Dispatch<SetStateAction<number>>;
-  setCrystalisPerClick: Dispatch<SetStateAction<number>>;
+  setCurrency: Dispatch<SetStateAction<number>>;
+  setCurrencyPerClick: Dispatch<SetStateAction<number>>;
   setInventory: Dispatch<SetStateAction<InventoryInterface>>;
   setKaleidoscopes: Dispatch<SetStateAction<KaleidoscopesObjectInterface>>;
   setUnlocks: Dispatch<SetStateAction<UnlockInterface>>;
-  TICKETS_PER_CLICK: number;
+  CURRENCY_PER_CLICK: number;
   unlocks: UnlockInterface,
 }
 

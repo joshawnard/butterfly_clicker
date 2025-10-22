@@ -13,26 +13,26 @@ const BuyItemButton = ({
   price,
 }: Props) => {
   const {
-    CRYSTALIS,
+    CURRENCY,
     CURRENCY_NAME,
     INVENTORY,
-    setCrystalis,
+    setCurrency,
     setInventory,
   } = useContext(GameContext);
 
   const cannotAfford = (price: number): boolean => {
-    return CRYSTALIS - price < 0;
+    return CURRENCY - price < 0;
   };
 
   const handleBuy = ({ price, name }: { price: number; name: storeItem; }) => {
-    if (CRYSTALIS - price < 0) {
+    if (CURRENCY - price < 0) {
       // TODO: implement toast notification
       throw Error(`Not enough ${CURRENCY_NAME}`);
     } else {
       const inventoryObject = name.split(".")[0];
 
       // TODO: consider combining crystalis and inventory into one object for state update
-      setCrystalis(CRYSTALIS - price);
+      setCurrency(CURRENCY - price);
       setInventory({
         ...INVENTORY,
         [inventoryObject]: { seeds: INVENTORY[inventoryObject].seeds + 1 },

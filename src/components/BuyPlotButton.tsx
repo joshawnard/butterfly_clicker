@@ -19,9 +19,9 @@ const unlockPlotButtonStyle = {
 const BuyPlotButton = ({ plot }: Props) => {
   const { name, order, price } = plot;
   const {
-    CRYSTALIS,
+    CURRENCY,
     CURRENCY_NAME,
-    setCrystalis,
+    setCurrency,
     setUnlocks,
     unlocks,
   } = useContext(GameContext);
@@ -35,16 +35,16 @@ const BuyPlotButton = ({ plot }: Props) => {
   };
 
   const cannotAfford = (price: number): boolean => {
-    return CRYSTALIS - price < 0;
+    return CURRENCY - price < 0;
   };
 
   const handleBuy = ({ price, name }: { price: number; name: plotName; }) => {
-    if (CRYSTALIS - price < 0) {
+    if (CURRENCY - price < 0) {
       // TODO: implement toast notification
       throw Error(`Not enough ${CURRENCY_NAME}`);
     } else {
       // TODO: consider combining crystalis and inventory into one object for state update
-      setCrystalis(CRYSTALIS - price);
+      setCurrency(CURRENCY - price);
       unlockPlot(name);
     }
   };

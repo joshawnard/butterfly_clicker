@@ -9,7 +9,7 @@ interface Props {
 }
 
 const MoveKaleidoscopeButton = ({ butterflies, plot, setButterflies }: Props): JSX.Element => {
-  const { kaleidoscopes, setKaleidoscopes, setCrystalisPerClick, TICKETS_PER_CLICK } = useContext(GameContext);
+  const { kaleidoscopes, setKaleidoscopes, setCurrencyPerClick, CURRENCY_PER_CLICK } = useContext(GameContext);
   const { name, price } = plot;
   const kaleidoscopesNum = kaleidoscopes[name];
   const requirement = Math.floor((kaleidoscopesNum + 1) * (price * ((kaleidoscopesNum + 1) / 2 )));
@@ -26,7 +26,7 @@ const MoveKaleidoscopeButton = ({ butterflies, plot, setButterflies }: Props): J
 
     setButterflies(butterflies - requirement);
 
-    setCrystalisPerClick(TICKETS_PER_CLICK + Math.floor(requirement * 0.2))
+    setCurrencyPerClick(CURRENCY_PER_CLICK + Math.floor(requirement * 0.2))
   };
 
   return (

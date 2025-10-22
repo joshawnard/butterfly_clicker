@@ -7,7 +7,7 @@ import INITIAL_GAME_PLOTS from "../items/initialGamePlots";
 
 describe('<Store />', () => {
   test('can click to buy', () => {
-    render(<ButterflyClicker initialCrystalis={INITIAL_GAME_PLOTS["cabbage"].price} />);
+    render(<ButterflyClicker initialCurrency={INITIAL_GAME_PLOTS["cabbage"].price} />);
 
     const buyCabbagePlotButton = screen.getByRole('button', { name: 'Unlock cabbage plot' });
     userEvent.click(buyCabbagePlotButton);
@@ -32,7 +32,7 @@ describe('<Store />', () => {
   });
 
   test('cannot buy when you can\'t afford', () => {
-    render(<ButterflyClicker initialCrystalis={INITIAL_GAME_PLOTS["cabbage"].price} />)
+    render(<ButterflyClicker initialCurrency={INITIAL_GAME_PLOTS["cabbage"].price} />)
 
     const buyCabbagePlotButton = screen.getByRole('button', { name: 'Unlock cabbage plot' });
     userEvent.click(buyCabbagePlotButton);

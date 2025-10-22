@@ -4,19 +4,19 @@ import INITIAL_UNLOCKS from "../../items/initialUnlocks";
 import INITIAL_KALEIDOSCOPES from "../../items/initialKaleidoscopes";
 
 const gameContextFixture: GameContextInterface = {
-  CRYSTALIS: 0,
+  CURRENCY: 0,
   CURRENCY_NAME: 'Crystalis',
+  CURRENCY_PER_CLICK: 1,
   FERTILIZER: 0,
-  handleSetCrystalis: () => undefined,
-  handleSetFertilizer: () => undefined,
   INVENTORY: INITIAL_INVENTORY,
+  handleSetCurrency: () => undefined,
+  handleSetFertilizer: () => undefined,
   kaleidoscopes: INITIAL_KALEIDOSCOPES,
-  setCrystalis: () => undefined,
-  setCrystalisPerClick: () => undefined,
+  setCurrency: () => undefined,
+  setCurrencyPerClick: () => undefined,
   setInventory: () => undefined,
   setKaleidoscopes: () => undefined,
   setUnlocks: () => undefined,
-  TICKETS_PER_CLICK: 1,
   unlocks: INITIAL_UNLOCKS,
 };
 

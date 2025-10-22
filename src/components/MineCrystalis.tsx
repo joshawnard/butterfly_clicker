@@ -5,10 +5,10 @@ import CrystalisIcon from './CrystalisIcon';
 
 const MineCrystalis = () => {
   const {
-    CRYSTALIS,
+    CURRENCY,
     CURRENCY_NAME,
-    handleSetCrystalis,
-    TICKETS_PER_CLICK,
+    handleSetCurrency,
+    CURRENCY_PER_CLICK,
   } = useContext(GameContext);
   
   return (
@@ -17,20 +17,20 @@ const MineCrystalis = () => {
       data-testid="mine-crystalis"
     >
       <p>
-        Ticket selling rate: {TICKETS_PER_CLICK}
+        Ticket selling rate: {CURRENCY_PER_CLICK}
       </p>
 
       <span>
         <CrystalisIcon />
         {' '}
-        {CURRENCY_NAME}: {CRYSTALIS}
+        {CURRENCY_NAME}: {CURRENCY}
       </span>
 
       <button
         className="mine-btn"
-        onClick={handleSetCrystalis}
+        onClick={handleSetCurrency}
       >
-        Mine Crystalis
+        Mine {CURRENCY_NAME}
       </button>
     </span>
   );

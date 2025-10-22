@@ -18,14 +18,14 @@ import INITIAL_KALEIDOSCOPES from "./items/initialKaleidoscopes";
 
 // ********************************************************
 
-type Crystalis = number;
-type CrystalisPerClick = number;
+type Currency = number;
+type CurrencyPerClick = number;
 type Fertilizer = number;
 
 const CURRENCY_NAME = 'Crystalis';
 
 interface Props {
-  initialCrystalis?: number; // for test purposes
+  initialCurrency?: number; // for test purposes
 }
 
 // TODO: IDEAS
@@ -35,7 +35,7 @@ interface Props {
 // add Gnome employment
 // gnomes can pray for rain to gather water of make fertilizer
 
-const ButterflyClicker = ({ initialCrystalis = 0 }: Props) => {
+const ButterflyClicker = ({ initialCurrency = 0 }: Props) => {
   const [GAME_INTERVAL] = useState<number>(1000);
 
   // UNLOCKS
@@ -45,17 +45,17 @@ const ButterflyClicker = ({ initialCrystalis = 0 }: Props) => {
   const [INVENTORY, setInventory] = useState<InventoryInterface>(INITIAL_INVENTORY);
 
   // RESOURCES
-  const [CRYSTALIS, setCrystalis] = useState<Crystalis>(initialCrystalis);
+  const [CURRENCY, setCurrency] = useState<Currency>(initialCurrency);
   const [FERTILIZER, setFertilizer] = useState<Fertilizer>(0);
   const [FERTILIZER_PER_CLICK, setFertilizerPerClick] = useState<Fertilizer>(1);
-  const [TICKETS_PER_CLICK, setCrystalisPerClick] = useState<CrystalisPerClick>(1);
+  const [CURRENCY_PER_CLICK, setCurrencyPerClick] = useState<CurrencyPerClick>(1);
 
   // KALEIDOSCOPES
   const [kaleidoscopes, setKaleidoscopes] = useState<KaleidoscopesObjectInterface>(INITIAL_KALEIDOSCOPES);
 
   useEffect(() => {
     const interval = setInterval(() => {
-      setCrystalis(CRYSTALIS + TICKETS_PER_CLICK);
+      setCurrency(CURRENCY + CURRENCY_PER_CLICK);
     }, GAME_INTERVAL);
 
     return () => {
@@ -63,12 +63,12 @@ const ButterflyClicker = ({ initialCrystalis = 0 }: Props) => {
     };
   }, [
     GAME_INTERVAL,
-    CRYSTALIS,
-    TICKETS_PER_CLICK,
+    CURRENCY,
+    CURRENCY_PER_CLICK,
   ])
 
-  const handleSetCrystalis = () => {
-    setCrystalis(CRYSTALIS + TICKETS_PER_CLICK);
+  const handleSetCurrency = () => {
+    setCurrency(CURRENCY + CURRENCY_PER_CLICK);
   };
 
   const handleSetFertilizer = () => {
@@ -77,19 +77,19 @@ const ButterflyClicker = ({ initialCrystalis = 0 }: Props) => {
 
   const setGameContext = (): GameContextInterface => {
     return {
-      CRYSTALIS,
+      CURRENCY,
       CURRENCY_NAME,
       FERTILIZER,
-      handleSetCrystalis,
+      handleSetCurrency,
       handleSetFertilizer,
       INVENTORY,
       kaleidoscopes,
-      setCrystalis,
-      setCrystalisPerClick,
+      setCurrency,
+      setCurrencyPerClick,
       setInventory,
       setKaleidoscopes,
       setUnlocks,
-      TICKETS_PER_CLICK,
+      CURRENCY_PER_CLICK,
       unlocks,
     };
   };
@@ -123,10 +123,10 @@ const ButterflyClicker = ({ initialCrystalis = 0 }: Props) => {
               <ResourceBar />
 
               <button
-              onClick={() => setCrystalis(CRYSTALIS + 1000000)}
+              onClick={() => setCurrency(CURRENCY + 1000000)}
               type="button"
             >
-              Get Crystalis!
+              Get {CURRENCY_NAME}!
             </button>
             </div>
 
