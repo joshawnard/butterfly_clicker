@@ -88,7 +88,7 @@ describe('<Plots />', () => {
     test('can reach maximum caterpillars', () => {
       const thisGameContextFixture = {
         ...gameContextFixture,
-        unlocks: {
+        UNLOCKS: {
           ...gameContextFixture.UNLOCKS,
           cabbage: true,
         },

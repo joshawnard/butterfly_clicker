@@ -65,11 +65,8 @@ const BuyPlotButton = ({ plot }: Props) => {
 
   const handleDisabled = (): boolean => {
     if (lastPlotUnlockOrder() + 1 < order) {
-      console.log('Previous plot not unlocked yet for', name);
       return true;
     }
-
-    console.log('Checking affordability for', name, 'with price', price);
 
     return cannotAfford(price);
   };

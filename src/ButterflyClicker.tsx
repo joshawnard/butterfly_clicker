@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 
 import Inventory from './components/Inventory';
 import Plots from './components/Plots';
@@ -50,34 +50,58 @@ const ButterflyClicker = ({
     water: Number(localStorage.getItem('water')) || 0,
   },
 }: Props) => {
+  const parseGameSavedData = () => {
+    const savedGame = localStorage.getItem('butterflyClickerSave');
+
+    if (savedGame) {
+      try {
+        return JSON.parse(savedGame);
+      } catch (e) {
+        console.error('Error parsing saved game data:', e);
+        return null;
+      }
+    }
+
+    return null;
+  };
+  const savedGameData = parseGameSavedData();
+
   const [GAME_INTERVAL] = useState<number>(1000);
+  const [SAVE_INTERVAL] = useState<number>(30000);
 
   // UNLOCKS
   const [UNLOCKS, setUnlocks] = useState<UnlockInterface>(
-    JSON.parse(localStorage.getItem('unlocks') || 'null') || INITIAL_UNLOCKS
+    savedGameData?.unlocks || INITIAL_UNLOCKS
   );
 
   // INVENTORY
   const [INVENTORY, setInventory] = useState<InventoryInterface>(
-    JSON.parse(localStorage.getItem('inventory') || 'null') || INITIAL_INVENTORY
+    savedGameData?.inventory || INITIAL_INVENTORY
   );
 
   // RESOURCES
   const [CURRENCY, setCurrency] = useState<Currency>(
-    initialResources.currency || 0
+    savedGameData?.currency || initialResources.currency || 0
   );
-  const [CURRENCY_PER_CLICK, setCurrencyPerClick] = useState<Currency>(0);
+  const [CURRENCY_PER_CLICK, setCurrencyPerClick] = useState<Currency>(
+    savedGameData?.currencyPerClick || 0
+  );
   const [FERTILIZER, setFertilizer] = useState<Fertilizer>(
-    initialResources.fertilizer || 0
+    savedGameData?.fertilizer || initialResources.fertilizer || 0
   );
-  const [FERTILIZER_PER_CLICK, setFertilizerPerClick] = useState<Fertilizer>(1);
-  const [WATER, setWater] = useState<Water>(initialResources.water || 0);
-  const [WATER_PER_CLICK, setWaterPerClick] = useState<Water>(1);
+  const [FERTILIZER_PER_CLICK, setFertilizerPerClick] = useState<Fertilizer>(
+    savedGameData?.fertilizerPerClick || 1
+  );
+  const [WATER, setWater] = useState<Water>(
+    savedGameData?.water || initialResources.water || 0
+  );
+  const [WATER_PER_CLICK, setWaterPerClick] = useState<Water>(
+    savedGameData?.waterPerClick || 1
+  );
 
   const [KALEIDOSCOPES, setKaleidoscopes] =
     useState<KaleidoscopesObjectInterface>(
-      JSON.parse(localStorage.getItem('kaleidoscopes') || 'null') ||
-        INITIAL_KALEIDOSCOPES
+      savedGameData?.kaleidoscopes || INITIAL_KALEIDOSCOPES
     );
 
   useEffect(() => {
@@ -90,65 +114,79 @@ const ButterflyClicker = ({
     };
   }, [GAME_INTERVAL, CURRENCY, CURRENCY_PER_CLICK]);
 
+  const saveGameToLocalStorage = useCallback(() => {
+    const gameData = {
+      currency: CURRENCY,
+      currencyPerClick: CURRENCY_PER_CLICK,
+      fertilizer: FERTILIZER,
+      fertilizerPerClick: FERTILIZER_PER_CLICK,
+      inventory: INVENTORY,
+      kaleidoscopes: KALEIDOSCOPES,
+      unlocks: UNLOCKS,
+      water: WATER,
+      waterPerClick: WATER_PER_CLICK,
+    };
+    localStorage.setItem('butterflyClickerSave', JSON.stringify(gameData));
+    alert('Game saved!');
+  }, [
+    CURRENCY,
+    CURRENCY_PER_CLICK,
+    FERTILIZER,
+    FERTILIZER_PER_CLICK,
+    INVENTORY,
+    KALEIDOSCOPES,
+    UNLOCKS,
+    WATER,
+    WATER_PER_CLICK,
+  ]);
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      saveGameToLocalStorage();
+    }, SAVE_INTERVAL);
+
+    return () => {
+      clearInterval(interval);
+    };
+  }, [SAVE_INTERVAL, saveGameToLocalStorage]);
+
   const handleSetCurrency = (value: number) => {
     setCurrency(value);
-    localStorage.setItem('currency', String(value));
   };
 
   const handleSetFertilizer = (value: number) => {
     setFertilizer(value);
-    localStorage.setItem('fertilizer', String(value));
   };
 
   const handleSetWater = (value: number) => {
     setWater(value);
-    localStorage.setItem('water', String(value));
   };
 
   const handleSetUnlocks = (unlock: string) => {
-    const newUnlocks = { ...UNLOCKS, [unlock]: true };
-    setUnlocks(newUnlocks);
-    localStorage.setItem('unlocks', JSON.stringify(newUnlocks));
+    setUnlocks({ ...UNLOCKS, [unlock]: true });
   };
 
   const handleSetCurrencyPerClick = (value: number) => {
-    const newCurrencyPerClick = CURRENCY_PER_CLICK + value;
-    setCurrencyPerClick(newCurrencyPerClick);
-    localStorage.setItem('currencyPerClick', String(newCurrencyPerClick));
+    setCurrencyPerClick(value);
   };
 
   const handleSetFertilizerPerClick = (value: number) => {
-    const newFertilizerPerClick = FERTILIZER_PER_CLICK + value;
-    setFertilizerPerClick(newFertilizerPerClick);
-    localStorage.setItem('fertilizerPerClick', String(newFertilizerPerClick));
+    setFertilizerPerClick(value);
   };
 
   const handleSetWaterPerClick = (value: number) => {
-    const newWaterPerClick = WATER_PER_CLICK + value;
-    setWaterPerClick(newWaterPerClick);
-    localStorage.setItem('waterPerClick', String(newWaterPerClick));
+    setWaterPerClick(value);
   };
 
   const handleSetInventory = (newInventory: InventoryInterface) => {
     setInventory(newInventory);
-    localStorage.setItem('inventory', JSON.stringify(newInventory));
   };
 
   const handleSetKaleidoscopes = (
     newKaleidoscopes: KaleidoscopesObjectInterface
   ) => {
     setKaleidoscopes(newKaleidoscopes);
-    localStorage.setItem('kaleidoscopes', JSON.stringify(newKaleidoscopes));
   };
-
-  // const saveGameToLocalStorage = () => {
-  //   localStorage.setItem('currency', String(CURRENCY));
-  //   localStorage.setItem('fertilizer', String(FERTILIZER));
-  //   localStorage.setItem('water', String(WATER));
-  //   localStorage.setItem('unlocks', JSON.stringify(UNLOCKS));
-  //   localStorage.setItem('inventory', JSON.stringify(INVENTORY));
-  //   localStorage.setItem('kaleidoscopes', JSON.stringify(KALEIDOSCOPES));
-  // };
 
   const setGameContext = (): GameContextInterface => {
     return {
@@ -232,6 +270,8 @@ const ButterflyClicker = ({
 
           <Plots />
         </main>
+
+        <button onClick={saveGameToLocalStorage}>Save Game</button>
       </div>
     </GameContext.Provider>
   );
