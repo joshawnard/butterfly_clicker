@@ -1,9 +1,9 @@
 import React, { useContext } from 'react';
 
 import { storeItem } from '../types/storeItem';
-import BuyItemButton from "./BuyItemButton";
-import formatInventoryItemName from "../utils/formatInventoryItemName";
-import GameContext from "../GameContext";
+import BuyItemButton from './BuyItemButton';
+import formatInventoryItemName from '../utils/formatInventoryItemName';
+import GameContext from '../GameContext';
 
 interface StoreItemInterface {
   name: storeItem;
@@ -35,39 +35,29 @@ const storeItems: StoreItemInterface[] = [
 ];
 
 const storeWrapperStyle = {
-  display: "flex",
-  justifyContent: "center",
+  display: 'flex',
+  justifyContent: 'center',
 };
 
 const Store = (): JSX.Element => {
   const { unlocks } = useContext(GameContext);
 
   return (
-    <div
-      className="store"
-      data-testid="store"
-    >
-      <h3>
-        Store
-      </h3>
+    <div className="store" data-testid="store">
+      <h3>Store</h3>
 
       <div style={storeWrapperStyle}>
         <table>
           <thead>
             <tr>
-              <td>
-                Item
-              </td>
+              <td>Item</td>
 
-              <td>
-                Price
-              </td>
+              <td>Price</td>
             </tr>
           </thead>
 
           <tbody>
-          {
-            storeItems.map((si) => {
+            {storeItems.map((si) => {
               if (unlocks[si.name.split('.')[0]]) {
                 return (
                   <tr key={si.name}>
@@ -75,9 +65,7 @@ const Store = (): JSX.Element => {
                       {formatInventoryItemName(si.name)}
                     </td>
 
-                    <td style={{ padding: '5px 0px' }}>
-                      {si.price}
-                    </td>
+                    <td style={{ padding: '5px 0px' }}>{si.price}</td>
 
                     <td style={{ padding: '5px 0px' }}>
                       <BuyItemButton name={si.name} price={si.price} />
@@ -87,8 +75,7 @@ const Store = (): JSX.Element => {
               }
 
               return null;
-            })
-          }
+            })}
           </tbody>
         </table>
       </div>

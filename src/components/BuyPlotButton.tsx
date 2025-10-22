@@ -1,10 +1,10 @@
 import React, { useContext } from 'react';
 
-import { plotName } from "../types/plotName";
-import GameContext from "../GameContext";
-import PlotContext from "../contexts/PlotContext";
+import { plotName } from '../types/plotName';
+import GameContext from '../GameContext';
+import PlotContext from '../contexts/PlotContext';
 
-import { PlotInterface } from "../types/sharedInterfaces";
+import { PlotInterface } from '../types/sharedInterfaces';
 
 interface Props {
   plot: PlotInterface;
@@ -18,13 +18,8 @@ const unlockPlotButtonStyle = {
 
 const BuyPlotButton = ({ plot }: Props) => {
   const { name, order, price } = plot;
-  const {
-    CURRENCY,
-    CURRENCY_NAME,
-    setCurrency,
-    setUnlocks,
-    unlocks,
-  } = useContext(GameContext);
+  const { CURRENCY, CURRENCY_NAME, setCurrency, setUnlocks, unlocks } =
+    useContext(GameContext);
   const { GAME_PLOTS } = useContext(PlotContext);
 
   const unlockPlot = (name: plotName) => {
@@ -38,7 +33,7 @@ const BuyPlotButton = ({ plot }: Props) => {
     return CURRENCY - price < 0;
   };
 
-  const handleBuy = ({ price, name }: { price: number; name: plotName; }) => {
+  const handleBuy = ({ price, name }: { price: number; name: plotName }) => {
     if (CURRENCY - price < 0) {
       // TODO: implement toast notification
       throw Error(`Not enough ${CURRENCY_NAME}`);
@@ -60,9 +55,11 @@ const BuyPlotButton = ({ plot }: Props) => {
 
     if (unlockedPlotNames.length) {
       return Math.max(
-        ...Object.values(GAME_PLOTS).filter((plot) => {
-          return unlockedPlotNames.includes(plot.name);
-        }).map(plot => plot.order),
+        ...Object.values(GAME_PLOTS)
+          .filter((plot) => {
+            return unlockedPlotNames.includes(plot.name);
+          })
+          .map((plot) => plot.order)
       );
     }
 
@@ -81,8 +78,7 @@ const BuyPlotButton = ({ plot }: Props) => {
 
   return (
     <>
-      <span>{price}</span>
-      {' '}
+      <span>{price}</span>{' '}
       <button
         data-testid={`buy-item-${name}`}
         disabled={handleDisabled()}

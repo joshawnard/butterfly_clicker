@@ -9,12 +9,16 @@ import GameContext, { GameContextInterface } from './GameContext';
 
 import butterflyImg from './images/blue-butterfly.png';
 
-import INITIAL_INVENTORY from "./items/initialInventory";
-import INITIAL_UNLOCKS from "./items/initialUnlocks";
+import INITIAL_INVENTORY from './items/initialInventory';
+import INITIAL_UNLOCKS from './items/initialUnlocks';
 
-import { InventoryInterface, KaleidoscopesObjectInterface, UnlockInterface } from './types/sharedInterfaces';
-import FlowerGarden from "./components/FlowerGarden";
-import INITIAL_KALEIDOSCOPES from "./items/initialKaleidoscopes";
+import {
+  InventoryInterface,
+  KaleidoscopesObjectInterface,
+  UnlockInterface,
+} from './types/sharedInterfaces';
+import FlowerGarden from './components/FlowerGarden';
+import INITIAL_KALEIDOSCOPES from './items/initialKaleidoscopes';
 
 // ********************************************************
 
@@ -29,7 +33,7 @@ interface Props {
     currency?: number;
     fertilizer?: number;
     water?: number;
-  }
+  };
 }
 
 // TODO: IDEAS
@@ -40,25 +44,33 @@ interface Props {
 // gnomes can pray for rain to gather water of make fertilizer
 // amount of kaleidoscopes in garden generates a special currency for more upgrades
 
-const ButterflyClicker = ({ initialResources = { currency: 0, fertilizer: 0, water: 0 } }: Props) => {
+const ButterflyClicker = ({
+  initialResources = { currency: 0, fertilizer: 0, water: 0 },
+}: Props) => {
   const [GAME_INTERVAL] = useState<number>(1000);
 
   // UNLOCKS
   const [unlocks, setUnlocks] = useState<UnlockInterface>(INITIAL_UNLOCKS);
 
   // INVENTORY
-  const [INVENTORY, setInventory] = useState<InventoryInterface>(INITIAL_INVENTORY);
+  const [INVENTORY, setInventory] =
+    useState<InventoryInterface>(INITIAL_INVENTORY);
 
   // RESOURCES
-  const [CURRENCY, setCurrency] = useState<Currency>(initialResources.currency || 0);
+  const [CURRENCY, setCurrency] = useState<Currency>(
+    initialResources.currency || 0
+  );
   const [CURRENCY_PER_CLICK, setCurrencyPerClick] = useState<Currency>(1);
-  const [FERTILIZER, setFertilizer] = useState<Fertilizer>(initialResources.fertilizer || 0);
+  const [FERTILIZER, setFertilizer] = useState<Fertilizer>(
+    initialResources.fertilizer || 0
+  );
   const [FERTILIZER_PER_CLICK, setFertilizerPerClick] = useState<Fertilizer>(1);
   const [WATER, setWater] = useState<Water>(initialResources.water || 0);
   const [WATER_PER_CLICK, setWaterPerClick] = useState<Water>(1);
 
   // KALEIDOSCOPES
-  const [kaleidoscopes, setKaleidoscopes] = useState<KaleidoscopesObjectInterface>(INITIAL_KALEIDOSCOPES);
+  const [kaleidoscopes, setKaleidoscopes] =
+    useState<KaleidoscopesObjectInterface>(INITIAL_KALEIDOSCOPES);
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -68,11 +80,7 @@ const ButterflyClicker = ({ initialResources = { currency: 0, fertilizer: 0, wat
     return () => {
       clearInterval(interval);
     };
-  }, [
-    GAME_INTERVAL,
-    CURRENCY,
-    CURRENCY_PER_CLICK,
-  ])
+  }, [GAME_INTERVAL, CURRENCY, CURRENCY_PER_CLICK]);
 
   const handleSetCurrency = () => {
     setCurrency(CURRENCY + CURRENCY_PER_CLICK);
@@ -84,7 +92,7 @@ const ButterflyClicker = ({ initialResources = { currency: 0, fertilizer: 0, wat
 
   const handleSetWater = () => {
     setWater(WATER + WATER_PER_CLICK);
-  }
+  };
 
   const setGameContext = (): GameContextInterface => {
     return {
@@ -102,6 +110,7 @@ const ButterflyClicker = ({ initialResources = { currency: 0, fertilizer: 0, wat
       setFertilizer,
       setFertilizerPerClick,
       setWater,
+      setWaterPerClick,
       setInventory,
       setKaleidoscopes,
       setUnlocks,
@@ -114,15 +123,9 @@ const ButterflyClicker = ({ initialResources = { currency: 0, fertilizer: 0, wat
     <GameContext.Provider value={setGameContext()}>
       <div className="App">
         <header className="App-header">
-          <img
-            src={butterflyImg}
-            alt="blue butterfly"
-            height={100}
-          />
+          <img src={butterflyImg} alt="blue butterfly" height={100} />
 
-          <h1>
-            Butterfly Garden Clicker
-          </h1>
+          <h1>Butterfly Garden Clicker</h1>
         </header>
 
         <main>
@@ -152,10 +155,7 @@ const ButterflyClicker = ({ initialResources = { currency: 0, fertilizer: 0, wat
                 Get Fertilizer!
               </button>
 
-              <button
-                onClick={() => setWater(WATER + 100)}
-                type="button"
-              >
+              <button onClick={() => setWater(WATER + 100)} type="button">
                 Get Water!
               </button>
             </div>

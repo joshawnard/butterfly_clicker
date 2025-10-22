@@ -1,4 +1,4 @@
-import { InventoryInterface } from "../types/sharedInterfaces";
+import { InventoryInterface } from '../types/sharedInterfaces';
 
 const INITIAL_INVENTORY: InventoryInterface = {
   cabbage: { seeds: 0 },

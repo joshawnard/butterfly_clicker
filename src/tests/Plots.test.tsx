@@ -1,41 +1,49 @@
 import React from 'react';
 import { render, screen } from '@testing-library/react';
 
-import INITIAL_GAME_PLOTS from "../items/initialGamePlots";
-import userEvent from "@testing-library/user-event";
-import ButterflyClicker from "../ButterflyClicker";
-import PlotContext from "../contexts/PlotContext";
-import GameContext from "../GameContext";
-import gameContextFixture from "./fixtures/gameContextFixture";
-import Plot from "../components/Plot";
+import INITIAL_GAME_PLOTS from '../items/initialGamePlots';
+import userEvent from '@testing-library/user-event';
+import ButterflyClicker from '../ButterflyClicker';
+import PlotContext from '../contexts/PlotContext';
+import GameContext from '../GameContext';
+import gameContextFixture from './fixtures/gameContextFixture';
+import Plot from '../components/Plot';
 
 const plotsContextMock = {
   GAME_PLOTS: INITIAL_GAME_PLOTS,
   setGamePlots: () => undefined,
 };
 
-describe("<Plots />", () => {
-  describe("buy plot buttons", () => {
-    test("can unlock a plot", () => {
+describe('<Plots />', () => {
+  describe('buy plot buttons', () => {
+    test('can unlock a plot', () => {
       render(
-        <ButterflyClicker initialResources={{ currency: INITIAL_GAME_PLOTS["cabbage"].price }} />
+        <ButterflyClicker
+          initialResources={{ currency: INITIAL_GAME_PLOTS['cabbage'].price }}
+        />
       );
 
-      const buyCabbagePlotButton = screen.getByRole('button', { name: 'Unlock cabbage plot' });
+      const buyCabbagePlotButton = screen.getByRole('button', {
+        name: 'Unlock cabbage plot',
+      });
 
       userEvent.click(buyCabbagePlotButton);
 
-      expect(screen.getByTestId('unlocked-plot-section-cabbage')).toBeInTheDocument();
+      expect(
+        screen.getByTestId('unlocked-plot-section-cabbage')
+      ).toBeInTheDocument();
     });
 
-    test("plots are unlocked incrementally", () => {
+    test('plots are unlocked incrementally', () => {
       // Cabbage must be unlocked before fennel
-      render(
-        <ButterflyClicker initialResources={{ currency: 100000 }} />
-      );
+      render(<ButterflyClicker initialResources={{ currency: 100000 }} />);
 
-      const buyCabbagePlotButton = screen.getByRole('button', { name: 'Unlock cabbage plot' });
-      const buyFennelPlotButton = screen.getByRole('button', { name: 'Unlock fennel plot' });
+      const buyCabbagePlotButton = screen.getByRole('button', {
+        name: 'Unlock cabbage plot',
+      });
+      const buyFennelPlotButton = screen.getByRole('button', {
+        name: 'Unlock fennel plot',
+      });
 
       expect(buyCabbagePlotButton).not.toBeDisabled();
       expect(buyFennelPlotButton).toBeDisabled();
@@ -46,16 +54,22 @@ describe("<Plots />", () => {
       expect(buyFennelPlotButton).not.toBeDisabled();
     });
 
-    test("can plant seeds to increase plants", () => {
+    test('can plant seeds to increase plants', () => {
       render(
-        <ButterflyClicker initialResources={{ currency: 100000, fertilizer: 10000 }} />
-      )
+        <ButterflyClicker
+          initialResources={{ currency: 100000, fertilizer: 10000 }}
+        />
+      );
 
-      const buyCabbagePlotButton = screen.getByRole('button', { name: 'Unlock cabbage plot' });
+      const buyCabbagePlotButton = screen.getByRole('button', {
+        name: 'Unlock cabbage plot',
+      });
 
       userEvent.click(buyCabbagePlotButton);
 
-      const buyCabbageSeedsButton = screen.getByTestId('buy-item-cabbage.seeds');
+      const buyCabbageSeedsButton = screen.getByTestId(
+        'buy-item-cabbage.seeds'
+      );
 
       userEvent.click(buyCabbageSeedsButton);
       userEvent.click(buyCabbageSeedsButton);
@@ -67,17 +81,17 @@ describe("<Plots />", () => {
       userEvent.click(plantCabbageSeedsButton);
       userEvent.click(plantCabbageSeedsButton);
 
-      expect(screen.getByText("Plants: 3")).toBeInTheDocument()
-      expect(screen.getByText("Caterpillars: 0 / 30")).toBeInTheDocument()
+      expect(screen.getByText('Plants: 3')).toBeInTheDocument();
+      expect(screen.getByText('Caterpillars: 0 / 30')).toBeInTheDocument();
     });
 
-    test("can reach maximum caterpillars", () => {
+    test('can reach maximum caterpillars', () => {
       const thisGameContextFixture = {
         ...gameContextFixture,
         unlocks: {
           ...gameContextFixture.unlocks,
           cabbage: true,
-        }
+        },
       };
       const thisPlotsContextMock = {
         ...plotsContextMock,
@@ -89,7 +103,7 @@ describe("<Plots />", () => {
             plants: 5,
           },
         },
-      }
+      };
 
       render(
         <GameContext.Provider value={thisGameContextFixture}>
@@ -97,9 +111,11 @@ describe("<Plots />", () => {
             <Plot plot={thisPlotsContextMock.GAME_PLOTS.cabbage} />
           </PlotContext.Provider>
         </GameContext.Provider>
-      )
+      );
 
-      expect(screen.getByText("Plant more cabbage to get more caterpillars!")).toBeInTheDocument()
+      expect(
+        screen.getByText('Plant more cabbage to get more caterpillars!')
+      ).toBeInTheDocument();
     });
   });
 });

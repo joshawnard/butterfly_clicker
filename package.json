@@ -25,8 +25,30 @@
   "eslintConfig": {
     "extends": [
       "react-app",
-      "react-app/jest"
-    ]
+      "react-app/jest",
+      "plugin:prettier/recommended"
+    ],
+    "rules": {
+      "semi": [
+        "error",
+        "always"
+      ],
+      "quotes": ["error", "single", { "avoidEscape": true }],
+      "prettier/prettier": [
+        "error",
+        {
+          "semi": true,
+          "singleQuote": true,
+          "trailingComma": "es5",
+          "printWidth": 80,
+          "tabWidth": 2,
+          "quoteProps": "as-needed",
+          "jsxSingleQuote": false,
+          "singleAttributePerLine": false,
+          "avoidEscape": true
+        }
+      ]
+    }
   },
   "browserslist": {
     "production": [
@@ -42,6 +64,9 @@
   },
   "devDependencies": {
     "@babel/preset-typescript": "^7.16.7",
+    "eslint-config-prettier": "^10.1.8",
+    "eslint-plugin-prettier": "^5.5.4",
+    "prettier": "^3.6.2",
     "ts-jest": "^27.1.4"
   }
 }

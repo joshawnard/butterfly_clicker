@@ -1,7 +1,7 @@
-import INITIAL_INVENTORY from "../../items/initialInventory";
-import { GameContextInterface } from "../../GameContext";
-import INITIAL_UNLOCKS from "../../items/initialUnlocks";
-import INITIAL_KALEIDOSCOPES from "../../items/initialKaleidoscopes";
+import INITIAL_INVENTORY from '../../items/initialInventory';
+import { GameContextInterface } from '../../GameContext';
+import INITIAL_UNLOCKS from '../../items/initialUnlocks';
+import INITIAL_KALEIDOSCOPES from '../../items/initialKaleidoscopes';
 
 const gameContextFixture: GameContextInterface = {
   CURRENCY: 0,
@@ -19,6 +19,7 @@ const gameContextFixture: GameContextInterface = {
   setFertilizerPerClick: () => undefined,
   setInventory: () => undefined,
   setWater: () => undefined,
+  setWaterPerClick: () => undefined,
   setKaleidoscopes: () => undefined,
   setUnlocks: () => undefined,
   unlocks: INITIAL_UNLOCKS,

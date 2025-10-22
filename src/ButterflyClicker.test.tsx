@@ -15,9 +15,9 @@ describe('<ButterflyClicker />', () => {
     test('increments CRYSTALIS', () => {
       render(<ButterflyClicker />);
 
-
-      const mineCrystalisButton = screen
-        .getByRole('button', { name: 'Mine Crystalis' });
+      const mineCrystalisButton = screen.getByRole('button', {
+        name: 'Mine Crystalis',
+      });
 
       userEvent.click(mineCrystalisButton);
       userEvent.click(mineCrystalisButton);

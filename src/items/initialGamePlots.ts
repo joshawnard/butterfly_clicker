@@ -1,5 +1,5 @@
-import { PlotsObjectInterface } from "../types/sharedInterfaces";
-import { plotName } from "../types/plotName";
+import { PlotsObjectInterface } from '../types/sharedInterfaces';
+import { plotName } from '../types/plotName';
 
 const CABBAGE: plotName = 'cabbage';
 const COTTONWOOD: plotName = 'cottonwood';

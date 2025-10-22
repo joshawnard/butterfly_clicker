@@ -6,17 +6,14 @@ import MineWater from './MineWater';
 
 const ResourceBar = () => {
   return (
-    <div
-      className="resource-bar"
-      data-testid="resource-bar"
-    >
+    <div className="resource-bar" data-testid="resource-bar">
       <ul>
         <li>
           <MineCrystalis />
         </li>
-          
+
         <li>
-          <MineFertilizer />  
+          <MineFertilizer />
         </li>
 
         <li>

@@ -1,4 +1,4 @@
-import { plotName } from "./plotName";
+import { plotName } from './plotName';
 
 export interface InventoryInterface {
   [key: string]: { seeds: number };
@@ -15,12 +15,12 @@ export interface PlotInterface {
   butterflies: number;
   caterpillars: number;
   kaleidoscopes: number;
-  name: plotName,
+  name: plotName;
   order: number;
   plants: number;
   price: number;
   // size: number;
-  unlocked: boolean,
+  unlocked: boolean;
 }
 
 export interface PlotsObjectInterface {
@@ -30,5 +30,3 @@ export interface PlotsObjectInterface {
 export type UnlockInterface = {
   [key: string]: boolean;
 };
-
-export default {};

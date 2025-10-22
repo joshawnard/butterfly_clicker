@@ -1,7 +1,7 @@
-import React, { useContext } from "react";
-import { plotName } from "../types/plotName";
-import GameContext from "../GameContext";
-import PlotContext from "../contexts/PlotContext";
+import React, { useContext } from 'react';
+import { plotName } from '../types/plotName';
+import GameContext from '../GameContext';
+import PlotContext from '../contexts/PlotContext';
 
 interface Props {
   plotName: plotName;
@@ -9,12 +9,13 @@ interface Props {
 
 const PlantSeedButton = ({ plotName }: Props): JSX.Element => {
   const { GAME_PLOTS, setGamePlots } = useContext(PlotContext);
-  const { FERTILIZER, INVENTORY, setFertilizer, setInventory } = useContext(GameContext);
+  const { FERTILIZER, INVENTORY, setFertilizer, setInventory } =
+    useContext(GameContext);
   const plotInventory = INVENTORY[plotName];
 
   const plot = GAME_PLOTS[plotName];
 
-  const requiredFertilizer = Math.floor(((plot.plants + 1) * plot.price ) / 2);
+  const requiredFertilizer = Math.floor(((plot.plants + 1) * plot.price) / 2);
   const fertilizerRequirementsMet = FERTILIZER >= requiredFertilizer;
 
   const handleDisabled = (): boolean => {
@@ -32,16 +33,16 @@ const PlantSeedButton = ({ plotName }: Props): JSX.Element => {
       [plotName]: {
         ...currentPlot,
         plants: currentPlot.plants + 1,
-      }
-    })
+      },
+    });
 
     setInventory({
       ...INVENTORY,
       [plotName]: {
         ...plotInventory,
         seeds: plotInventory.seeds - 1,
-      }
-    })
+      },
+    });
   };
 
   return (

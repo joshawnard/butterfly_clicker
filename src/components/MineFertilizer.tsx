@@ -3,28 +3,16 @@ import React, { useContext } from 'react';
 import GameContext from '../GameContext';
 
 const MineFertilizer = () => {
-  const {
-    FERTILIZER,
-    handleSetFertilizer,
-  } = useContext(GameContext);
+  const { FERTILIZER, handleSetFertilizer } = useContext(GameContext);
 
   return (
-    <span
-      className="mine-fertilizer"
-      data-testid="mine-fertilizer"
-    >
+    <span className="mine-fertilizer" data-testid="mine-fertilizer">
       <span>
-        <span style={{ color: 'cadetblue' }}>
-          &#9830;
-        </span>
-        {' '}
-        Fertilizer: {FERTILIZER}
+        <span style={{ color: 'cadetblue' }}>&#9830;</span> Fertilizer:{' '}
+        {FERTILIZER}
       </span>
 
-      <button
-        className="mine-btn"
-        onClick={handleSetFertilizer}
-      >
+      <button className="mine-btn" onClick={handleSetFertilizer}>
         Mine Fertilizer
       </button>
     </span>
@@ -32,4 +20,3 @@ const MineFertilizer = () => {
 };
 
 export default MineFertilizer;
-
