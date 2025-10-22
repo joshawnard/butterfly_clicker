@@ -36,9 +36,31 @@ const Gnomes = () => {
   };
 
   const isHireGnomeDisabled =
-    CURRENCY < HIRE_GNOME_PRICE || unemployed >= HOUSING;
+    CURRENCY < HIRE_GNOME_PRICE || totalHired >= HOUSING;
 
   const isBuildGnomeHutDisabled = CURRENCY < GNOME_HUT_PRICE;
+
+  const incrementHireling = (key: keyof GnomeData) => {
+    if (unemployed <= 0) return;
+    setGnomeData({
+      ...GNOME_DATA,
+      ...{
+        [key]: GNOME_DATA[key] + 1,
+        unemployed: unemployed - 1,
+      },
+    });
+  };
+
+  const decrementHireling = (key: keyof GnomeData) => {
+    if (GNOME_DATA[key] <= 0) return;
+    setGnomeData({
+      ...GNOME_DATA,
+      ...{
+        [key]: GNOME_DATA[key] - 1,
+        unemployed: unemployed + 1,
+      },
+    });
+  };
 
   return (
     <div style={{ padding: '2rem', borderRight: '1px solid gray' }}>
@@ -53,10 +75,23 @@ const Gnomes = () => {
       <div>
         Population: {totalHired} / {HOUSING}
       </div>
-
       <div>Unemployed: {unemployed}</div>
-      <div>Fertilizer: {workingFertilizer}</div>
-      <div>Water: {workingWater}</div>
+
+      <div style={{ display: 'flex' }}>
+        <button onClick={() => decrementHireling('workingFertilizer')}>
+          {'<'}
+        </button>
+        <div>Fertilizer: {workingFertilizer}</div>
+        <button onClick={() => incrementHireling('workingFertilizer')}>
+          {'>'}
+        </button>
+      </div>
+
+      <div style={{ display: 'flex' }}>
+        <button onClick={() => decrementHireling('workingWater')}>{'<'}</button>
+        <div>Water: {workingWater}</div>
+        <button onClick={() => incrementHireling('workingWater')}>{'>'}</button>
+      </div>
     </div>
   );
 };
