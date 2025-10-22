@@ -20,6 +20,8 @@ import {
 import FlowerGarden from './components/FlowerGarden';
 import INITIAL_KALEIDOSCOPES from './items/initialKaleidoscopes';
 import Gnomes from './components/Gnomes';
+import { GnomeData } from './types/gnomes';
+import INITIAL_GNOME_DATA from './items/initialGnomeData';
 
 // ********************************************************
 
@@ -99,6 +101,11 @@ const ButterflyClicker = ({
     savedGameData?.waterPerClick || 1
   );
 
+  // GNOMES
+  const [GNOME_DATA, setGnomeData] = useState<GnomeData>(
+    savedGameData?.gnomeData || INITIAL_GNOME_DATA
+  );
+
   const [KALEIDOSCOPES, setKaleidoscopes] =
     useState<KaleidoscopesObjectInterface>(
       savedGameData?.kaleidoscopes || INITIAL_KALEIDOSCOPES
@@ -120,6 +127,7 @@ const ButterflyClicker = ({
       currencyPerClick: CURRENCY_PER_CLICK,
       fertilizer: FERTILIZER,
       fertilizerPerClick: FERTILIZER_PER_CLICK,
+      gnomeData: GNOME_DATA,
       inventory: INVENTORY,
       kaleidoscopes: KALEIDOSCOPES,
       unlocks: UNLOCKS,
@@ -127,12 +135,13 @@ const ButterflyClicker = ({
       waterPerClick: WATER_PER_CLICK,
     };
     localStorage.setItem('butterflyClickerSave', JSON.stringify(gameData));
-    alert('Game saved!');
+    console.log('Game saved to local storage');
   }, [
     CURRENCY,
     CURRENCY_PER_CLICK,
     FERTILIZER,
     FERTILIZER_PER_CLICK,
+    GNOME_DATA,
     INVENTORY,
     KALEIDOSCOPES,
     UNLOCKS,
@@ -188,6 +197,10 @@ const ButterflyClicker = ({
     setKaleidoscopes(newKaleidoscopes);
   };
 
+  const handleSetGnomeData = (data: GnomeData) => {
+    setGnomeData(data);
+  };
+
   const setGameContext = (): GameContextInterface => {
     return {
       CURRENCY,
@@ -195,12 +208,14 @@ const ButterflyClicker = ({
       CURRENCY_PER_CLICK,
       FERTILIZER,
       FERTILIZER_PER_CLICK,
+      GNOME_DATA,
       INVENTORY,
       KALEIDOSCOPES,
       setCurrency: handleSetCurrency,
       setCurrencyPerClick: handleSetCurrencyPerClick,
       setFertilizer: handleSetFertilizer,
       setFertilizerPerClick: handleSetFertilizerPerClick,
+      setGnomeData: handleSetGnomeData,
       setWater: handleSetWater,
       setWaterPerClick: handleSetWaterPerClick,
       setInventory: handleSetInventory,

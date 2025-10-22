@@ -5,6 +5,7 @@ import {
   UnlockInterface,
 } from './types/sharedInterfaces';
 import { Water } from './ButterflyClicker';
+import { GnomeData } from './types/gnomes';
 
 export interface GameContextInterface {
   CURRENCY: number;
@@ -12,6 +13,7 @@ export interface GameContextInterface {
   CURRENCY_PER_CLICK: number;
   FERTILIZER: number;
   FERTILIZER_PER_CLICK: number;
+  GNOME_DATA: GnomeData;
   INVENTORY: InventoryInterface;
   KALEIDOSCOPES: KaleidoscopesObjectInterface;
   UNLOCKS: UnlockInterface;
@@ -21,6 +23,7 @@ export interface GameContextInterface {
   setCurrencyPerClick: (value: number) => void;
   setFertilizer: (value: number) => void;
   setFertilizerPerClick: (value: number) => void;
+  setGnomeData: (data: GnomeData) => void;
   setInventory: (inventory: InventoryInterface) => void;
   setKaleidoscopes: (kaleidoscopes: KaleidoscopesObjectInterface) => void;
   setUnlocks: (unlock: string) => void;
