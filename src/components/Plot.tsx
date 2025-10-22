@@ -30,7 +30,7 @@ const Plot = ({ plot }: Props): JSX.Element => {
   const CATERPILLAR_INTERVAL = 500;
   const BUTTERFLY_INTERVAL = 500;
 
-  const { unlocks } = useContext(GameContext);
+  const { UNLOCKS } = useContext(GameContext);
   const { GAME_PLOTS } = useContext(PlotContext);
   const { name, plants } = plot;
 
@@ -105,7 +105,7 @@ const Plot = ({ plot }: Props): JSX.Element => {
     return () => clearInterval(intervalid);
   }, []);
 
-  if (!unlocks[name]) {
+  if (!UNLOCKS[name]) {
     return (
       <div data-testid={`plot-unlock-${name}`}>
         <h3>{name}</h3>

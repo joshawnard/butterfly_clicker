@@ -1,7 +1,3 @@
-import React, { useContext } from 'react';
-import GameContext from '../GameContext';
-
-import formatInventoryItemName from '../utils/formatInventoryItemName';
 import { plotName } from '../types/plotName';
 
 interface Props {

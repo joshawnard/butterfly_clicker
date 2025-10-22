@@ -3,7 +3,7 @@ import GameContext from '../GameContext';
 import butterflyNames from '../utils/getButterflyName';
 
 const FlowerGarden = () => {
-  const { kaleidoscopes } = useContext(GameContext);
+  const { KALEIDOSCOPES } = useContext(GameContext);
 
   return (
     <div>
@@ -16,11 +16,11 @@ const FlowerGarden = () => {
           justifyContent: 'center',
         }}
       >
-        {Object.entries(kaleidoscopes).map((kaleidoscope) => {
+        {Object.entries(KALEIDOSCOPES).map((kaleidoscope) => {
           const name = kaleidoscope[0];
           const value = kaleidoscope[1];
 
-          if (kaleidoscopes[name]) {
+          if (KALEIDOSCOPES[name]) {
             return (
               <div
                 key={name}

@@ -14,13 +14,13 @@ const MoveKaleidoscopeButton = ({
   setButterflies,
 }: Props): JSX.Element => {
   const {
-    kaleidoscopes,
+    KALEIDOSCOPES,
     setKaleidoscopes,
     setCurrencyPerClick,
     CURRENCY_PER_CLICK,
   } = useContext(GameContext);
   const { name, price } = plot;
-  const kaleidoscopesNum = kaleidoscopes[name];
+  const kaleidoscopesNum = KALEIDOSCOPES[name];
   const requirement = Math.floor(
     (kaleidoscopesNum + 1) * (price * ((kaleidoscopesNum + 1) / 2))
   );
@@ -31,7 +31,7 @@ const MoveKaleidoscopeButton = ({
 
   const handleClick = () => {
     setKaleidoscopes({
-      ...kaleidoscopes,
+      ...KALEIDOSCOPES,
       [name]: kaleidoscopesNum + 1,
     });
 

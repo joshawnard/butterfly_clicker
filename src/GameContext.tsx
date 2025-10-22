@@ -1,9 +1,7 @@
-import { createContext, Dispatch, SetStateAction } from 'react';
+import { createContext } from 'react';
 import {
   InventoryInterface,
   KaleidoscopesObjectInterface,
-  PlotInterface,
-  PlotsObjectInterface,
   UnlockInterface,
 } from './types/sharedInterfaces';
 import { Water } from './ButterflyClicker';
@@ -11,24 +9,23 @@ import { Water } from './ButterflyClicker';
 export interface GameContextInterface {
   CURRENCY: number;
   CURRENCY_NAME: string;
-  FERTILIZER: number;
-  handleSetCurrency: () => void;
-  handleSetFertilizer: () => void;
-  handleSetWater: () => void;
-  INVENTORY: InventoryInterface;
-  kaleidoscopes: KaleidoscopesObjectInterface;
-  setCurrency: Dispatch<SetStateAction<number>>;
-  setCurrencyPerClick: Dispatch<SetStateAction<number>>;
-  setFertilizer: Dispatch<SetStateAction<number>>;
-  setFertilizerPerClick: Dispatch<SetStateAction<number>>;
-  setInventory: Dispatch<SetStateAction<InventoryInterface>>;
-  setWater: Dispatch<SetStateAction<Water>>;
-  setWaterPerClick: Dispatch<SetStateAction<Water>>;
-  setKaleidoscopes: Dispatch<SetStateAction<KaleidoscopesObjectInterface>>;
-  setUnlocks: Dispatch<SetStateAction<UnlockInterface>>;
   CURRENCY_PER_CLICK: number;
-  unlocks: UnlockInterface;
+  FERTILIZER: number;
+  FERTILIZER_PER_CLICK: number;
+  INVENTORY: InventoryInterface;
+  KALEIDOSCOPES: KaleidoscopesObjectInterface;
+  UNLOCKS: UnlockInterface;
   WATER: Water;
+  WATER_PER_CLICK: Water;
+  setCurrency: (value: number) => void;
+  setCurrencyPerClick: (value: number) => void;
+  setFertilizer: (value: number) => void;
+  setFertilizerPerClick: (value: number) => void;
+  setInventory: (inventory: InventoryInterface) => void;
+  setKaleidoscopes: (kaleidoscopes: KaleidoscopesObjectInterface) => void;
+  setUnlocks: (unlock: string) => void;
+  setWater: (value: number) => void;
+  setWaterPerClick: (value: number) => void;
 }
 
 const GameContext = createContext({} as GameContextInterface);

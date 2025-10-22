@@ -18,15 +18,12 @@ const unlockPlotButtonStyle = {
 
 const BuyPlotButton = ({ plot }: Props) => {
   const { name, order, price } = plot;
-  const { CURRENCY, CURRENCY_NAME, setCurrency, setUnlocks, unlocks } =
+  const { CURRENCY, CURRENCY_NAME, setUnlocks, setCurrency, UNLOCKS } =
     useContext(GameContext);
   const { GAME_PLOTS } = useContext(PlotContext);
 
   const unlockPlot = (name: plotName) => {
-    setUnlocks({
-      ...unlocks,
-      [name]: true,
-    });
+    setUnlocks(name);
   };
 
   const cannotAfford = (price: number): boolean => {
@@ -47,8 +44,8 @@ const BuyPlotButton = ({ plot }: Props) => {
   const lastPlotUnlockOrder = (): number => {
     let unlockedPlotNames: plotName[] = [];
 
-    Object.keys(unlocks).forEach((name) => {
-      if (unlocks[name]) {
+    Object.keys(UNLOCKS).forEach((name) => {
+      if (UNLOCKS[name]) {
         unlockedPlotNames.push(name as plotName);
       }
     });
@@ -68,8 +65,11 @@ const BuyPlotButton = ({ plot }: Props) => {
 
   const handleDisabled = (): boolean => {
     if (lastPlotUnlockOrder() + 1 < order) {
+      console.log('Previous plot not unlocked yet for', name);
       return true;
     }
+
+    console.log('Checking affordability for', name, 'with price', price);
 
     return cannotAfford(price);
   };

@@ -7,7 +7,7 @@ import GameContext from '../GameContext';
 import { plotName } from '../types/plotName';
 
 const Inventory = () => {
-  const { INVENTORY, unlocks } = useContext(GameContext);
+  const { INVENTORY, UNLOCKS } = useContext(GameContext);
 
   return (
     <>
@@ -15,7 +15,7 @@ const Inventory = () => {
         <h3>Inventory</h3>
 
         {Object.entries(INVENTORY).map((inventory) => {
-          if (unlocks[inventory[0]]) {
+          if (UNLOCKS[inventory[0]]) {
             const name = inventory[0] as plotName; // cabbage, fennel, etc
 
             return (

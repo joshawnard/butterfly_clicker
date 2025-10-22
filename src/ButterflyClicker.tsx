@@ -38,24 +38,29 @@ interface Props {
 }
 
 // TODO: IDEAS
-// Add crystalis decrement on moving butterflies to garden
-// Add fertilizer requirements for planting
 // Add water resource; used for planting and maintaining, plants use water over time
 // add Gnome employment
 // gnomes can pray for rain to gather water of make fertilizer
 // amount of kaleidoscopes in garden generates a special currency for more upgrades
 
 const ButterflyClicker = ({
-  initialResources = { currency: 0, fertilizer: 0, water: 0 },
+  initialResources = {
+    currency: Number(localStorage.getItem('currency')) || 0,
+    fertilizer: Number(localStorage.getItem('fertilizer')) || 0,
+    water: Number(localStorage.getItem('water')) || 0,
+  },
 }: Props) => {
   const [GAME_INTERVAL] = useState<number>(1000);
 
   // UNLOCKS
-  const [unlocks, setUnlocks] = useState<UnlockInterface>(INITIAL_UNLOCKS);
+  const [UNLOCKS, setUnlocks] = useState<UnlockInterface>(
+    JSON.parse(localStorage.getItem('unlocks') || 'null') || INITIAL_UNLOCKS
+  );
 
   // INVENTORY
-  const [INVENTORY, setInventory] =
-    useState<InventoryInterface>(INITIAL_INVENTORY);
+  const [INVENTORY, setInventory] = useState<InventoryInterface>(
+    JSON.parse(localStorage.getItem('inventory') || 'null') || INITIAL_INVENTORY
+  );
 
   // RESOURCES
   const [CURRENCY, setCurrency] = useState<Currency>(
@@ -69,9 +74,11 @@ const ButterflyClicker = ({
   const [WATER, setWater] = useState<Water>(initialResources.water || 0);
   const [WATER_PER_CLICK, setWaterPerClick] = useState<Water>(1);
 
-  // KALEIDOSCOPES
-  const [kaleidoscopes, setKaleidoscopes] =
-    useState<KaleidoscopesObjectInterface>(INITIAL_KALEIDOSCOPES);
+  const [KALEIDOSCOPES, setKaleidoscopes] =
+    useState<KaleidoscopesObjectInterface>(
+      JSON.parse(localStorage.getItem('kaleidoscopes') || 'null') ||
+        INITIAL_KALEIDOSCOPES
+    );
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -83,17 +90,65 @@ const ButterflyClicker = ({
     };
   }, [GAME_INTERVAL, CURRENCY, CURRENCY_PER_CLICK]);
 
-  const handleSetCurrency = () => {
-    setCurrency(CURRENCY + (CURRENCY_PER_CLICK + 1));
+  const handleSetCurrency = (value: number) => {
+    setCurrency(value);
+    localStorage.setItem('currency', String(value));
   };
 
-  const handleSetFertilizer = () => {
-    setFertilizer(FERTILIZER + FERTILIZER_PER_CLICK);
+  const handleSetFertilizer = (value: number) => {
+    setFertilizer(value);
+    localStorage.setItem('fertilizer', String(value));
   };
 
-  const handleSetWater = () => {
-    setWater(WATER + WATER_PER_CLICK);
+  const handleSetWater = (value: number) => {
+    setWater(value);
+    localStorage.setItem('water', String(value));
   };
+
+  const handleSetUnlocks = (unlock: string) => {
+    const newUnlocks = { ...UNLOCKS, [unlock]: true };
+    setUnlocks(newUnlocks);
+    localStorage.setItem('unlocks', JSON.stringify(newUnlocks));
+  };
+
+  const handleSetCurrencyPerClick = (value: number) => {
+    const newCurrencyPerClick = CURRENCY_PER_CLICK + value;
+    setCurrencyPerClick(newCurrencyPerClick);
+    localStorage.setItem('currencyPerClick', String(newCurrencyPerClick));
+  };
+
+  const handleSetFertilizerPerClick = (value: number) => {
+    const newFertilizerPerClick = FERTILIZER_PER_CLICK + value;
+    setFertilizerPerClick(newFertilizerPerClick);
+    localStorage.setItem('fertilizerPerClick', String(newFertilizerPerClick));
+  };
+
+  const handleSetWaterPerClick = (value: number) => {
+    const newWaterPerClick = WATER_PER_CLICK + value;
+    setWaterPerClick(newWaterPerClick);
+    localStorage.setItem('waterPerClick', String(newWaterPerClick));
+  };
+
+  const handleSetInventory = (newInventory: InventoryInterface) => {
+    setInventory(newInventory);
+    localStorage.setItem('inventory', JSON.stringify(newInventory));
+  };
+
+  const handleSetKaleidoscopes = (
+    newKaleidoscopes: KaleidoscopesObjectInterface
+  ) => {
+    setKaleidoscopes(newKaleidoscopes);
+    localStorage.setItem('kaleidoscopes', JSON.stringify(newKaleidoscopes));
+  };
+
+  // const saveGameToLocalStorage = () => {
+  //   localStorage.setItem('currency', String(CURRENCY));
+  //   localStorage.setItem('fertilizer', String(FERTILIZER));
+  //   localStorage.setItem('water', String(WATER));
+  //   localStorage.setItem('unlocks', JSON.stringify(UNLOCKS));
+  //   localStorage.setItem('inventory', JSON.stringify(INVENTORY));
+  //   localStorage.setItem('kaleidoscopes', JSON.stringify(KALEIDOSCOPES));
+  // };
 
   const setGameContext = (): GameContextInterface => {
     return {
@@ -101,22 +156,21 @@ const ButterflyClicker = ({
       CURRENCY_NAME,
       CURRENCY_PER_CLICK,
       FERTILIZER,
+      FERTILIZER_PER_CLICK,
       INVENTORY,
-      handleSetCurrency,
-      handleSetFertilizer,
-      handleSetWater,
-      kaleidoscopes,
-      setCurrency,
-      setCurrencyPerClick,
-      setFertilizer,
-      setFertilizerPerClick,
-      setWater,
-      setWaterPerClick,
-      setInventory,
-      setKaleidoscopes,
-      setUnlocks,
-      unlocks,
+      KALEIDOSCOPES,
+      setCurrency: handleSetCurrency,
+      setCurrencyPerClick: handleSetCurrencyPerClick,
+      setFertilizer: handleSetFertilizer,
+      setFertilizerPerClick: handleSetFertilizerPerClick,
+      setWater: handleSetWater,
+      setWaterPerClick: handleSetWaterPerClick,
+      setInventory: handleSetInventory,
+      setKaleidoscopes: handleSetKaleidoscopes,
+      setUnlocks: handleSetUnlocks,
+      UNLOCKS,
       WATER,
+      WATER_PER_CLICK,
     };
   };
 

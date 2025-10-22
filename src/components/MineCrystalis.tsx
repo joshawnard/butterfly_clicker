@@ -4,8 +4,12 @@ import GameContext from '../GameContext';
 import CrystalisIcon from './CrystalisIcon';
 
 const MineCrystalis = () => {
-  const { CURRENCY, CURRENCY_NAME, handleSetCurrency, CURRENCY_PER_CLICK } =
+  const { CURRENCY, CURRENCY_NAME, setCurrency, CURRENCY_PER_CLICK } =
     useContext(GameContext);
+
+  const handleSetCurrency = () => {
+    setCurrency(CURRENCY + (CURRENCY_PER_CLICK + 1));
+  };
 
   return (
     <span className="mine-crystalis" data-testid="mine-crystalis">

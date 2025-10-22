@@ -89,7 +89,7 @@ describe('<Plots />', () => {
       const thisGameContextFixture = {
         ...gameContextFixture,
         unlocks: {
-          ...gameContextFixture.unlocks,
+          ...gameContextFixture.UNLOCKS,
           cabbage: true,
         },
       };

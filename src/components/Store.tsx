@@ -29,7 +29,7 @@ const storeWrapperStyle = {
 };
 
 const Store = (): JSX.Element => {
-  const { unlocks } = useContext(GameContext);
+  const { UNLOCKS } = useContext(GameContext);
 
   const storeItems: StoreItemInterface[] = [
     // SEEDS
@@ -58,7 +58,7 @@ const Store = (): JSX.Element => {
     {
       name: 'gnome_village.unlock',
       price: GNOME_VILLAGE_UNLOCK_PRICE,
-      requires: getGnomeVillagePrerequisite(unlocks),
+      requires: getGnomeVillagePrerequisite(UNLOCKS),
       type: StoreItemType.UNLOCK,
     },
   ];
@@ -81,7 +81,7 @@ const Store = (): JSX.Element => {
             {storeItems
               .filter((si) => si.type === StoreItemType.SEED)
               .map((si) => {
-                if (unlocks[si.name.split('.')[0]]) {
+                if (UNLOCKS[si.name.split('.')[0]]) {
                   return (
                     <tr key={si.name}>
                       <td style={{ padding: '5px 0px' }}>
@@ -103,7 +103,7 @@ const Store = (): JSX.Element => {
             {storeItems
               .filter((si) => si.type === StoreItemType.UNLOCK)
               .map((si) => {
-                if (!unlocks[si.name.split('.')[0]] && si.requires) {
+                if (!UNLOCKS[si.name.split('.')[0]] && si.requires) {
                   return (
                     <tr key={si.name}>
                       <td style={{ padding: '5px 0px' }}>

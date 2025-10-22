@@ -3,7 +3,11 @@ import React, { useContext } from 'react';
 import GameContext from '../GameContext';
 
 const MineWater = () => {
-  const { handleSetWater, WATER } = useContext(GameContext);
+  const { setWater, WATER, WATER_PER_CLICK } = useContext(GameContext);
+
+  const handleSetWater = () => {
+    setWater(WATER + WATER_PER_CLICK);
+  };
 
   return (
     <span className="mine-water" data-testid="mine-water">

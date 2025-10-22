@@ -23,10 +23,7 @@ const BuyItemButton = ({ name, price }: Props) => {
   };
 
   const handleUnlock = (name: string) => {
-    setUnlocks((unlocks) => ({
-      ...unlocks,
-      [name]: true,
-    }));
+    setUnlocks(name);
   };
 
   const handleBuy = ({ price, name }: { price: number; name: storeItem }) => {

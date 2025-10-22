@@ -1,12 +1,10 @@
 import { useContext } from 'react';
 import GameContext from '../GameContext';
 
-const GNOME_HIRE_PRICE = 100;
-
 const Gnomes = () => {
-  const { unlocks } = useContext(GameContext);
+  const { UNLOCKS } = useContext(GameContext);
 
-  if (!unlocks.gnome_village) {
+  if (!UNLOCKS.gnome_village) {
     return null;
   }
 

@@ -3,7 +3,12 @@ import React, { useContext } from 'react';
 import GameContext from '../GameContext';
 
 const MineFertilizer = () => {
-  const { FERTILIZER, handleSetFertilizer } = useContext(GameContext);
+  const { FERTILIZER, FERTILIZER_PER_CLICK, setFertilizer } =
+    useContext(GameContext);
+
+  const handleSetFertilizer = () => {
+    setFertilizer(FERTILIZER + FERTILIZER_PER_CLICK);
+  };
 
   return (
     <span className="mine-fertilizer" data-testid="mine-fertilizer">
