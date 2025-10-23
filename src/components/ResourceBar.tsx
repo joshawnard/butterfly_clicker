@@ -7,19 +7,17 @@ import MineWater from './MineWater';
 const ResourceBar = () => {
   return (
     <div className="resource-bar" data-testid="resource-bar">
-      <ul>
-        <li>
-          <MineCrystalis />
-        </li>
+      <div>
+        <MineCrystalis />
+      </div>
 
-        <li>
-          <MineFertilizer />
-        </li>
+      <div>
+        <MineFertilizer />
+      </div>
 
-        <li>
-          <MineWater />
-        </li>
-      </ul>
+      <div>
+        <MineWater />
+      </div>
     </div>
   );
 };

@@ -4,8 +4,9 @@ import GameContext from '../GameContext';
 import { RESOURCE_TYPE } from '../types/resource';
 
 const MineFertilizer = () => {
-  const { RESOURCES, setResource } = useContext(GameContext);
+  const { RESOURCES, RESOURCE_RATES, setResource } = useContext(GameContext);
   const { FERTILIZER } = RESOURCES;
+  const { FERTILIZER_RATE } = RESOURCE_RATES;
 
   const handleSetFertilizer = () => {
     setResource(RESOURCE_TYPE.FERTILIZER, FERTILIZER + 1);
@@ -17,10 +18,10 @@ const MineFertilizer = () => {
         <span style={{ color: 'cadetblue' }}>&#9830;</span> Fertilizer:{' '}
         {FERTILIZER}
       </span>
-
       <button className="mine-btn" onClick={handleSetFertilizer}>
         Mine Fertilizer
-      </button>
+      </button>{' '}
+      <span>{FERTILIZER_RATE}/s</span>
     </span>
   );
 };

@@ -1,6 +1,7 @@
 import React, { Dispatch, SetStateAction, useContext } from 'react';
 import { PlotInterface } from '../types/sharedInterfaces';
 import GameContext from '../GameContext';
+import { RESOURCE_RATE_TYPE } from '../types/resource';
 
 interface Props {
   butterflies: number;
@@ -13,8 +14,9 @@ const MoveKaleidoscopeButton = ({
   plot,
   setButterflies,
 }: Props): JSX.Element => {
-  const { KALEIDOSCOPES, setKaleidoscopes, setCurrencyRate, CURRENCY_RATE } =
+  const { KALEIDOSCOPES, RESOURCE_RATES, setKaleidoscopes, setResourceRate } =
     useContext(GameContext);
+  const { CURRENCY_RATE } = RESOURCE_RATES;
   const { name, price } = plot;
   const kaleidoscopesNum = KALEIDOSCOPES[name];
   const requirement = Math.floor(
@@ -33,7 +35,10 @@ const MoveKaleidoscopeButton = ({
 
     setButterflies(butterflies - requirement);
 
-    setCurrencyRate(CURRENCY_RATE + Math.ceil(requirement * 0.08 + 1));
+    setResourceRate(
+      RESOURCE_RATE_TYPE.CURRENCY_RATE,
+      CURRENCY_RATE + Math.ceil(requirement * 0.08 + 1)
+    );
   };
 
   return (

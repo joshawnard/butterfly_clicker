@@ -23,11 +23,10 @@ import Gnomes from './components/Gnomes';
 import { GnomeData } from './types/gnomes';
 import INITIAL_GNOME_DATA from './items/initialGnomeData';
 import {
-  Currency,
-  Fertilizer,
+  RESOURCE_RATE_TYPE,
   RESOURCE_TYPE,
+  ResourceRates,
   Resources,
-  Water,
 } from './types/resource';
 import { CURRENCY_NAME, INITIAL_MAX_RESOURCE } from './constants/resource';
 
@@ -84,24 +83,22 @@ const ButterflyClicker = ({
   );
 
   const [RESOURCES, setResources] = useState<Resources>({
-    CURRENCY: initialResources.currency || 0,
-    FERTILIZER: initialResources.fertilizer || 0,
-    MAX_CURRENCY: INITIAL_MAX_RESOURCE,
-    MAX_FERTILIZER: INITIAL_MAX_RESOURCE,
-    MAX_WATER: INITIAL_MAX_RESOURCE,
-    WATER: initialResources.water || 0,
+    [RESOURCE_TYPE.CURRENCY]: initialResources.currency || 0,
+    [RESOURCE_TYPE.FERTILIZER]: initialResources.fertilizer || 0,
+    [RESOURCE_TYPE.MAX_CURRENCY]: INITIAL_MAX_RESOURCE,
+    [RESOURCE_TYPE.MAX_FERTILIZER]: INITIAL_MAX_RESOURCE,
+    [RESOURCE_TYPE.MAX_WATER]: INITIAL_MAX_RESOURCE,
+    [RESOURCE_TYPE.WATER]: initialResources.water || 0,
   });
   const { CURRENCY, FERTILIZER, WATER } = RESOURCES;
 
-  const [CURRENCY_RATE, setCurrencyRate] = useState<Currency>(
-    savedGameData?.currencyPerClick || 0
-  );
-  const [FERTILIZER_PER_CLICK, setFertilizerPerClick] = useState<Fertilizer>(
-    savedGameData?.fertilizerPerClick || 1
-  );
-  const [WATER_PER_CLICK, setWaterPerClick] = useState<Water>(
-    savedGameData?.waterPerClick || 1
-  );
+  const [RESOURCE_RATES, setResourceRates] = useState<ResourceRates>({
+    [RESOURCE_RATE_TYPE.CURRENCY_RATE]: savedGameData?.currencyPerClick || 0,
+    [RESOURCE_RATE_TYPE.FERTILIZER_RATE]:
+      savedGameData?.fertilizerPerClick || 0,
+    [RESOURCE_RATE_TYPE.WATER_RATE]: savedGameData?.waterPerClick || 0,
+  });
+  const { CURRENCY_RATE, FERTILIZER_RATE, WATER_RATE } = RESOURCE_RATES;
 
   // GNOMES
   const [GNOME_DATA, setGnomeData] = useState<GnomeData>(
@@ -117,27 +114,38 @@ const ButterflyClicker = ({
     const interval = setInterval(() => {
       setResources({
         ...RESOURCES,
-        [RESOURCE_TYPE.CURRENCY]: RESOURCES.CURRENCY + CURRENCY_RATE,
+        [RESOURCE_TYPE.CURRENCY]:
+          RESOURCES.CURRENCY + RESOURCE_RATES.CURRENCY_RATE,
+        [RESOURCE_TYPE.FERTILIZER]:
+          RESOURCES.FERTILIZER + RESOURCE_RATES.FERTILIZER_RATE,
+        [RESOURCE_TYPE.WATER]: RESOURCES.WATER + RESOURCE_RATES.WATER_RATE,
       });
     }, GAME_INTERVAL);
 
     return () => {
       clearInterval(interval);
     };
-  }, [GAME_INTERVAL, CURRENCY_RATE, RESOURCES]);
+  }, [
+    GAME_INTERVAL,
+    CURRENCY_RATE,
+    RESOURCES,
+    RESOURCE_RATES.CURRENCY_RATE,
+    RESOURCE_RATES.FERTILIZER_RATE,
+    RESOURCE_RATES.WATER_RATE,
+  ]);
 
   const saveGameToLocalStorage = useCallback(() => {
     const gameData = {
       currency: CURRENCY,
-      currencyPerClick: CURRENCY_RATE,
+      currencyRate: CURRENCY_RATE,
       fertilizer: FERTILIZER,
-      fertilizerPerClick: FERTILIZER_PER_CLICK,
+      fertilizerRate: FERTILIZER_RATE,
       gnomeData: GNOME_DATA,
       inventory: INVENTORY,
       kaleidoscopes: KALEIDOSCOPES,
       unlocks: UNLOCKS,
       water: WATER,
-      waterPerClick: WATER_PER_CLICK,
+      waterRate: WATER_RATE,
     };
     localStorage.setItem('butterflyClickerSave', JSON.stringify(gameData));
     console.log('Game saved to local storage');
@@ -145,13 +153,13 @@ const ButterflyClicker = ({
     CURRENCY,
     CURRENCY_RATE,
     FERTILIZER,
-    FERTILIZER_PER_CLICK,
+    FERTILIZER_RATE,
     GNOME_DATA,
     INVENTORY,
     KALEIDOSCOPES,
     UNLOCKS,
     WATER,
-    WATER_PER_CLICK,
+    WATER_RATE,
   ]);
 
   useEffect(() => {
@@ -168,20 +176,12 @@ const ButterflyClicker = ({
     setResources({ ...RESOURCES, [key]: value });
   };
 
+  const handleSetResourceRate = (key: keyof ResourceRates, value: number) => {
+    setResourceRates({ ...RESOURCE_RATES, [key]: value });
+  };
+
   const handleSetUnlocks = (unlock: string) => {
     setUnlocks({ ...UNLOCKS, [unlock]: true });
-  };
-
-  const handleSetCurrencyPerClick = (value: number) => {
-    setCurrencyRate(value);
-  };
-
-  const handleSetFertilizerPerClick = (value: number) => {
-    setFertilizerPerClick(value);
-  };
-
-  const handleSetWaterPerClick = (value: number) => {
-    setWaterPerClick(value);
   };
 
   const handleSetInventory = (newInventory: InventoryInterface) => {
@@ -201,22 +201,18 @@ const ButterflyClicker = ({
   const setGameContext = (): GameContextInterface => {
     return {
       CURRENCY_NAME,
-      CURRENCY_RATE,
-      FERTILIZER_PER_CLICK,
       GNOME_DATA,
       INVENTORY,
       KALEIDOSCOPES,
       RESOURCES,
+      RESOURCE_RATES,
       UNLOCKS,
-      WATER_PER_CLICK,
-      setCurrencyRate: handleSetCurrencyPerClick,
-      setFertilizerPerClick: handleSetFertilizerPerClick,
       setGnomeData: handleSetGnomeData,
       setInventory: handleSetInventory,
       setKaleidoscopes: handleSetKaleidoscopes,
       setResource: handleSetResource,
+      setResourceRate: handleSetResourceRate,
       setUnlocks: handleSetUnlocks,
-      setWaterPerClick: handleSetWaterPerClick,
     };
   };
 
