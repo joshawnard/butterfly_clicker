@@ -1,15 +1,15 @@
 import React, { useContext } from 'react';
 
-import { storeItem } from '../types/storeItem';
 import GameContext from '../GameContext';
 import { RESOURCE_TYPE } from '../types/resource';
+import { StoreItemInterface } from '../types/store';
 
 interface Props {
-  name: storeItem;
-  price: number;
+  item: StoreItemInterface;
 }
 
-const BuyItemButton = ({ name, price }: Props) => {
+const BuyItemButton = ({ item }: Props) => {
+  const { callable, name, price } = item;
   const {
     CURRENCY_NAME,
     INVENTORY,
@@ -28,7 +28,7 @@ const BuyItemButton = ({ name, price }: Props) => {
     setUnlocks(name);
   };
 
-  const handleBuy = ({ price, name }: { price: number; name: storeItem }) => {
+  const handleBuy = () => {
     if (CURRENCY - price < 0) {
       // TODO: implement toast notification
       throw Error(`Not enough ${CURRENCY_NAME}`);
@@ -49,6 +49,10 @@ const BuyItemButton = ({ name, price }: Props) => {
       }
 
       setResource(RESOURCE_TYPE.CURRENCY, CURRENCY - price);
+
+      // Call any additional functionality, like increasing resource rates
+      // for unlocking iron pickaxes
+      callable?.();
     }
   };
 
@@ -57,7 +61,7 @@ const BuyItemButton = ({ name, price }: Props) => {
       data-testid={`buy-item-${name}`}
       disabled={cannotAfford(price)}
       onClick={() => {
-        handleBuy({ name, price });
+        handleBuy();
       }}
     >
       Buy

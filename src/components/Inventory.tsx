@@ -36,7 +36,7 @@ const Inventory = () => {
 
                     return (
                       <InventoryItem
-                        key={itemName}
+                        key={name}
                         amount={item[1]}
                         name={itemName}
                         plotName={name}

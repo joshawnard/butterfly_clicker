@@ -6,4 +6,5 @@ export type storeItem =
   | 'milkweed.seeds'
 
   // UNLOCKS
-  | 'gnome_village.unlock';
+  | 'gnome_village.unlock'
+  | 'iron_pickaxes.unlock';
