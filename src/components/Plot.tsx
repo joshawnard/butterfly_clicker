@@ -17,10 +17,6 @@ interface Props {
   plot: PlotInterface;
 }
 
-// TODO Move butterfly group to flower garden
-// exponentially more butterflies needed
-// Adds to ticket selling rate
-
 const Plot = ({ plot }: Props): JSX.Element => {
   // OFFICIAL
   // const CATERPILLAR_INTERVAL = 10000;

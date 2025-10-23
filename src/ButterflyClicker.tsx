@@ -15,6 +15,7 @@ import INITIAL_UNLOCKS from './items/initialUnlocks';
 import {
   InventoryInterface,
   KaleidoscopesObjectInterface,
+  PlotsObjectInterface,
   UnlockInterface,
 } from './types/sharedInterfaces';
 import FlowerGarden from './components/FlowerGarden';
@@ -34,6 +35,8 @@ import {
   INITIAL_MAX_RESOURCE,
   INITIAL_WATER_MULTIPLIER,
 } from './constants/resource';
+import INITIAL_GAME_PLOTS from './items/initialGamePlots';
+import PlotContext, { PlotContextInterface } from './contexts/PlotContext';
 
 // ********************************************************
 
@@ -87,6 +90,7 @@ const ButterflyClicker = ({
     savedGameData?.inventory || INITIAL_INVENTORY
   );
 
+  // RESOURCES
   const [RESOURCES, setResources] = useState<Resources>({
     [RESOURCE_TYPE.CURRENCY]:
       savedGameData?.currency || initialResources.currency || 0,
@@ -134,6 +138,11 @@ const ButterflyClicker = ({
     useState<KaleidoscopesObjectInterface>(
       savedGameData?.kaleidoscopes || INITIAL_KALEIDOSCOPES
     );
+
+  // PLOTS
+  const [GAME_PLOTS, setGamePlots] = useState<PlotsObjectInterface>(
+    savedGameData?.plots || INITIAL_GAME_PLOTS
+  );
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -190,6 +199,7 @@ const ButterflyClicker = ({
       fertilizer: FERTILIZER,
       fertilizerRate: FERTILIZER_RATE,
       fertilizerMultiplier: FERTILIZER_MULTIPLIER,
+      plots: GAME_PLOTS,
       gnomeData: GNOME_DATA,
       inventory: INVENTORY,
       kaleidoscopes: KALEIDOSCOPES,
@@ -209,9 +219,13 @@ const ButterflyClicker = ({
     FERTILIZER,
     FERTILIZER_MULTIPLIER,
     FERTILIZER_RATE,
+    GAME_PLOTS,
     GNOME_DATA,
     INVENTORY,
     KALEIDOSCOPES,
+    MAX_CURRENCY,
+    MAX_FERTILIZER,
+    MAX_WATER,
     UNLOCKS,
     WATER,
     WATER_MULTIPLIER,
@@ -269,6 +283,13 @@ const ButterflyClicker = ({
       setResource: handleSetResource,
       setResourceRate: handleSetResourceRate,
       setUnlocks: handleSetUnlocks,
+    };
+  };
+
+  const setPlotsContext = (): PlotContextInterface => {
+    return {
+      GAME_PLOTS,
+      setGamePlots,
     };
   };
 
@@ -340,7 +361,9 @@ const ButterflyClicker = ({
 
           <hr />
 
-          <Plots />
+          <PlotContext.Provider value={setPlotsContext()}>
+            <Plots />
+          </PlotContext.Provider>
         </main>
 
         <button onClick={saveGameToLocalStorage}>Save Game</button>
