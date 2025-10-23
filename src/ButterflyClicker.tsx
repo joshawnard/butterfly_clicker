@@ -22,14 +22,16 @@ import INITIAL_KALEIDOSCOPES from './items/initialKaleidoscopes';
 import Gnomes from './components/Gnomes';
 import { GnomeData } from './types/gnomes';
 import INITIAL_GNOME_DATA from './items/initialGnomeData';
+import {
+  Currency,
+  Fertilizer,
+  RESOURCE_TYPE,
+  Resources,
+  Water,
+} from './types/resource';
+import { CURRENCY_NAME, INITIAL_MAX_RESOURCE } from './constants/resource';
 
 // ********************************************************
-
-export type Currency = number;
-export type Fertilizer = number;
-export type Water = number;
-
-const CURRENCY_NAME = 'Crystalis';
 
 interface Props {
   initialResources?: {
@@ -69,7 +71,7 @@ const ButterflyClicker = ({
   const savedGameData = parseGameSavedData();
 
   const [GAME_INTERVAL] = useState<number>(1000);
-  const [SAVE_INTERVAL] = useState<number>(30000);
+  const [SAVE_INTERVAL] = useState<number>(10000);
 
   // UNLOCKS
   const [UNLOCKS, setUnlocks] = useState<UnlockInterface>(
@@ -81,21 +83,21 @@ const ButterflyClicker = ({
     savedGameData?.inventory || INITIAL_INVENTORY
   );
 
-  // RESOURCES
-  const [CURRENCY, setCurrency] = useState<Currency>(
-    savedGameData?.currency || initialResources.currency || 0
-  );
-  const [CURRENCY_PER_CLICK, setCurrencyPerClick] = useState<Currency>(
+  const [RESOURCES, setResources] = useState<Resources>({
+    CURRENCY: initialResources.currency || 0,
+    FERTILIZER: initialResources.fertilizer || 0,
+    MAX_CURRENCY: INITIAL_MAX_RESOURCE,
+    MAX_FERTILIZER: INITIAL_MAX_RESOURCE,
+    MAX_WATER: INITIAL_MAX_RESOURCE,
+    WATER: initialResources.water || 0,
+  });
+  const { CURRENCY, FERTILIZER, WATER } = RESOURCES;
+
+  const [CURRENCY_RATE, setCurrencyRate] = useState<Currency>(
     savedGameData?.currencyPerClick || 0
-  );
-  const [FERTILIZER, setFertilizer] = useState<Fertilizer>(
-    savedGameData?.fertilizer || initialResources.fertilizer || 0
   );
   const [FERTILIZER_PER_CLICK, setFertilizerPerClick] = useState<Fertilizer>(
     savedGameData?.fertilizerPerClick || 1
-  );
-  const [WATER, setWater] = useState<Water>(
-    savedGameData?.water || initialResources.water || 0
   );
   const [WATER_PER_CLICK, setWaterPerClick] = useState<Water>(
     savedGameData?.waterPerClick || 1
@@ -113,18 +115,21 @@ const ButterflyClicker = ({
 
   useEffect(() => {
     const interval = setInterval(() => {
-      setCurrency(CURRENCY + CURRENCY_PER_CLICK);
+      setResources({
+        ...RESOURCES,
+        [RESOURCE_TYPE.CURRENCY]: RESOURCES.CURRENCY + CURRENCY_RATE,
+      });
     }, GAME_INTERVAL);
 
     return () => {
       clearInterval(interval);
     };
-  }, [GAME_INTERVAL, CURRENCY, CURRENCY_PER_CLICK]);
+  }, [GAME_INTERVAL, CURRENCY_RATE, RESOURCES]);
 
   const saveGameToLocalStorage = useCallback(() => {
     const gameData = {
       currency: CURRENCY,
-      currencyPerClick: CURRENCY_PER_CLICK,
+      currencyPerClick: CURRENCY_RATE,
       fertilizer: FERTILIZER,
       fertilizerPerClick: FERTILIZER_PER_CLICK,
       gnomeData: GNOME_DATA,
@@ -138,7 +143,7 @@ const ButterflyClicker = ({
     console.log('Game saved to local storage');
   }, [
     CURRENCY,
-    CURRENCY_PER_CLICK,
+    CURRENCY_RATE,
     FERTILIZER,
     FERTILIZER_PER_CLICK,
     GNOME_DATA,
@@ -159,16 +164,8 @@ const ButterflyClicker = ({
     };
   }, [SAVE_INTERVAL, saveGameToLocalStorage]);
 
-  const handleSetCurrency = (value: number) => {
-    setCurrency(value);
-  };
-
-  const handleSetFertilizer = (value: number) => {
-    setFertilizer(value);
-  };
-
-  const handleSetWater = (value: number) => {
-    setWater(value);
+  const handleSetResource = (key: keyof Resources, value: number) => {
+    setResources({ ...RESOURCES, [key]: value });
   };
 
   const handleSetUnlocks = (unlock: string) => {
@@ -176,7 +173,7 @@ const ButterflyClicker = ({
   };
 
   const handleSetCurrencyPerClick = (value: number) => {
-    setCurrencyPerClick(value);
+    setCurrencyRate(value);
   };
 
   const handleSetFertilizerPerClick = (value: number) => {
@@ -203,27 +200,23 @@ const ButterflyClicker = ({
 
   const setGameContext = (): GameContextInterface => {
     return {
-      CURRENCY,
       CURRENCY_NAME,
-      CURRENCY_PER_CLICK,
-      FERTILIZER,
+      CURRENCY_RATE,
       FERTILIZER_PER_CLICK,
       GNOME_DATA,
       INVENTORY,
       KALEIDOSCOPES,
-      setCurrency: handleSetCurrency,
-      setCurrencyPerClick: handleSetCurrencyPerClick,
-      setFertilizer: handleSetFertilizer,
+      RESOURCES,
+      UNLOCKS,
+      WATER_PER_CLICK,
+      setCurrencyRate: handleSetCurrencyPerClick,
       setFertilizerPerClick: handleSetFertilizerPerClick,
       setGnomeData: handleSetGnomeData,
-      setWater: handleSetWater,
-      setWaterPerClick: handleSetWaterPerClick,
       setInventory: handleSetInventory,
       setKaleidoscopes: handleSetKaleidoscopes,
+      setResource: handleSetResource,
       setUnlocks: handleSetUnlocks,
-      UNLOCKS,
-      WATER,
-      WATER_PER_CLICK,
+      setWaterPerClick: handleSetWaterPerClick,
     };
   };
 
@@ -250,20 +243,32 @@ const ButterflyClicker = ({
               <ResourceBar />
 
               <button
-                onClick={() => setCurrency(CURRENCY + 1000)}
+                onClick={() =>
+                  handleSetResource(RESOURCE_TYPE.CURRENCY, CURRENCY + 10000)
+                }
                 type="button"
               >
                 Get {CURRENCY_NAME}!
               </button>
 
               <button
-                onClick={() => setFertilizer(FERTILIZER + 100)}
+                onClick={() =>
+                  handleSetResource(
+                    RESOURCE_TYPE.FERTILIZER,
+                    FERTILIZER + 10000
+                  )
+                }
                 type="button"
               >
                 Get Fertilizer!
               </button>
 
-              <button onClick={() => setWater(WATER + 100)} type="button">
+              <button
+                onClick={() =>
+                  handleSetResource(RESOURCE_TYPE.WATER, WATER + 10000)
+                }
+                type="button"
+              >
                 Get Water!
               </button>
             </div>

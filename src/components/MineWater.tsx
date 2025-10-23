@@ -1,12 +1,14 @@
 import React, { useContext } from 'react';
 
 import GameContext from '../GameContext';
+import { RESOURCE_TYPE } from '../types/resource';
 
 const MineWater = () => {
-  const { setWater, WATER, WATER_PER_CLICK } = useContext(GameContext);
+  const { RESOURCES, setResource } = useContext(GameContext);
+  const { WATER } = RESOURCES;
 
   const handleSetWater = () => {
-    setWater(WATER + WATER_PER_CLICK);
+    setResource(RESOURCE_TYPE.WATER, WATER + 1);
   };
 
   return (

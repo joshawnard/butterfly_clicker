@@ -2,18 +2,20 @@ import React, { useContext } from 'react';
 
 import GameContext from '../GameContext';
 import CrystalisIcon from './CrystalisIcon';
+import { RESOURCE_TYPE } from '../types/resource';
 
 const MineCrystalis = () => {
-  const { CURRENCY, CURRENCY_NAME, setCurrency, CURRENCY_PER_CLICK } =
+  const { CURRENCY_NAME, CURRENCY_RATE, RESOURCES, setResource } =
     useContext(GameContext);
+  const { CURRENCY } = RESOURCES;
 
   const handleSetCurrency = () => {
-    setCurrency(CURRENCY + (CURRENCY_PER_CLICK + 1));
+    setResource(RESOURCE_TYPE.CURRENCY, CURRENCY + (CURRENCY_RATE + 1));
   };
 
   return (
     <span className="mine-crystalis" data-testid="mine-crystalis">
-      <p>Ticket selling rate: {CURRENCY_PER_CLICK}</p>
+      <p>Ticket selling rate: {CURRENCY_RATE}</p>
 
       <span>
         <CrystalisIcon /> {CURRENCY_NAME}: {CURRENCY}

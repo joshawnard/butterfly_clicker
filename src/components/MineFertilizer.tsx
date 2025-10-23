@@ -1,13 +1,14 @@
 import React, { useContext } from 'react';
 
 import GameContext from '../GameContext';
+import { RESOURCE_TYPE } from '../types/resource';
 
 const MineFertilizer = () => {
-  const { FERTILIZER, FERTILIZER_PER_CLICK, setFertilizer } =
-    useContext(GameContext);
+  const { RESOURCES, setResource } = useContext(GameContext);
+  const { FERTILIZER } = RESOURCES;
 
   const handleSetFertilizer = () => {
-    setFertilizer(FERTILIZER + FERTILIZER_PER_CLICK);
+    setResource(RESOURCE_TYPE.FERTILIZER, FERTILIZER + 1);
   };
 
   return (

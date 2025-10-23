@@ -1,13 +1,15 @@
 import { useContext } from 'react';
 import GameContext from '../GameContext';
 import { GnomeData } from '../types/gnomes';
+import { RESOURCE_TYPE } from '../types/resource';
 
 const HIRE_GNOME_PRICE = 100;
 const GNOME_HUT_PRICE = 200;
 
 const Gnomes = () => {
-  const { CURRENCY, GNOME_DATA, setCurrency, setGnomeData, UNLOCKS } =
+  const { GNOME_DATA, RESOURCES, setResource, setGnomeData, UNLOCKS } =
     useContext(GameContext);
+  const { CURRENCY } = RESOURCES;
 
   if (!UNLOCKS.gnome_village) {
     return null;
@@ -27,12 +29,12 @@ const Gnomes = () => {
       ...GNOME_DATA,
       ...{ unemployed: unemployed + 1, totalHired: totalHired + 1 },
     });
-    setCurrency(CURRENCY - HIRE_GNOME_PRICE);
+    setResource(RESOURCE_TYPE.CURRENCY, CURRENCY - HIRE_GNOME_PRICE);
   };
 
   const handleBuildGnomeHut = () => {
     updateGnomeData('huts', huts + 1);
-    setCurrency(CURRENCY - GNOME_HUT_PRICE);
+    setResource(RESOURCE_TYPE.CURRENCY, CURRENCY - GNOME_HUT_PRICE);
   };
 
   const isHireGnomeDisabled =
@@ -65,12 +67,21 @@ const Gnomes = () => {
   return (
     <div style={{ padding: '2rem', borderRight: '1px solid gray' }}>
       <h3>🧙🏼‍♂️ Gnomes</h3>
-      <button disabled={isHireGnomeDisabled} onClick={handleHireGnome}>
-        Hire Gnome
-      </button>
-      <button disabled={isBuildGnomeHutDisabled} onClick={handleBuildGnomeHut}>
-        Build Gnome Hut
-      </button>
+
+      <div style={{ display: 'flex' }}>
+        <button disabled={isHireGnomeDisabled} onClick={handleHireGnome}>
+          Hire Gnome
+        </button>
+      </div>
+
+      <div style={{ display: 'flex' }}>
+        <button
+          disabled={isBuildGnomeHutDisabled}
+          onClick={handleBuildGnomeHut}
+        >
+          Build Gnome Hut
+        </button>
+      </div>
 
       <div>
         Population: {totalHired} / {HOUSING}

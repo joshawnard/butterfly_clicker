@@ -5,6 +5,7 @@ import GameContext from '../GameContext';
 import PlotContext from '../contexts/PlotContext';
 
 import { PlotInterface } from '../types/sharedInterfaces';
+import { RESOURCE_TYPE } from '../types/resource';
 
 interface Props {
   plot: PlotInterface;
@@ -18,8 +19,9 @@ const unlockPlotButtonStyle = {
 
 const BuyPlotButton = ({ plot }: Props) => {
   const { name, order, price } = plot;
-  const { CURRENCY, CURRENCY_NAME, setUnlocks, setCurrency, UNLOCKS } =
+  const { CURRENCY_NAME, RESOURCES, setResource, setUnlocks, UNLOCKS } =
     useContext(GameContext);
+  const { CURRENCY } = RESOURCES;
   const { GAME_PLOTS } = useContext(PlotContext);
 
   const unlockPlot = (name: plotName) => {
@@ -35,8 +37,7 @@ const BuyPlotButton = ({ plot }: Props) => {
       // TODO: implement toast notification
       throw Error(`Not enough ${CURRENCY_NAME}`);
     } else {
-      // TODO: consider combining crystalis and inventory into one object for state update
-      setCurrency(CURRENCY - price);
+      setResource(RESOURCE_TYPE.CURRENCY, CURRENCY - price);
       unlockPlot(name);
     }
   };

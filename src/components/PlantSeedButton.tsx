@@ -2,6 +2,7 @@ import React, { useContext } from 'react';
 import { plotName } from '../types/plotName';
 import GameContext from '../GameContext';
 import PlotContext from '../contexts/PlotContext';
+import { RESOURCE_TYPE } from '../types/resource';
 
 interface Props {
   plotName: plotName;
@@ -9,8 +10,9 @@ interface Props {
 
 const PlantSeedButton = ({ plotName }: Props): JSX.Element => {
   const { GAME_PLOTS, setGamePlots } = useContext(PlotContext);
-  const { FERTILIZER, INVENTORY, setFertilizer, setInventory } =
+  const { INVENTORY, RESOURCES, setInventory, setResource } =
     useContext(GameContext);
+  const { FERTILIZER } = RESOURCES;
   const plotInventory = INVENTORY[plotName];
 
   const plot = GAME_PLOTS[plotName];
@@ -26,7 +28,7 @@ const PlantSeedButton = ({ plotName }: Props): JSX.Element => {
     const currentPlot = GAME_PLOTS[plotName];
     const plotInventory = INVENTORY[plotName];
 
-    setFertilizer(FERTILIZER - requiredFertilizer);
+    setResource(RESOURCE_TYPE.FERTILIZER, FERTILIZER - requiredFertilizer);
 
     setGamePlots({
       ...GAME_PLOTS,

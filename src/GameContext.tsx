@@ -4,30 +4,29 @@ import {
   KaleidoscopesObjectInterface,
   UnlockInterface,
 } from './types/sharedInterfaces';
-import { Water } from './ButterflyClicker';
 import { GnomeData } from './types/gnomes';
+import { Resources, Water } from './types/resource';
 
 export interface GameContextInterface {
-  CURRENCY: number;
   CURRENCY_NAME: string;
-  CURRENCY_PER_CLICK: number;
-  FERTILIZER: number;
+  CURRENCY_RATE: number;
   FERTILIZER_PER_CLICK: number;
   GNOME_DATA: GnomeData;
   INVENTORY: InventoryInterface;
   KALEIDOSCOPES: KaleidoscopesObjectInterface;
+  RESOURCES: Resources;
   UNLOCKS: UnlockInterface;
-  WATER: Water;
   WATER_PER_CLICK: Water;
-  setCurrency: (value: number) => void;
-  setCurrencyPerClick: (value: number) => void;
-  setFertilizer: (value: number) => void;
+  // setCurrency: (value: number) => void;
+  setCurrencyRate: (value: number) => void;
+  // setFertilizer: (value: number) => void;
   setFertilizerPerClick: (value: number) => void;
   setGnomeData: (data: GnomeData) => void;
   setInventory: (inventory: InventoryInterface) => void;
   setKaleidoscopes: (kaleidoscopes: KaleidoscopesObjectInterface) => void;
+  setResource: (key: keyof Resources, value: number) => void;
   setUnlocks: (unlock: string) => void;
-  setWater: (value: number) => void;
+  // setWater: (value: number) => void;
   setWaterPerClick: (value: number) => void;
 }
 

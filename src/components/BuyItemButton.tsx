@@ -2,6 +2,7 @@ import React, { useContext } from 'react';
 
 import { storeItem } from '../types/storeItem';
 import GameContext from '../GameContext';
+import { RESOURCE_TYPE } from '../types/resource';
 
 interface Props {
   name: storeItem;
@@ -10,13 +11,14 @@ interface Props {
 
 const BuyItemButton = ({ name, price }: Props) => {
   const {
-    CURRENCY,
     CURRENCY_NAME,
     INVENTORY,
-    setCurrency,
+    RESOURCES,
     setInventory,
+    setResource,
     setUnlocks,
   } = useContext(GameContext);
+  const { CURRENCY } = RESOURCES;
 
   const cannotAfford = (price: number): boolean => {
     return CURRENCY - price < 0;
@@ -46,7 +48,7 @@ const BuyItemButton = ({ name, price }: Props) => {
         handleUnlock(inventoryObject);
       }
 
-      setCurrency(CURRENCY - price);
+      setResource(RESOURCE_TYPE.CURRENCY, CURRENCY - price);
     }
   };
 
