@@ -28,7 +28,12 @@ import {
   ResourceRates,
   Resources,
 } from './types/resource';
-import { CURRENCY_NAME, INITIAL_MAX_RESOURCE } from './constants/resource';
+import {
+  CURRENCY_NAME,
+  INITIAL_FERTILIZER_MULTIPLIER,
+  INITIAL_MAX_RESOURCE,
+  INITIAL_WATER_MULTIPLIER,
+} from './constants/resource';
 
 // ********************************************************
 
@@ -83,22 +88,42 @@ const ButterflyClicker = ({
   );
 
   const [RESOURCES, setResources] = useState<Resources>({
-    [RESOURCE_TYPE.CURRENCY]: initialResources.currency || 0,
-    [RESOURCE_TYPE.FERTILIZER]: initialResources.fertilizer || 0,
-    [RESOURCE_TYPE.MAX_CURRENCY]: INITIAL_MAX_RESOURCE,
-    [RESOURCE_TYPE.MAX_FERTILIZER]: INITIAL_MAX_RESOURCE,
-    [RESOURCE_TYPE.MAX_WATER]: INITIAL_MAX_RESOURCE,
-    [RESOURCE_TYPE.WATER]: initialResources.water || 0,
+    [RESOURCE_TYPE.CURRENCY]:
+      savedGameData?.currency || initialResources.currency || 0,
+    [RESOURCE_TYPE.FERTILIZER]:
+      savedGameData?.fertilizer || initialResources.fertilizer || 0,
+    [RESOURCE_TYPE.MAX_CURRENCY]:
+      savedGameData?.maxCurrency || INITIAL_MAX_RESOURCE,
+    [RESOURCE_TYPE.MAX_FERTILIZER]:
+      savedGameData?.maxFertilizer || INITIAL_MAX_RESOURCE,
+    [RESOURCE_TYPE.MAX_WATER]: savedGameData?.maxWater || INITIAL_MAX_RESOURCE,
+    [RESOURCE_TYPE.WATER]: savedGameData?.water || initialResources.water || 0,
   });
-  const { CURRENCY, FERTILIZER, WATER } = RESOURCES;
+  const {
+    CURRENCY,
+    FERTILIZER,
+    MAX_CURRENCY,
+    MAX_FERTILIZER,
+    MAX_WATER,
+    WATER,
+  } = RESOURCES;
 
   const [RESOURCE_RATES, setResourceRates] = useState<ResourceRates>({
-    [RESOURCE_RATE_TYPE.CURRENCY_RATE]: savedGameData?.currencyPerClick || 0,
-    [RESOURCE_RATE_TYPE.FERTILIZER_RATE]:
-      savedGameData?.fertilizerPerClick || 0,
-    [RESOURCE_RATE_TYPE.WATER_RATE]: savedGameData?.waterPerClick || 0,
+    [RESOURCE_RATE_TYPE.CURRENCY_RATE]: savedGameData?.currencyRate || 0,
+    [RESOURCE_RATE_TYPE.FERTILIZER_RATE]: savedGameData?.fertilizerRate || 0,
+    [RESOURCE_RATE_TYPE.FERTILIZER_MULTIPLIER]:
+      savedGameData?.fertilizerMultiplier || INITIAL_FERTILIZER_MULTIPLIER,
+    [RESOURCE_RATE_TYPE.WATER_RATE]: savedGameData?.waterRate || 0,
+    [RESOURCE_RATE_TYPE.WATER_MULTIPLIER]:
+      savedGameData?.waterMultiplier || INITIAL_WATER_MULTIPLIER,
   });
-  const { CURRENCY_RATE, FERTILIZER_RATE, WATER_RATE } = RESOURCE_RATES;
+  const {
+    CURRENCY_RATE,
+    FERTILIZER_MULTIPLIER,
+    FERTILIZER_RATE,
+    WATER_MULTIPLIER,
+    WATER_RATE,
+  } = RESOURCE_RATES;
 
   // GNOMES
   const [GNOME_DATA, setGnomeData] = useState<GnomeData>(
@@ -134,17 +159,46 @@ const ButterflyClicker = ({
     RESOURCE_RATES.WATER_RATE,
   ]);
 
+  useEffect(() => {
+    setResourceRates({
+      ...RESOURCE_RATES,
+      [RESOURCE_RATE_TYPE.FERTILIZER_RATE]: Number(
+        (GNOME_DATA.workingFertilizer * FERTILIZER_MULTIPLIER).toFixed(2)
+      ),
+    });
+    // Don't include RESOURCE_RATES in deps to avoid infinite loop
+    // [NOTE]: May have to refactor these into a single state variable
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [FERTILIZER_MULTIPLIER, GNOME_DATA.workingFertilizer]);
+
+  useEffect(() => {
+    setResourceRates({
+      ...RESOURCE_RATES,
+      [RESOURCE_RATE_TYPE.WATER_RATE]: Number(
+        (GNOME_DATA.workingWater * WATER_MULTIPLIER).toFixed(2)
+      ),
+    });
+    // Don't include RESOURCE_RATES in deps to avoid infinite loop
+    // [NOTE]: May have to refactor these into a single state variable
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [WATER_MULTIPLIER, GNOME_DATA.workingWater]);
+
   const saveGameToLocalStorage = useCallback(() => {
     const gameData = {
       currency: CURRENCY,
       currencyRate: CURRENCY_RATE,
       fertilizer: FERTILIZER,
       fertilizerRate: FERTILIZER_RATE,
+      fertilizerMultiplier: FERTILIZER_MULTIPLIER,
       gnomeData: GNOME_DATA,
       inventory: INVENTORY,
       kaleidoscopes: KALEIDOSCOPES,
+      maxCurrency: MAX_CURRENCY,
+      maxFertilizer: MAX_FERTILIZER,
+      maxWater: MAX_WATER,
       unlocks: UNLOCKS,
       water: WATER,
+      waterMultiplier: WATER_MULTIPLIER,
       waterRate: WATER_RATE,
     };
     localStorage.setItem('butterflyClickerSave', JSON.stringify(gameData));
@@ -153,12 +207,14 @@ const ButterflyClicker = ({
     CURRENCY,
     CURRENCY_RATE,
     FERTILIZER,
+    FERTILIZER_MULTIPLIER,
     FERTILIZER_RATE,
     GNOME_DATA,
     INVENTORY,
     KALEIDOSCOPES,
     UNLOCKS,
     WATER,
+    WATER_MULTIPLIER,
     WATER_RATE,
   ]);
 

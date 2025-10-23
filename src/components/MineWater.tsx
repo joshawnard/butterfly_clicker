@@ -15,7 +15,8 @@ const MineWater = () => {
   return (
     <span className="mine-water" data-testid="mine-water">
       <span>
-        <span style={{ color: 'cadetblue' }}>&#9830;</span> Water: {WATER}
+        <span style={{ color: 'cadetblue' }}>&#9830;</span> Water:{' '}
+        {Math.floor(WATER)}
       </span>
       <button className="mine-btn" onClick={handleSetWater}>
         Mine Water

@@ -44,10 +44,12 @@ const Gnomes = () => {
 
   const incrementHireling = (key: keyof GnomeData) => {
     if (unemployed <= 0) return;
+
+    const increment = GNOME_DATA[key] + 1;
     setGnomeData({
       ...GNOME_DATA,
       ...{
-        [key]: GNOME_DATA[key] + 1,
+        [key]: increment,
         unemployed: unemployed - 1,
       },
     });
@@ -55,10 +57,12 @@ const Gnomes = () => {
 
   const decrementHireling = (key: keyof GnomeData) => {
     if (GNOME_DATA[key] <= 0) return;
+
+    const decrement = GNOME_DATA[key] - 1;
     setGnomeData({
       ...GNOME_DATA,
       ...{
-        [key]: GNOME_DATA[key] - 1,
+        [key]: decrement,
         unemployed: unemployed + 1,
       },
     });

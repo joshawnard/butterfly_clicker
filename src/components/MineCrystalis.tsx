@@ -18,7 +18,7 @@ const MineCrystalis = () => {
     <span className="mine-crystalis" data-testid="mine-crystalis">
       <p>Ticket selling rate: {CURRENCY_RATE}</p>
       <span>
-        <CrystalisIcon /> {CURRENCY_NAME}: {CURRENCY}
+        <CrystalisIcon /> {CURRENCY_NAME}: {Math.floor(CURRENCY)}
       </span>
       <button className="mine-btn" onClick={handleSetCurrency}>
         Mine {CURRENCY_NAME}

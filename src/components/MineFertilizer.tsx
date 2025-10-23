@@ -16,7 +16,7 @@ const MineFertilizer = () => {
     <span className="mine-fertilizer" data-testid="mine-fertilizer">
       <span>
         <span style={{ color: 'cadetblue' }}>&#9830;</span> Fertilizer:{' '}
-        {FERTILIZER}
+        {Math.floor(FERTILIZER)}
       </span>
       <button className="mine-btn" onClick={handleSetFertilizer}>
         Mine Fertilizer
