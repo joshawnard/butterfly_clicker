@@ -1,128 +1,112 @@
-import React, { useContext } from 'react';
+import React from 'react';
 
-import BuyItemButton from './BuyItemButton';
-import formatInventoryItemName from '../utils/formatInventoryItemName';
-import GameContext from '../GameContext';
-import getGnomeVillagePrerequisite from '../utils/getGnomeVillagePrerequisite';
-import { RESOURCE_RATE_TYPE } from '../types/resource';
-import { StoreItemInterface, StoreItemType } from '../types/store';
+import { useGame } from '../useGame';
 import {
-  CABBAGE_SEED_PRICE,
-  COTTONWOOD_SEED_PRICE,
-  FENNEL_SEED_PRICE,
-  GNOME_VILLAGE_UNLOCK_PRICE,
-  IRON_PICKAXES_UNLOCK_PRICE,
-  MILKWEED_SEED_PRICE,
-} from '../constants/store';
+  PLOT_IDS,
+  RESOURCES,
+  ResourceId,
+  UPGRADES,
+  UpgradeId,
+} from '../game/config';
+import {
+  availableUpgrades,
+  canAfford,
+  seedCost,
+  upgradeGroup,
+} from '../game/selectors';
+import formatInventoryItemName from '../utils/formatInventoryItemName';
+import CostLabel from './CostLabel';
 
-const storeWrapperStyle = {
-  display: 'flex',
-  justifyContent: 'center',
+const UpgradeRow = ({ id }: { id: UpgradeId }) => {
+  const { state, dispatch } = useGame();
+  const def = UPGRADES[id];
+  return (
+    <tr data-testid={`upgrade-${id}`}>
+      <td>
+        <div>{def.label}</div>
+        <small>{def.description}</small>
+      </td>
+      <td>
+        <CostLabel cost={def.cost} />
+      </td>
+      <td>
+        <button
+          aria-label={`Buy ${def.label}`}
+          data-testid={`buy-upgrade-${id}`}
+          disabled={!canAfford(state, def.cost)}
+          onClick={() => dispatch({ type: 'BUY_UPGRADE', upgrade: id })}
+          type="button"
+        >
+          Buy
+        </button>
+      </td>
+    </tr>
+  );
 };
 
-const Store = (): React.JSX.Element => {
-  const { RESOURCE_RATES, setResourceRate, UNLOCKS } = useContext(GameContext);
+const groupHeading = (id: ResourceId) =>
+  id === 'crystalis' ? 'Upgrades' : `${RESOURCES[id].label} upgrades`;
 
-  const storeItems: StoreItemInterface[] = [
-    // SEEDS
-    {
-      name: 'cabbage.seeds',
-      price: CABBAGE_SEED_PRICE,
-      type: StoreItemType.SEED,
-    },
-    {
-      name: 'cottonwood.seeds',
-      price: COTTONWOOD_SEED_PRICE,
-      type: StoreItemType.SEED,
-    },
-    {
-      name: 'fennel.seeds',
-      price: FENNEL_SEED_PRICE,
-      type: StoreItemType.SEED,
-    },
-    {
-      name: 'milkweed.seeds',
-      price: MILKWEED_SEED_PRICE,
-      type: StoreItemType.SEED,
-    },
-
-    // UNLOCKS
-    {
-      name: 'gnome_village.unlock',
-      price: GNOME_VILLAGE_UNLOCK_PRICE,
-      requires: getGnomeVillagePrerequisite(UNLOCKS),
-      type: StoreItemType.UNLOCK,
-    },
-    {
-      description: 'Increases fertilizer production',
-      name: 'iron_pickaxes.unlock',
-      callable: () => {
-        setResourceRate(
-          RESOURCE_RATE_TYPE.FERTILIZER_MULTIPLIER,
-          RESOURCE_RATES[RESOURCE_RATE_TYPE.FERTILIZER_MULTIPLIER] + 0.5
-        );
-      },
-      price: IRON_PICKAXES_UNLOCK_PRICE,
-      requires: UNLOCKS.gnome_village,
-      type: StoreItemType.UNLOCK,
-    },
-  ];
-
-  const renderStoreItem = (item: StoreItemInterface) => {
-    return (
-      <tr key={item.name}>
-        <td style={{ padding: '5px 0px' }}>
-          <div>{formatInventoryItemName(item.name)}</div>
-          <small>{item.description}</small>
-        </td>
-
-        <td style={{ padding: '5px 0px' }}>{item.price}</td>
-
-        <td style={{ padding: '5px 0px' }}>
-          <BuyItemButton item={item} />
-        </td>
-      </tr>
-    );
-  };
+const Store = () => {
+  const { state, dispatch } = useGame();
+  const seeds = PLOT_IDS.filter((id) => state.plots[id].unlocked);
+  const upgrades = availableUpgrades(state);
+  const groups = [...new Set(upgrades.map(upgradeGroup))];
 
   return (
-    <div className="store" data-testid="store">
+    <section className="panel store" data-testid="store">
       <h3>Store</h3>
 
-      <div style={storeWrapperStyle}>
-        <table>
-          <thead>
-            <tr>
-              <td>Item</td>
-
-              <td>Price</td>
-            </tr>
-          </thead>
-
-          <tbody>
-            {storeItems
-              .filter((si) => si.type === StoreItemType.SEED)
-              .map((si) => {
-                if (UNLOCKS[si.name.split('.')[0]]) {
-                  return renderStoreItem(si);
-                }
-
-                return null;
+      {seeds.length > 0 && (
+        <>
+          <h4>Seeds</h4>
+          <table className="table">
+            <tbody>
+              {seeds.map((plot) => {
+                const cost = seedCost(state, plot);
+                return (
+                  <tr key={plot}>
+                    <td>{formatInventoryItemName(`${plot}.seeds`)}</td>
+                    <td>
+                      <CostLabel cost={cost} />
+                    </td>
+                    <td>
+                      <button
+                        data-testid={`buy-item-${plot}.seeds`}
+                        disabled={!canAfford(state, cost)}
+                        onClick={() => dispatch({ type: 'BUY_SEED', plot })}
+                        type="button"
+                      >
+                        Buy
+                      </button>
+                    </td>
+                  </tr>
+                );
               })}
+            </tbody>
+          </table>
+        </>
+      )}
 
-            {storeItems
-              .filter((si) => si.type === StoreItemType.UNLOCK)
-              .map((si) => {
-                if (!UNLOCKS[si.name.split('.')[0]] && si.requires) {
-                  return renderStoreItem(si);
-                }
+      {groups.map((group) => (
+        <div key={group} data-testid={`upgrade-group-${group}`}>
+          <h4>{groupHeading(group)}</h4>
+          <table className="table">
+            <tbody>
+              {upgrades
+                .filter((id) => upgradeGroup(id) === group)
+                .map((id) => (
+                  <UpgradeRow key={id} id={id} />
+                ))}
+            </tbody>
+          </table>
+        </div>
+      ))}
 
-                return null;
-              })}
-          </tbody>
-        </table>
-      </div>
-    </div>
+      {seeds.length === 0 && upgrades.length === 0 && (
+        <small className="hint">Unlock a plot to start shopping.</small>
+      )}
+    </section>
   );
 };
 

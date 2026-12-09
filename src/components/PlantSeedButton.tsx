@@ -1,62 +1,30 @@
-import React, { useContext } from 'react';
-import { plotName } from '../types/plotName';
-import GameContext from '../GameContext';
-import PlotContext from '../contexts/PlotContext';
-import { RESOURCE_TYPE } from '../types/resource';
+import React from 'react';
 
-interface Props {
-  plotName: plotName;
-}
+import { useGame } from '../useGame';
+import { PlotId } from '../game/config';
+import { canAfford, plantCost, resourceCap } from '../game/selectors';
 
-const PlantSeedButton = ({ plotName }: Props): React.JSX.Element => {
-  const { GAME_PLOTS, setGamePlots } = useContext(PlotContext);
-  const { INVENTORY, RESOURCES, setInventory, setResource } =
-    useContext(GameContext);
-  const { FERTILIZER } = RESOURCES;
-  const plotInventory = INVENTORY[plotName];
+const PlantSeedButton = ({ plotName }: { plotName: PlotId }) => {
+  const { state, dispatch, fmt } = useGame();
+  const cost = plantCost(state, plotName);
+  const fertilizer = cost.fertilizer ?? 0;
+  const affordable = canAfford(state, cost);
+  const tooBig = fertilizer > resourceCap(state, 'fertilizer');
+  const hasSeed = state.plots[plotName].seeds > 0;
 
-  const plot = GAME_PLOTS[plotName];
-
-  const requiredFertilizer = Math.floor(((plot.plants + 1) * plot.price) / 2);
-  const fertilizerRequirementsMet = FERTILIZER >= requiredFertilizer;
-
-  const handleDisabled = (): boolean => {
-    return plotInventory.seeds <= 0 || !fertilizerRequirementsMet;
-  };
-
-  const handlePlantSeedClick = () => {
-    const currentPlot = GAME_PLOTS[plotName];
-    const plotInventory = INVENTORY[plotName];
-
-    setResource(RESOURCE_TYPE.FERTILIZER, FERTILIZER - requiredFertilizer);
-
-    setGamePlots({
-      ...GAME_PLOTS,
-      [plotName]: {
-        ...currentPlot,
-        plants: currentPlot.plants + 1,
-      },
-    });
-
-    setInventory({
-      ...INVENTORY,
-      [plotName]: {
-        ...plotInventory,
-        seeds: plotInventory.seeds - 1,
-      },
-    });
-  };
+  let note = `Costs ${fmt(fertilizer)} fertilizer`;
+  if (!affordable) note = `Need ${fmt(fertilizer)} fertilizer`;
+  if (tooBig) note += ': build more Compost Bins';
+  if (!hasSeed) note = 'buy a seed first';
 
   return (
     <button
       data-testid={`plant-${plotName}-seeds`}
-      disabled={handleDisabled()}
-      onClick={handlePlantSeedClick}
+      disabled={!hasSeed || !affordable}
+      onClick={() => dispatch({ type: 'PLANT', plot: plotName })}
+      type="button"
     >
-      Plant {plotName} seeds
-      {fertilizerRequirementsMet
-        ? ` (Costs ${requiredFertilizer} fertilizer)`
-        : ` (Need ${requiredFertilizer} fertilizer)`}
+      Plant {plotName} seeds ({note})
     </button>
   );
 };

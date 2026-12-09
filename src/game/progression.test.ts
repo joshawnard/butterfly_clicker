@@ -1,0 +1,254 @@
+// Phases 5–7: upgrade tree, achievements, random events.
+import {
+  ACHIEVEMENTS,
+  ACHIEVEMENT_IDS,
+  EVENT_ROLL,
+  UPGRADES,
+  UPGRADE_IDS,
+} from './config';
+import { ACHIEVEMENT_CHECKS, checkAchievements } from './achievements';
+import {
+  EVENT_ELIGIBLE,
+  aphidShare,
+  applyEvent,
+  eligibleEvents,
+  pickEvent,
+  updateEvents,
+  waspShare,
+} from './events';
+import { gameReducer } from './reducer';
+import { Rng } from './rng';
+import {
+  availableUpgrades,
+  clickPower,
+  gardenIncome,
+  hatchRate,
+  modifier,
+  upgradeGroup,
+} from './selectors';
+import { GameState, makeState } from './state';
+import { advanceBy } from './tick';
+
+describe('upgrade tree', () => {
+  test('every prerequisite refers to a real upgrade, and there are no cycles', () => {
+    const seen = new Set<string>();
+    const visit = (id: string, path: string[]) => {
+      expect(path).not.toContain(id);
+      for (const req of UPGRADES[id as keyof typeof UPGRADES].requires
+        .upgrades ?? []) {
+        expect(UPGRADE_IDS).toContain(req);
+        visit(req, [...path, id]);
+      }
+      seen.add(id);
+    };
+    UPGRADE_IDS.forEach((id) => visit(id, []));
+    expect(seen.size).toBe(UPGRADE_IDS.length);
+  });
+
+  test('only upgrades with met prerequisites are offered, and not twice', () => {
+    const start = makeState({ plots: { cabbage: { unlocked: true } } });
+    expect(availableUpgrades(start)).toEqual(['gnomeVillage', 'sturdyGloves']);
+    const village = { ...start, upgrades: ['gnomeVillage' as const] };
+    expect(availableUpgrades(village)).toContain('ironPickaxes');
+    expect(availableUpgrades(village)).not.toContain('gnomeVillage');
+    expect(availableUpgrades(village)).not.toContain('prismLanterns');
+  });
+
+  test('the store groups upgrades by the material they cost', () => {
+    expect(upgradeGroup('ironPickaxes')).toBe('crystalis');
+    expect(upgradeGroup('prismLanterns')).toBe('prisms');
+    expect(upgradeGroup('raisedBeds')).toBe('richLoam');
+    expect(upgradeGroup('prismGreenhouse')).toBe('prisms');
+  });
+
+  test('additive and multiplicative effects stack', () => {
+    const s = makeState({ upgrades: ['sturdyGloves', 'crystalPickaxes'] });
+    expect(modifier(s, 'clickFlat')).toEqual({ add: 1, mult: 1 });
+    expect(clickPower(s)).toBe(2);
+    const garden = makeState({
+      upgrades: ['gardenPaths', 'prismLanterns'],
+      plots: { cabbage: { unlocked: true, kaleidoscopes: 10 } },
+    });
+    expect(gardenIncome(garden)).toBeCloseTo(20 * 1.25 * 1.25);
+  });
+
+  test('buying an upgrade changes the derived value', () => {
+    let s = makeState({
+      resources: { clayPots: 30 },
+      upgrades: ['gnomeVillage', 'riverbankDigging'],
+    });
+    const before = hatchRate(s);
+    s = gameReducer(s, { type: 'BUY_UPGRADE', upgrade: 'puddlingDishes' });
+    expect(hatchRate(s)).toBeCloseTo(before * 1.2);
+    expect(s.resources.clayPots).toBe(0);
+  });
+
+  test('upgrades survive a save round trip', async () => {
+    const { serialize, deserialize } = await import('./save');
+    const s = makeState({ upgrades: ['gnomeVillage', 'geodeSifting'] });
+    expect(deserialize(serialize(s), 1).upgrades).toEqual([
+      'gnomeVillage',
+      'geodeSifting',
+    ]);
+  });
+});
+
+describe('achievements', () => {
+  test('every achievement has a check', () => {
+    for (const id of ACHIEVEMENT_IDS) {
+      expect(typeof ACHIEVEMENT_CHECKS[id]).toBe('function');
+      expect(ACHIEVEMENTS[id].label).toBeTruthy();
+    }
+  });
+
+  test.each([
+    ['clicker', { stats: { clicks: 100 } }],
+    ['clickFiend', { stats: { clicks: 1000 } }],
+    ['metamorphosis', { stats: { butterfliesHatched: 1 } }],
+    ['swarm', { stats: { butterfliesHatched: 1000 } }],
+    ['tycoon', { stats: { crystalisEarned: 100_000 } }],
+    ['firstGnome', { population: 1 }],
+    ['hamlet', { population: 5 }],
+    ['village', { population: 15 }],
+    ['prismatic', { resources: { prisms: 1 } }],
+    ['firstRelease', { plots: { cabbage: { kaleidoscopes: 1 } } }],
+    ['gardenOfWonders', { plots: { cabbage: { kaleidoscopes: 25 } } }],
+    [
+      'allPlots',
+      {
+        plots: {
+          cabbage: { unlocked: true },
+          fennel: { unlocked: true },
+          milkweed: { unlocked: true },
+          cottonwood: { unlocked: true },
+        },
+      },
+    ],
+  ] as const)('%s triggers', (id, patch) => {
+    const s = makeState(patch as Parameters<typeof makeState>[0]);
+    checkAchievements(s);
+    expect(s.achievements).toContain(id);
+  });
+
+  test('a fresh game has none, and each is awarded once', () => {
+    const s = makeState({ stats: { clicks: 150 } });
+    checkAchievements(s);
+    checkAchievements(s);
+    expect(s.achievements).toEqual(['clicker']);
+    expect(s.log.filter((l) => l.kind === 'achievement')).toHaveLength(1);
+    const fresh = makeState();
+    checkAchievements(fresh);
+    expect(fresh.achievements).toEqual([]);
+  });
+
+  test('each achievement adds 2% garden income', () => {
+    const s = makeState({
+      achievements: ['clicker', 'clickFiend', 'firstRelease'],
+      plots: { cabbage: { unlocked: true, kaleidoscopes: 10 } },
+    });
+    expect(gardenIncome(s)).toBeCloseTo(20 * 1.06);
+  });
+});
+
+describe('random events', () => {
+  const busy = (patch: Parameters<typeof makeState>[0] = {}) =>
+    makeState({
+      resources: { water: 0, crystalis: 0 },
+      plots: {
+        cabbage: {
+          unlocked: true,
+          plants: 1,
+          caterpillars: 100,
+          butterflies: 100,
+          kaleidoscopes: 1,
+        },
+      },
+      ...patch,
+    });
+
+  const fire = (state: GameState, id: Parameters<typeof applyEvent>[1]) => {
+    const s = { ...state, plots: { ...state.plots } };
+    applyEvent(s, id);
+    return s;
+  };
+
+  test('aphids eat 20% of caterpillars; gardeners reduce it', () => {
+    expect(fire(busy(), 'aphids').plots.cabbage.caterpillars).toBeCloseTo(80);
+    const tended = busy({ population: 10, jobs: { gardener: 10 } });
+    expect(fire(tended, 'aphids').plots.cabbage.caterpillars).toBeCloseTo(
+      100 - 20 * 0.5
+    );
+    expect(aphidShare(100)).toBe(0.25);
+  });
+
+  test('wasps take 15% of butterflies; guardians can stop them', () => {
+    expect(fire(busy(), 'waspRaid').plots.cabbage.butterflies).toBeCloseTo(85);
+    const guarded = fire(
+      busy({ population: 10, jobs: { guardian: 10 } }),
+      'waspRaid'
+    );
+    expect(guarded.plots.cabbage.butterflies).toBe(100);
+    expect(guarded.log.at(-1)?.text).toMatch(/drove them off/);
+    expect(waspShare(3)).toBeCloseTo(0.7);
+  });
+
+  test('a rainstorm adds water up to the cap', () => {
+    expect(fire(busy(), 'rainstorm').resources.water).toBe(200);
+    expect(
+      fire(busy({ resources: { water: 450 } }), 'rainstorm').resources.water
+    ).toBe(500);
+  });
+
+  test('a crystal vein gives 30s of income, at least 50', () => {
+    expect(fire(makeState(), 'crystalVein').resources.crystalis).toBe(50);
+    const rich = busy({ plots: { cabbage: { kaleidoscopes: 20 } } });
+    // 40/s × 30s = 1,200, limited by the 1,000 storage cap
+    expect(fire(rich, 'crystalVein').resources.crystalis).toBe(1000);
+  });
+
+  test('a festival boosts garden income for 60s, then ends', () => {
+    let s = fire(busy(), 'festival');
+    expect(gardenIncome(s)).toBeCloseTo(2 * 1.5);
+    s = advanceBy(s, 61, { events: false });
+    expect(s.events.active).toEqual([]);
+    expect(gardenIncome(s)).toBeCloseTo(2 * (1 + 0.02 * s.achievements.length));
+  });
+
+  test('firing sets a cooldown and counts the event', () => {
+    const s = fire(busy(), 'rainstorm');
+    expect(s.events.cooldowns.rainstorm).toBe(240);
+    expect(s.stats.eventsSeen).toBe(1);
+    expect(eligibleEvents(s)).not.toContain('rainstorm');
+  });
+
+  test('eligibility follows the garden', () => {
+    const empty = makeState();
+    expect(EVENT_ELIGIBLE.aphids(empty)).toBe(false);
+    expect(EVENT_ELIGIBLE.waspRaid(empty)).toBe(false);
+    expect(EVENT_ELIGIBLE.festival(empty)).toBe(false);
+    expect(eligibleEvents(empty)).toEqual(['crystalVein']);
+    expect(eligibleEvents(busy())).toHaveLength(5);
+  });
+
+  test('pickEvent is weighted', () => {
+    expect(pickEvent(['aphids', 'festival'], 0)).toBe('aphids');
+    expect(pickEvent(['aphids', 'festival'], 0.99)).toBe('festival');
+  });
+
+  test('no events during the grace period', () => {
+    const s = busy();
+    updateEvents(s, EVENT_ROLL.intervalSec, new Rng(1));
+    expect(s.stats.eventsSeen).toBe(0);
+  });
+
+  test('a seed gives a deterministic event sequence', () => {
+    const run = () => {
+      let s = busy({ stats: { timePlayed: 1000 }, rngSeed: 99 });
+      s = advanceBy(s, 3600);
+      return s.log.filter((l) => l.kind === 'event').map((l) => l.text);
+    };
+    const first = run();
+    expect(first.length).toBeGreaterThan(3);
+    expect(run()).toEqual(first);
+  });
+});

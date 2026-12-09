@@ -1,0 +1,175 @@
+import { act, screen, within } from '@testing-library/react';
+
+import { SAVE_KEY, exportSave } from '../game/save';
+import { makeState } from '../game/state';
+import { renderGame } from './renderGame';
+
+const openSettings = async (user: ReturnType<typeof renderGame>['user']) => {
+  await user.click(screen.getByText('Settings'));
+  return screen.getByTestId('settings');
+};
+
+describe('<Settings />', () => {
+  test('hard reset asks for confirmation first', async () => {
+    const { user } = renderGame({ resources: { crystalis: 500 } });
+    const settings = await openSettings(user);
+
+    await user.click(
+      within(settings).getByRole('button', { name: 'Hard reset' })
+    );
+    expect(screen.getByRole('alertdialog')).toHaveTextContent(
+      "can't be undone"
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.getByText('Crystalis: 500')).toBeInTheDocument();
+
+    await user.click(
+      within(settings).getByRole('button', { name: 'Hard reset' })
+    );
+    await user.click(
+      screen.getByRole('button', { name: 'Yes, delete everything' })
+    );
+    expect(screen.getByText('Crystalis: 0')).toBeInTheDocument();
+  });
+
+  test('import loads an exported save; garbage shows an error', async () => {
+    const { user } = renderGame();
+    const settings = await openSettings(user);
+    const input = within(settings).getByLabelText('Save to import');
+    const importButton = within(settings).getByRole('button', {
+      name: 'Import save',
+    });
+
+    await user.type(input, 'garbage');
+    await user.click(importButton);
+    expect(settings).toHaveTextContent(
+      "doesn't look like a Butterfly Garden save"
+    );
+
+    await user.clear(input);
+    await user.click(input);
+    await user.paste(exportSave(makeState({ resources: { crystalis: 777 } })));
+    await user.click(importButton);
+    expect(screen.getByText('Crystalis: 777')).toBeInTheDocument();
+  });
+
+  test('export produces a code', async () => {
+    const { user } = renderGame();
+    const settings = await openSettings(user);
+    await user.click(
+      within(settings).getByRole('button', { name: 'Export save' })
+    );
+    expect(
+      (within(settings).getByLabelText('Exported save') as HTMLTextAreaElement)
+        .value
+    ).toMatch(/^[A-Za-z0-9+/=]+$/);
+  });
+
+  test('number format setting', async () => {
+    const { user } = renderGame({
+      resources: { crystalis: 12_345 },
+      buildings: { crystalVault: 20 },
+    });
+    expect(screen.getByText('Crystalis: 12.3K')).toBeInTheDocument();
+    const settings = await openSettings(user);
+    await user.selectOptions(within(settings).getByRole('combobox'), 'full');
+    expect(screen.getByText('Crystalis: 12,345')).toBeInTheDocument();
+  });
+});
+
+describe('journal, toasts and offline summary', () => {
+  test('warnings from the game appear in the journal and a toast', async () => {
+    const { user } = renderGame({
+      resources: { water: 0 },
+      plots: { cabbage: { unlocked: true, plants: 3 } },
+    });
+    expect(screen.getByTestId('journal')).toHaveTextContent(
+      'Nothing has happened yet.'
+    );
+
+    await user.click(screen.getByText('Dev tools'));
+    await user.click(screen.getByRole('button', { name: 'Skip 10 minutes' }));
+
+    const journal = screen.getByTestId('journal');
+    expect(journal).toHaveTextContent('Your plots are dry');
+    // The toast shows the newest entry (skipping 10 minutes may also roll an event).
+    const newest = within(journal).getAllByRole('listitem')[0];
+    expect(screen.getByRole('status')).toHaveTextContent(newest.textContent!);
+  });
+
+  test('achievements appear in the journal', async () => {
+    const { user } = renderGame({ stats: { clicks: 99 } });
+    await user.click(screen.getByRole('button', { name: 'Mine Crystalis' }));
+    expect(screen.getByTestId('journal')).toHaveTextContent(
+      'Achievement: Clicker'
+    );
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Achievement: Clicker'
+    );
+    expect(screen.getByTestId('achievements')).toHaveTextContent(
+      'Achievements (1/13)'
+    );
+  });
+
+  test('the offline summary shows once and can be dismissed', async () => {
+    const { user } = renderGame({
+      offlineSummary: {
+        seconds: 7384,
+        gained: { crystalis: 1234 },
+        butterfliesHatched: 56,
+      },
+    });
+    const banner = screen.getByRole('dialog', { name: 'While you were away' });
+    expect(banner).toHaveTextContent('2h 3m');
+    expect(banner).toHaveTextContent('+1,234 Crystalis');
+    expect(banner).toHaveTextContent('56 butterflies hatched');
+    await user.click(within(banner).getByRole('button', { name: 'Nice' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+});
+
+describe('autosave', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    localStorage.clear();
+  });
+  afterEach(() => vi.useRealTimers());
+
+  test('saves every 10 seconds when persisting', async () => {
+    renderGame({ resources: { crystalis: 42 } }, { persist: true });
+    expect(localStorage.getItem(SAVE_KEY)).toBeNull();
+    await act(async () => {
+      vi.advanceTimersByTime(10_000);
+    });
+    expect(
+      JSON.parse(localStorage.getItem(SAVE_KEY)!).resources.crystalis
+    ).toBe(42);
+  });
+
+  test('saves when the tab is hidden', async () => {
+    renderGame({ resources: { crystalis: 7 } }, { persist: true });
+    Object.defineProperty(document, 'visibilityState', {
+      configurable: true,
+      get: () => 'hidden',
+    });
+    await act(async () => {
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    expect(
+      JSON.parse(localStorage.getItem(SAVE_KEY)!).resources.crystalis
+    ).toBe(7);
+    Object.defineProperty(document, 'visibilityState', {
+      configurable: true,
+      get: () => 'visible',
+    });
+  });
+
+  test('tests and fixtures never touch storage by default', async () => {
+    renderGame({ resources: { crystalis: 5 } });
+    await act(async () => {
+      vi.advanceTimersByTime(20_000);
+    });
+    expect(localStorage.getItem(SAVE_KEY)).toBeNull();
+  });
+});

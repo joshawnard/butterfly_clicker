@@ -1,0 +1,38 @@
+import React from 'react';
+import { render } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+
+import ButterflyClicker from '../ButterflyClicker';
+import { DeepPartial, GameState } from '../game/state';
+
+/**
+ * Renders the game from a fresh state plus overrides. The game loop is off by
+ * default so tests control time; pass autoTick to test the loop itself.
+ */
+export const renderGame = (
+  initialState: DeepPartial<GameState> = {},
+  options: { autoTick?: boolean; persist?: boolean } = {}
+) => {
+  const user = userEvent.setup(
+    options.autoTick
+      ? { advanceTimers: (ms: number) => vi.advanceTimersByTime(ms) }
+      : {}
+  );
+  const utils = render(
+    <ButterflyClicker
+      initialState={initialState}
+      autoTick={options.autoTick ?? false}
+      persist={options.persist ?? false}
+    />
+  );
+  return { user, ...utils };
+};
+
+/** Clicks a button `times` times. */
+export const clickTimes = async (
+  user: ReturnType<typeof userEvent.setup>,
+  element: HTMLElement,
+  times: number
+) => {
+  for (let i = 0; i < times; i++) await user.click(element);
+};

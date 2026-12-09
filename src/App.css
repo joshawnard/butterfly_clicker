@@ -1,27 +1,12 @@
 .App {
   text-align: center;
-}
-
-.mine-btn {
-  margin-left: 10px;
-}
-
-.App-logo {
-  height: 40vmin;
-  pointer-events: none;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .App-logo {
-    animation: App-logo-spin infinite 20s linear;
-  }
+  padding-bottom: 4rem;
 }
 
 .App-header {
   background-color: #282c34;
   min-height: 12vh;
   display: flex;
-  /*flex-direction: column;*/
   align-items: center;
   justify-content: center;
   font-size: calc(10px + 2vmin);
@@ -32,15 +17,227 @@
   margin: 1rem;
 }
 
-.App-link {
-  color: #61dafb;
+main {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 0 1rem;
 }
 
-@keyframes App-logo-spin {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
+.panels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  justify-content: center;
+  align-items: flex-start;
+  margin: 1rem 0;
+}
+
+.panel {
+  border: 1px solid #d0d7de;
+  border-radius: 8px;
+  padding: 0.75rem 1rem;
+  min-width: 220px;
+  background: #fff;
+  text-align: left;
+}
+
+.panel h3 {
+  margin-top: 0;
+  text-align: center;
+}
+
+.panel h4 {
+  margin: 0.75rem 0 0.25rem;
+}
+
+details.panel > summary {
+  cursor: pointer;
+  font-weight: bold;
+}
+
+.table {
+  border-collapse: collapse;
+  width: 100%;
+}
+
+.table td {
+  padding: 4px 6px;
+  vertical-align: middle;
+}
+
+.hint {
+  color: #57606a;
+}
+
+.resource-row {
+  display: grid;
+  grid-template-columns: 1.5rem auto auto auto 1fr;
+  gap: 0.4rem;
+  align-items: baseline;
+  margin: 0.3rem 0;
+}
+
+.resource-cap {
+  color: #57606a;
+}
+
+.resource-cap.full {
+  color: #bc4c00;
+  font-weight: bold;
+}
+
+.resource-rate {
+  color: #1a7f37;
+}
+
+.mine-btn {
+  justify-self: end;
+}
+
+.cost-short {
+  color: #cf222e;
+}
+
+.settlement {
+  text-align: center;
+  font-style: italic;
+  margin-bottom: 0.5rem;
+}
+
+.job-count {
+  text-align: center;
+  min-width: 3rem;
+}
+
+.garden {
+  margin: 1rem 0;
+}
+
+.garden-row,
+.plots-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  justify-content: center;
+}
+
+.garden-group {
+  max-width: 20%;
+}
+
+.badge {
+  margin-left: 0.5rem;
+  padding: 2px 8px;
+  border-radius: 10px;
+  background: #fff8c5;
+  font-size: 0.85em;
+}
+
+.plot {
+  border: 1px solid #d0d7de;
+  border-radius: 8px;
+  padding: 0.75rem;
+  min-width: 200px;
+}
+
+.plot h3 {
+  margin: 0;
+  text-transform: capitalize;
+}
+
+.unlock-plot-btn {
+  background-color: aliceblue;
+  border-radius: 10px;
+  padding: 1.5rem;
+  margin: 0.5rem 0;
+}
+
+.warning {
+  color: #bc4c00;
+}
+
+.inventory-section h4 {
+  margin: 0 0 0.25rem;
+  text-transform: capitalize;
+}
+
+.inventory-section ul {
+  margin: 0 0 0.75rem;
+}
+
+.journal ul,
+.achievements,
+.stats {
+  padding-left: 1.1rem;
+  margin: 0;
+}
+
+.journal {
+  max-width: 420px;
+}
+
+.log-warning {
+  color: #bc4c00;
+}
+
+.log-event {
+  color: #0550ae;
+}
+
+.log-achievement {
+  color: #8250df;
+}
+
+.achievements .locked {
+  color: #8c959f;
+}
+
+.settings textarea {
+  display: block;
+  width: 100%;
+  margin: 0.25rem 0;
+  font-family: monospace;
+}
+
+.offline-banner {
+  border: 2px solid #8250df;
+  border-radius: 8px;
+  padding: 0.75rem 1rem;
+  margin: 1rem auto;
+  max-width: 420px;
+  background: #fbefff;
+}
+
+.offline-banner ul {
+  list-style: none;
+  padding: 0;
+}
+
+.toast {
+  position: fixed;
+  bottom: 1rem;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 0.6rem 1rem;
+  border-radius: 8px;
+  background: #24292f;
+  color: #fff;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+  max-width: 90vw;
+}
+
+.toast-warning {
+  background: #9a3412;
+}
+
+.toast-achievement {
+  background: #6639ba;
+}
+
+.dev-tools {
+  margin-top: 0.75rem;
+}
+
+.dev-tools button {
+  margin: 0.2rem;
 }

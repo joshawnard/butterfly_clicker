@@ -1,0 +1,316 @@
+// Derived values. Nothing here is stored, so changing a formula or an upgrade
+// takes effect on every save immediately.
+
+import {
+  ACHIEVEMENT_GARDEN_BONUS,
+  BUILDINGS,
+  BUILDING_IDS,
+  BuildingId,
+  CLICK,
+  Cost,
+  Effect,
+  EffectTarget,
+  EVENTS,
+  GNOMES,
+  GROWTH,
+  JOBS,
+  JOB_IDS,
+  JobId,
+  PLOTS,
+  PLOT_IDS,
+  PlotId,
+  RESOURCES,
+  RESOURCE_IDS,
+  Requirement,
+  ResourceId,
+  SETTLEMENT_TITLES,
+  UPGRADES,
+  UPGRADE_IDS,
+  UpgradeId,
+} from './config';
+import {
+  Modifier,
+  applyModifier,
+  clickPower as clickPowerFormula,
+  happinessMultiplier,
+  happinessValue,
+  releaseCost as releaseCostFormula,
+  scaleCost,
+  scaledCost,
+} from './formulas';
+import { GameState } from './state';
+
+// ----------------------------------------------------------------- effects
+
+export const activeEffects = (state: GameState): Effect[] => {
+  const effects: Effect[] = [];
+  for (const id of state.upgrades) effects.push(...UPGRADES[id].effects);
+  for (const job of JOB_IDS) {
+    const perWorker = JOBS[job].perWorkerEffect;
+    const count = state.jobs[job];
+    if (perWorker && count > 0) {
+      effects.push({ ...perWorker, value: perWorker.value * count });
+    }
+  }
+  if (state.achievements.length > 0) {
+    effects.push({
+      target: 'gardenIncome',
+      op: 'mult',
+      value: state.achievements.length * ACHIEVEMENT_GARDEN_BONUS,
+    });
+  }
+  for (const event of state.events.active) {
+    effects.push(...(EVENTS[event.id].effects ?? []));
+  }
+  return effects;
+};
+
+export const modifier = (state: GameState, target: EffectTarget): Modifier =>
+  activeEffects(state)
+    .filter((e) => e.target === target)
+    .reduce<Modifier>(
+      (mod, e) =>
+        e.op === 'add'
+          ? { ...mod, add: mod.add + e.value }
+          : { ...mod, mult: mod.mult * (1 + e.value) },
+      { add: 0, mult: 1 }
+    );
+
+export const modified = (
+  state: GameState,
+  target: EffectTarget,
+  base: number
+): number => applyModifier(base, modifier(state, target));
+
+// ----------------------------------------------------------- requirements
+
+export const hasUpgrade = (state: GameState, id: UpgradeId) =>
+  state.upgrades.includes(id);
+
+export const plotsUnlocked = (state: GameState) =>
+  PLOT_IDS.filter((id) => state.plots[id].unlocked).length;
+
+export const meetsRequirement = (state: GameState, req: Requirement): boolean =>
+  (req.upgrades ?? []).every((id) => hasUpgrade(state, id)) &&
+  plotsUnlocked(state) >= (req.plotsUnlocked ?? 0) &&
+  Object.entries(req.buildings ?? {}).every(
+    ([id, n]) => state.buildings[id as BuildingId] >= (n as number)
+  );
+
+export const canAfford = (state: GameState, cost: Cost): boolean =>
+  Object.entries(cost).every(
+    ([id, amount]) => state.resources[id as ResourceId] >= (amount as number)
+  );
+
+// --------------------------------------------------------------- storage
+
+export const resourceCap = (state: GameState, id: ResourceId): number => {
+  const fromBuildings = BUILDING_IDS.reduce(
+    (sum, b) => sum + (BUILDINGS[b].storage?.[id] ?? 0) * state.buildings[b],
+    0
+  );
+  return modified(state, `cap.${id}`, RESOURCES[id].baseCap + fromBuildings);
+};
+
+export const isDiscovered = (state: GameState, id: ResourceId): boolean => {
+  const by = RESOURCES[id].discoveredBy;
+  return !by || hasUpgrade(state, by);
+};
+
+export const discoveredMaterials = (state: GameState): ResourceId[] =>
+  RESOURCE_IDS.filter(
+    (id) => RESOURCES[id].kind !== 'base' && isDiscovered(state, id)
+  );
+
+// ------------------------------------------------------------------ gnomes
+
+export const housing = (state: GameState): number =>
+  BUILDING_IDS.reduce(
+    (sum, b) => sum + (BUILDINGS[b].housing ?? 0) * state.buildings[b],
+    0
+  );
+
+export const employed = (state: GameState): number =>
+  JOB_IDS.reduce((sum, job) => sum + state.jobs[job], 0);
+
+export const unemployed = (state: GameState): number =>
+  Math.max(0, state.population - employed(state));
+
+export const jobSlots = (state: GameState, job: JobId): number => {
+  const building = JOBS[job].building;
+  if (!building) return Infinity;
+  return state.buildings[building] * (BUILDINGS[building].workerSlots ?? 0);
+};
+
+export const isJobAvailable = (state: GameState, job: JobId): boolean =>
+  meetsRequirement(state, JOBS[job].requires);
+
+export const availableJobs = (state: GameState): JobId[] =>
+  JOB_IDS.filter((job) => isJobAvailable(state, job));
+
+export const totalKaleidoscopes = (state: GameState): number =>
+  PLOT_IDS.reduce((sum, id) => sum + state.plots[id].kaleidoscopes, 0);
+
+export const happiness = (state: GameState): number =>
+  happinessValue({
+    kaleidoscopes: totalKaleidoscopes(state),
+    population: state.population,
+    unemployed: unemployed(state),
+    bonus: modifier(state, 'happiness').add,
+  });
+
+export const workMultiplier = (state: GameState): number =>
+  happinessMultiplier(happiness(state));
+
+/** Output multiplier for one gnome in `job` (upgrades × happiness). */
+export const jobEfficiency = (state: GameState, job: JobId): number =>
+  modified(state, `job.${job}`, 1) * workMultiplier(state);
+
+export const hireCost = (state: GameState): Cost => ({
+  crystalis: scaledCost(GNOMES.hireBaseCost, state.population),
+});
+
+export const settlementTitle = (state: GameState): string =>
+  [...SETTLEMENT_TITLES]
+    .reverse()
+    .find((t) => state.population >= t.minPopulation)!.title;
+
+// ------------------------------------------------------------------- plots
+
+export const isPlotPurchasable = (state: GameState, plot: PlotId): boolean => {
+  const order = PLOTS[plot].order;
+  if (order === 1) return true;
+  const previous = PLOT_IDS.find((id) => PLOTS[id].order === order - 1)!;
+  return state.plots[previous].unlocked;
+};
+
+export const plotUnlockCost = (plot: PlotId): Cost => ({
+  crystalis: PLOTS[plot].unlockCost,
+});
+
+export const seedCost = (state: GameState, plot: PlotId): Cost => ({
+  crystalis: Math.ceil(modified(state, 'seedCost', PLOTS[plot].seedCost)),
+});
+
+export const plantCost = (state: GameState, plot: PlotId): Cost => ({
+  fertilizer: Math.ceil(
+    modified(
+      state,
+      'plantFertilizerCost',
+      scaledCost(PLOTS[plot].plantFertilizerBase, state.plots[plot].plants)
+    )
+  ),
+});
+
+/** Butterflies needed to release the next group into the garden. */
+export const releaseCost = (state: GameState, plot: PlotId): number =>
+  Math.ceil(
+    modified(
+      state,
+      'releaseCost',
+      releaseCostFormula(
+        PLOTS[plot].releaseBase,
+        state.plots[plot].kaleidoscopes
+      )
+    )
+  );
+
+export const caterpillarCap = (state: GameState, plot: PlotId): number =>
+  state.plots[plot].plants *
+  modified(state, 'caterpillarCapPerPlant', GROWTH.caterpillarCapPerPlant);
+
+export const caterpillarSpawnPerPlant = (state: GameState): number =>
+  modified(state, 'caterpillarSpawn', GROWTH.caterpillarSpawnPerPlant);
+
+export const hatchRate = (state: GameState): number =>
+  modified(state, 'hatchRate', GROWTH.hatchRate);
+
+export const totalPlants = (state: GameState): number =>
+  PLOT_IDS.reduce((sum, id) => sum + state.plots[id].plants, 0);
+
+export const plantWaterUse = (state: GameState): number =>
+  totalPlants(state) * modified(state, 'plantWaterUse', GROWTH.plantWaterUse);
+
+// ------------------------------------------------------------------ income
+
+export const gardenIncome = (state: GameState): number =>
+  modified(
+    state,
+    'gardenIncome',
+    PLOT_IDS.reduce(
+      (sum, id) =>
+        sum + state.plots[id].kaleidoscopes * PLOTS[id].incomePerKaleidoscope,
+      0
+    )
+  );
+
+export const clickPower = (state: GameState): number =>
+  clickPowerFormula(
+    modified(state, 'clickFlat', CLICK.flat),
+    modified(state, 'clickPctOfIncome', CLICK.pctOfIncome),
+    gardenIncome(state) + jobProduction(state, 'crystalMiner')
+  );
+
+/** Base resource a job gathers per second right now. */
+export const jobProduction = (state: GameState, job: JobId): number => {
+  const produces = JOBS[job].produces;
+  if (!produces) return 0;
+  return state.jobs[job] * produces.rate * jobEfficiency(state, job);
+};
+
+/** Raw by-product a job finds per second (0 until discovered). */
+export const jobRawDrop = (state: GameState, job: JobId): number => {
+  const def = JOBS[job];
+  if (!def.rawDrop || !def.produces) return 0;
+  if (!hasUpgrade(state, def.rawDrop.discoveredBy)) return 0;
+  return jobProduction(state, job) * def.rawDrop.chance;
+};
+
+/** Raw a specialist job can process per second (limited by slots). */
+export const refineCapacity = (state: GameState, job: JobId): number => {
+  const def = JOBS[job];
+  if (!def.refines) return 0;
+  const workers = Math.min(state.jobs[job], jobSlots(state, job));
+  return workers * def.refines.rate * jobEfficiency(state, job);
+};
+
+/** Net per-second change shown next to each resource. */
+export const resourceRates = (state: GameState): Record<ResourceId, number> => {
+  const rates = Object.fromEntries(RESOURCE_IDS.map((id) => [id, 0])) as Record<
+    ResourceId,
+    number
+  >;
+  rates.crystalis += gardenIncome(state);
+  rates.water -= plantWaterUse(state);
+  for (const job of JOB_IDS) {
+    const def = JOBS[job];
+    if (def.produces) rates[def.produces.resource] += jobProduction(state, job);
+    if (def.rawDrop) rates[def.rawDrop.resource] += jobRawDrop(state, job);
+    if (def.refines) {
+      const capacity = refineCapacity(state, job);
+      rates[def.refines.from] -= capacity;
+      rates[def.refines.to] += capacity / def.refines.ratio;
+    }
+  }
+  return rates;
+};
+
+// -------------------------------------------------------- shop listings
+
+export const buildingCost = (state: GameState, id: BuildingId): Cost =>
+  scaleCost(BUILDINGS[id].baseCost, state.buildings[id]);
+
+export const availableBuildings = (state: GameState): BuildingId[] =>
+  BUILDING_IDS.filter((id) => meetsRequirement(state, BUILDINGS[id].requires));
+
+export const availableUpgrades = (state: GameState): UpgradeId[] =>
+  UPGRADE_IDS.filter(
+    (id) =>
+      !hasUpgrade(state, id) && meetsRequirement(state, UPGRADES[id].requires)
+  );
+
+/** Store heading for an upgrade: the first non-base resource it costs. */
+export const upgradeGroup = (id: UpgradeId): ResourceId => {
+  const ids = Object.keys(UPGRADES[id].cost) as ResourceId[];
+  return ids.find((r) => RESOURCES[r].kind !== 'base') ?? 'crystalis';
+};

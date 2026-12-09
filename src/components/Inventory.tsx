@@ -1,57 +1,30 @@
-import React, { useContext } from 'react';
+import React from 'react';
 
+import { useGame } from '../useGame';
+import { PLOT_IDS } from '../game/config';
 import InventoryItem from './InventoryItem';
 
-import GameContext from '../GameContext';
-
-import { plotName } from '../types/plotName';
-
 const Inventory = () => {
-  const { INVENTORY, UNLOCKS } = useContext(GameContext);
+  const { state } = useGame();
+  const unlocked = PLOT_IDS.filter((id) => state.plots[id].unlocked);
 
   return (
-    <>
-      <div className="inventory" data-testid="inventory">
-        <h3>Inventory</h3>
-
-        {Object.entries(INVENTORY).map((inventory) => {
-          if (UNLOCKS[inventory[0]]) {
-            const name = inventory[0] as plotName; // cabbage, fennel, etc
-
-            return (
-              // TODO: InventorySection component
-              <div key={name} style={{ marginBottom: '15px' }}>
-                <h4
-                  style={{
-                    margin: '0 0 10px 0',
-                    textAlign: 'left',
-                  }}
-                >
-                  {name}
-                </h4>
-
-                <ul style={{ margin: '0' }}>
-                  {Object.entries(inventory[1]).map((item) => {
-                    const itemName = item[0];
-
-                    return (
-                      <InventoryItem
-                        key={name}
-                        amount={item[1]}
-                        name={itemName}
-                        plotName={name}
-                      />
-                    );
-                  })}
-                </ul>
-              </div>
-            );
-          }
-
-          return null;
-        })}
-      </div>
-    </>
+    <section className="panel inventory" data-testid="inventory">
+      <h3>Inventory</h3>
+      {unlocked.length === 0 && <small className="hint">Nothing yet.</small>}
+      {unlocked.map((plot) => (
+        <div key={plot} className="inventory-section">
+          <h4>{plot}</h4>
+          <ul>
+            <InventoryItem
+              amount={state.plots[plot].seeds}
+              name="seeds"
+              plotName={plot}
+            />
+          </ul>
+        </div>
+      ))}
+    </section>
   );
 };
 
