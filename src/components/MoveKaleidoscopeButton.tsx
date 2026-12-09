@@ -1,15 +1,19 @@
 import React from 'react';
 
 import { useGame } from '../useGame';
-import { PLOTS, PlotId } from '../game/config';
-import { releaseCost } from '../game/selectors';
+import { PlotId } from '../game/config';
+import {
+  gardenMultiplier,
+  releaseCost,
+  speciesIncomePerGroup,
+} from '../game/selectors';
 import ProgressBar from './ProgressBar';
 
 const MoveKaleidoscopeButton = ({ plot }: { plot: PlotId }) => {
   const { state, dispatch, fmt } = useGame();
   const cost = releaseCost(state, plot);
   const have = Math.floor(state.plots[plot].butterflies);
-  const income = PLOTS[plot].incomePerKaleidoscope;
+  const income = speciesIncomePerGroup(state, plot) * gardenMultiplier(state);
 
   return (
     <div className="release">

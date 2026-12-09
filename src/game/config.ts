@@ -1,6 +1,8 @@
 // All game data and tuning numbers live here. Adding a resource, plot,
 // building, job, upgrade, event or achievement should only need a new entry.
 
+import { BANDS, BandId, SPECIES, SpeciesId } from './species';
+
 // ---------------------------------------------------------------- resources
 
 export const RESOURCE_IDS = [
@@ -31,6 +33,7 @@ export interface ResourceDef {
   label: string;
   icon: string;
   kind: 'base' | 'raw' | 'refined';
+  /** Infinity for Crystalis, which is never capped (like cookies). */
   baseCap: number;
   /** Raw and refined goods stay hidden until this upgrade is owned. */
   discoveredBy?: UpgradeId;
@@ -44,7 +47,7 @@ export const RESOURCES: Record<ResourceId, ResourceDef> = {
     label: CURRENCY_NAME,
     icon: '🔮',
     kind: 'base',
-    baseCap: 1000,
+    baseCap: Infinity,
   },
   fertilizer: {
     id: 'fertilizer',
@@ -124,60 +127,136 @@ export const STARTING_RESOURCES: Record<ResourceId, number> = {
 
 // -------------------------------------------------------------------- plots
 
-export const PLOT_IDS = [
-  'cabbage',
-  'fennel',
-  'milkweed',
-  'cottonwood',
-] as const;
-export type PlotId = (typeof PLOT_IDS)[number];
+export const PLOT_IDS: readonly SpeciesId[] = SPECIES.map((s) => s.id);
+export type PlotId = SpeciesId;
 
 export interface PlotDef {
   id: PlotId;
   order: number;
   butterfly: string;
+  hostPlant: string;
+  band: BandId;
+  /** Spawn and hatch speed relative to a common species (1). */
+  rarity: number;
+  /** Crystalis to unlock, plus refined goods for rarer species' habitat. */
   unlockCost: number;
+  habitatCost: Cost;
+  /** Crystalis for the first seed; each seed or plant after costs ×COST_GROWTH. */
   seedCost: number;
   /** Fertilizer for the first plant; each later plant costs ×COST_GROWTH. */
   plantFertilizerBase: number;
-  /** Butterflies for the first release; release k costs base × (k+1)². */
+  /** Butterflies for the first release; release k costs base × RELEASE_GROWTH^k. */
   releaseBase: number;
   /** Crystalis per second for each butterfly group in the garden. */
   incomePerKaleidoscope: number;
 }
 
-const PLOT_PRICE_BASE = 30;
-const PLOT_PRICE_GROWTH = 5;
-const SEED_PRICE_BASE = 9;
-const INCOME_BASE = 2;
-const INCOME_GROWTH = 4;
-
-const BUTTERFLY_NAMES: Record<PlotId, string> = {
-  cabbage: 'Cabbage White',
-  fennel: 'Black Swallowtail',
-  milkweed: 'Monarch',
-  cottonwood: 'Red Spotted Purple',
+/**
+ * Like Cookie Clicker's buildings, each tier costs and earns more than the
+ * last, and the price gap keeps widening (×accel per tier) so later species
+ * take days, not minutes.
+ */
+export const TIER_CURVE = {
+  unlockBase: 30,
+  unlockGrowth: 14,
+  unlockAccel: 1.01,
+  incomeBase: 1,
+  incomeGrowth: 8,
+  incomeAccel: 1,
+  seedShare: 1 / 5,
+  fertilizerBase: 10,
+  fertilizerGrowth: 1.45,
+  releaseBase: 10,
+  releaseGrowth: 1.25,
+  /** Refined goods for the first species that needs habitat. */
+  habitatBase: 25,
+  habitatGrowth: 1.5,
 };
 
-export const PLOTS: Record<PlotId, PlotDef> = Object.fromEntries(
-  PLOT_IDS.map((id, i) => {
-    const tier = PLOT_PRICE_GROWTH ** i;
-    const unlockCost = PLOT_PRICE_BASE * tier;
-    return [
-      id,
-      {
-        id,
-        order: i + 1,
-        butterfly: BUTTERFLY_NAMES[id],
-        unlockCost,
-        seedCost: SEED_PRICE_BASE * tier,
-        plantFertilizerBase: unlockCost / 2,
-        releaseBase: unlockCost / 2,
-        incomePerKaleidoscope: INCOME_BASE * INCOME_GROWTH ** i,
-      },
-    ];
+export const RELEASE_GROWTH = 1.12;
+
+export const BAND_RARITY: Record<BandId, number> = {
+  backyard: 1,
+  garden: 0.8,
+  iconic: 0.6,
+  specialist: 0.45,
+  imperiled: 0.35,
+};
+
+/** Rounds to 2 significant figures so prices read cleanly. */
+export const roundPrice = (n: number): number => {
+  if (n < 100) return Math.round(n);
+  const magnitude = 10 ** (Math.floor(Math.log10(n)) - 1);
+  return Math.round(n / magnitude) * magnitude;
+};
+
+/** base × growth^i × accel^(i(i−1)/2): growth that itself grows. */
+const curve = (base: number, growth: number, accel: number, i: number) =>
+  base * growth ** i * accel ** ((i * (i - 1)) / 2);
+
+const FIRST_HABITAT_TIER = SPECIES.findIndex((s) => s.band === 'iconic');
+
+/** Refined goods a species' habitat needs, by band and habitat type. */
+const habitatFor = (i: number): Cost => {
+  const species = SPECIES[i];
+  if (i < FIRST_HABITAT_TIER) return {};
+  const amount = roundPrice(
+    TIER_CURVE.habitatBase *
+      TIER_CURVE.habitatGrowth ** (i - FIRST_HABITAT_TIER)
+  );
+  if (species.band === 'iconic') return { richLoam: amount };
+  switch (species.habitat) {
+    case 'wetland':
+      return { clayPots: amount };
+    case 'subtropical':
+      return { prisms: amount };
+    default:
+      return { richLoam: amount, clayPots: amount };
+  }
+};
+
+export const PLOTS = Object.fromEntries(
+  SPECIES.map((species, i) => {
+    const unlockCost = roundPrice(
+      curve(
+        TIER_CURVE.unlockBase,
+        TIER_CURVE.unlockGrowth,
+        TIER_CURVE.unlockAccel,
+        i
+      )
+    );
+    const def: PlotDef = {
+      id: species.id,
+      order: i + 1,
+      butterfly: species.butterfly,
+      hostPlant: species.hostPlant,
+      band: species.band,
+      rarity: BAND_RARITY[species.band],
+      unlockCost,
+      habitatCost: habitatFor(i),
+      seedCost: Math.max(1, roundPrice(unlockCost * TIER_CURVE.seedShare)),
+      plantFertilizerBase: roundPrice(
+        TIER_CURVE.fertilizerBase * TIER_CURVE.fertilizerGrowth ** i
+      ),
+      releaseBase: roundPrice(
+        TIER_CURVE.releaseBase * TIER_CURVE.releaseGrowth ** i
+      ),
+      incomePerKaleidoscope: curve(
+        TIER_CURVE.incomeBase,
+        TIER_CURVE.incomeGrowth,
+        TIER_CURVE.incomeAccel,
+        i
+      ),
+    };
+    return [species.id, def];
   })
 ) as Record<PlotId, PlotDef>;
+
+export const plotsInBand = (band: BandId): PlotId[] =>
+  PLOT_IDS.filter((id) => PLOTS[id].band === band);
+
+export { BANDS };
+export type { BandId };
 
 // ------------------------------------------------------------------ growth
 
@@ -249,6 +328,10 @@ export type EffectTarget =
   | 'caterpillarCapPerPlant'
   | 'hatchRate'
   | 'happiness'
+  | 'clickPower'
+  | 'sightingDelay'
+  | 'sightingDuration'
+  | `income.${PlotId}`
   | `cap.${ResourceId}`
   | `job.${JobId}`;
 
@@ -263,6 +346,8 @@ export interface Requirement {
   upgrades?: UpgradeId[];
   plotsUnlocked?: number;
   buildings?: Partial<Record<BuildingId, number>>;
+  /** Butterfly groups released from each listed plot. */
+  kaleidoscopes?: Partial<Record<PlotId, number>>;
 }
 
 // -------------------------------------------------------------------- jobs
@@ -415,11 +500,14 @@ export interface BuildingDef {
   id: BuildingId;
   label: string;
   description: string;
-  category: 'housing' | 'storage' | 'workshop';
+  category: 'housing' | 'garden' | 'storage' | 'workshop';
   baseCost: Cost;
   requires: Requirement;
   housing?: number;
+  /** Share of the base cap each one adds, compounding: 0.5 is ×1.5 each. */
   storage?: Partial<Record<ResourceId, number>>;
+  /** Garden income each one adds: 0.02 is +2%. */
+  gardenIncome?: number;
   workerSlots?: number;
 }
 
@@ -460,56 +548,57 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
     requires: { upgrades: ['geodeSifting', 'riverbankDigging'] },
     housing: 12,
   },
+  // The id predates the Lens: old saves' vaults carry over as Lenses.
   crystalVault: {
     id: 'crystalVault',
-    label: 'Crystal Vault',
-    description: `Stores +1,000 ${CURRENCY_NAME}.`,
-    category: 'storage',
+    label: 'Crystal Lens',
+    description: 'Focuses sunlight on the garden: +2% garden income each.',
+    category: 'garden',
     baseCost: { crystalis: 400 },
     requires: { plotsUnlocked: 1 },
-    storage: { crystalis: 1000 },
+    gardenIncome: 0.02,
   },
   compostBin: {
     id: 'compostBin',
     label: 'Compost Bin',
-    description: 'Stores +500 Fertilizer.',
+    description: 'Fertilizer storage ×1.5 each.',
     category: 'storage',
     baseCost: { crystalis: 150, fertilizer: 100 },
     requires: { plotsUnlocked: 1 },
-    storage: { fertilizer: 500 },
+    storage: { fertilizer: 0.5 },
   },
   waterTrough: {
     id: 'waterTrough',
     label: 'Water Trough',
-    description: 'Stores +500 Water.',
+    description: 'Water storage ×1.5 each.',
     category: 'storage',
     baseCost: { crystalis: 150, water: 100 },
     requires: { plotsUnlocked: 1 },
-    storage: { water: 500 },
+    storage: { water: 0.5 },
   },
   rainBarrel: {
     id: 'rainBarrel',
     label: 'Rain Barrel',
-    description: 'Stores +1,000 Water.',
+    description: 'Water storage ×2 each.',
     category: 'storage',
     baseCost: { crystalis: 200, clayPots: 5 },
     requires: { upgrades: ['riverbankDigging'] },
-    storage: { water: 1000 },
+    storage: { water: 1 },
   },
   materialShed: {
     id: 'materialShed',
     label: 'Material Shed',
-    description: 'Stores +100 of each raw good and +50 of each refined good.',
+    description: 'Raw and refined goods storage ×1.5 each.',
     category: 'storage',
     baseCost: { crystalis: 800 },
     requires: { plotsUnlocked: 3 },
     storage: {
-      geodes: 100,
-      wormCastings: 100,
-      clay: 100,
-      prisms: 50,
-      richLoam: 50,
-      clayPots: 50,
+      geodes: 0.5,
+      wormCastings: 0.5,
+      clay: 0.5,
+      prisms: 0.5,
+      richLoam: 0.5,
+      clayPots: 0.5,
     },
   },
   gemWorkshop: {
@@ -543,7 +632,7 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
 
 // ---------------------------------------------------------------- upgrades
 
-export const UPGRADE_IDS = [
+export const BASE_UPGRADE_IDS = [
   'gnomeVillage',
   'sturdyGloves',
   'ironPickaxes',
@@ -568,8 +657,42 @@ export const UPGRADE_IDS = [
   'puddlingDishes',
   'clayIrrigation',
   'prismGreenhouse',
+  'keenEyes',
+  'longWings',
 ] as const;
-export type UpgradeId = (typeof UPGRADE_IDS)[number];
+export type BaseUpgradeId = (typeof BASE_UPGRADE_IDS)[number];
+
+/** Six upgrades per species, each doubling that species' garden income. */
+export const SPECIES_UPGRADE_STEPS = [
+  { step: 'hostPatch', label: 'Host Patch', groups: 1, costMult: 10 },
+  { step: 'nectarBorder', label: 'Nectar Border', groups: 5, costMult: 50 },
+  { step: 'rearingTent', label: 'Rearing Tent', groups: 15, costMult: 500 },
+  { step: 'waystation', label: 'Waystation', groups: 25, costMult: 5e3 },
+  {
+    step: 'citizenScience',
+    label: 'Citizen Science',
+    groups: 50,
+    costMult: 5e4,
+  },
+  {
+    step: 'habitatRestoration',
+    label: 'Habitat Restoration',
+    groups: 100,
+    costMult: 5e5,
+  },
+] as const;
+export type SpeciesUpgradeStep = (typeof SPECIES_UPGRADE_STEPS)[number]['step'];
+export type SpeciesUpgradeId = `${PlotId}.${SpeciesUpgradeStep}`;
+export type UpgradeId = BaseUpgradeId | SpeciesUpgradeId;
+
+export const SPECIES_UPGRADE_IDS: SpeciesUpgradeId[] = PLOT_IDS.flatMap(
+  (plot) => SPECIES_UPGRADE_STEPS.map(({ step }) => `${plot}.${step}` as const)
+);
+
+export const UPGRADE_IDS: UpgradeId[] = [
+  ...BASE_UPGRADE_IDS,
+  ...SPECIES_UPGRADE_IDS,
+];
 
 export interface UpgradeDef {
   id: UpgradeId;
@@ -578,6 +701,8 @@ export interface UpgradeDef {
   cost: Cost;
   requires: Requirement;
   effects: Effect[];
+  /** Species upgrades are grouped together in the store. */
+  species?: PlotId;
 }
 
 const mult = (target: EffectTarget, value: number): Effect => ({
@@ -591,7 +716,7 @@ const add = (target: EffectTarget, value: number): Effect => ({
   value,
 });
 
-export const UPGRADES: Record<UpgradeId, UpgradeDef> = {
+const BASE_UPGRADES: Record<BaseUpgradeId, UpgradeDef> = {
   gnomeVillage: {
     id: 'gnomeVillage',
     label: 'Gnome Village',
@@ -720,13 +845,14 @@ export const UPGRADES: Record<UpgradeId, UpgradeDef> = {
     requires: { upgrades: ['geodeSifting'] },
     effects: [add('clickPctOfIncome', 0.02)],
   },
+  // The id is from when Crystalis had a cap; old saves keep the purchase.
   gemLinedVault: {
     id: 'gemLinedVault',
-    label: 'Gem-Lined Vault',
-    description: `Doubles ${CURRENCY_NAME} storage.`,
+    label: 'Gem Display',
+    description: 'Visitors come to see the gems: garden income +15%.',
     cost: { prisms: 60 },
     requires: { upgrades: ['geodeSifting'] },
-    effects: [mult('cap.crystalis', 1)],
+    effects: [mult('gardenIncome', 0.15)],
   },
   raisedBeds: {
     id: 'raisedBeds',
@@ -785,11 +911,50 @@ export const UPGRADES: Record<UpgradeId, UpgradeDef> = {
     requires: { upgrades: ['geodeSifting', 'riverbankDigging'] },
     effects: [mult('caterpillarSpawn', 0.3)],
   },
+  keenEyes: {
+    id: 'keenEyes',
+    label: 'Keen Eyes',
+    description: 'Rare sightings happen 25% more often.',
+    cost: { crystalis: 20_000 },
+    requires: { plotsUnlocked: 3 },
+    effects: [mult('sightingDelay', -0.2)],
+  },
+  longWings: {
+    id: 'longWings',
+    label: 'Long Wings',
+    description: 'Rare sightings stay twice as long.',
+    cost: { crystalis: 2_000_000 },
+    requires: { plotsUnlocked: 5 },
+    effects: [mult('sightingDuration', 1)],
+  },
+};
+
+const SPECIES_UPGRADES = Object.fromEntries(
+  PLOT_IDS.flatMap((plot) =>
+    SPECIES_UPGRADE_STEPS.map(({ step, label, groups, costMult }) => {
+      const id: SpeciesUpgradeId = `${plot}.${step}`;
+      const def: UpgradeDef = {
+        id,
+        label: `${PLOTS[plot].butterfly}: ${label}`,
+        description: `${PLOTS[plot].butterfly} income ×2.`,
+        cost: { crystalis: roundPrice(PLOTS[plot].unlockCost * costMult) },
+        requires: { kaleidoscopes: { [plot]: groups } },
+        effects: [mult(`income.${plot}`, 1)],
+        species: plot,
+      };
+      return [id, def];
+    })
+  )
+) as Record<SpeciesUpgradeId, UpgradeDef>;
+
+export const UPGRADES: Record<UpgradeId, UpgradeDef> = {
+  ...BASE_UPGRADES,
+  ...SPECIES_UPGRADES,
 };
 
 // ------------------------------------------------------------ achievements
 
-export const ACHIEVEMENT_IDS = [
+export const MILESTONE_ACHIEVEMENT_IDS = [
   'firstSprout',
   'metamorphosis',
   'firstRelease',
@@ -804,70 +969,232 @@ export const ACHIEVEMENT_IDS = [
   'gardenOfWonders',
   'tycoon',
 ] as const;
-export type AchievementId = (typeof ACHIEVEMENT_IDS)[number];
+export type MilestoneAchievementId = (typeof MILESTONE_ACHIEVEMENT_IDS)[number];
+export type AchievementId = string;
+
+export type AchievementGroup =
+  'milestones' | 'species' | 'hatched' | 'earned' | 'bands' | 'sightings';
+
+export const ACHIEVEMENT_GROUPS: { id: AchievementGroup; label: string }[] = [
+  { id: 'milestones', label: 'Milestones' },
+  { id: 'species', label: 'Species' },
+  { id: 'bands', label: 'Collections' },
+  { id: 'hatched', label: 'Hatching' },
+  { id: 'earned', label: CURRENCY_NAME },
+  { id: 'sightings', label: 'Rare sightings' },
+];
+
+/** Generated achievements say what they check; milestones use code. */
+export type AchievementTest =
+  | { kind: 'released'; plot: PlotId; count: number }
+  | { kind: 'hatched'; count: number }
+  | { kind: 'earned'; count: number }
+  | { kind: 'band'; band: BandId }
+  | { kind: 'sightings'; count: number };
 
 export interface AchievementDef {
   id: AchievementId;
   label: string;
   description: string;
+  group: AchievementGroup;
+  /** Garden income each earned achievement adds (Cookie Clicker's milk). */
+  bonus: number;
+  test?: AchievementTest;
 }
 
-/** Each achievement earned adds this much garden income (Cookie Clicker's milk). */
 export const ACHIEVEMENT_GARDEN_BONUS = 0.02;
+export const MINOR_ACHIEVEMENT_BONUS = 0.01;
 
-export const ACHIEVEMENTS: Record<AchievementId, AchievementDef> = {
-  firstSprout: {
-    id: 'firstSprout',
-    label: 'First Sprout',
-    description: 'Plant your first seed.',
+const milestone = (
+  id: MilestoneAchievementId,
+  label: string,
+  description: string
+): AchievementDef => ({
+  id,
+  label,
+  description,
+  group: 'milestones',
+  bonus: ACHIEVEMENT_GARDEN_BONUS,
+});
+
+const MILESTONE_ACHIEVEMENTS: AchievementDef[] = [
+  milestone('firstSprout', 'First Sprout', 'Plant your first seed.'),
+  milestone('metamorphosis', 'Metamorphosis', 'Hatch your first butterfly.'),
+  milestone(
+    'firstRelease',
+    'Kaleidoscope',
+    'Release butterflies into the garden.'
+  ),
+  milestone('allPlots', 'Full Bloom', 'Unlock every plot.'),
+  milestone('clicker', 'Clicker', 'Click 100 times.'),
+  milestone('clickFiend', 'Click Fiend', 'Click 1,000 times.'),
+  milestone('firstGnome', 'Neighbours', 'Hire your first gnome.'),
+  milestone('hamlet', 'Hamlet', 'Reach 5 gnomes.'),
+  milestone('village', 'Village', 'Reach 15 gnomes.'),
+  milestone('prismatic', 'Prismatic', 'Cut your first Prism.'),
+  milestone('swarm', 'Swarm', 'Hatch 1,000 butterflies.'),
+  milestone(
+    'gardenOfWonders',
+    'Garden of Wonders',
+    'Have 25 butterfly groups in the garden.'
+  ),
+  milestone('tycoon', 'Tycoon', `Earn 100,000 ${CURRENCY_NAME} in total.`),
+];
+
+const minor = (
+  id: string,
+  label: string,
+  description: string,
+  group: AchievementGroup,
+  test: AchievementTest
+): AchievementDef => ({
+  id,
+  label,
+  description,
+  group,
+  bonus: MINOR_ACHIEVEMENT_BONUS,
+  test,
+});
+
+const RELEASE_TIERS = [
+  { count: 1, suffix: 'Spotted' },
+  { count: 25, suffix: 'Colony' },
+  { count: 100, suffix: 'Sanctuary' },
+];
+
+const HATCH_TIERS: [number, string][] = [
+  [1e4, 'Cloud of Wings'],
+  [1e5, 'Living River'],
+  [1e6, 'Migration'],
+  [1e7, 'Roost Trees'],
+  [1e8, 'Painted Sky'],
+  [1e9, 'Continental Flight'],
+  [1e10, 'Wingstorm'],
+  [1e11, 'Billion Wingbeats'],
+  [1e12, 'Trillion Wings'],
+];
+
+const EARN_TIERS: [number, string][] = [
+  [1e6, 'Crystal Baron'],
+  [1e9, 'Gem Magnate'],
+  [1e12, 'Geode Tycoon'],
+  [1e15, 'Prism Mogul'],
+  [1e18, 'Crystal Empire'],
+  [1e21, 'Mountain of Light'],
+];
+
+const SIGHTING_TIERS: [number, string][] = [
+  [1, 'Lucky Glimpse'],
+  [7, 'Sharp Eyes'],
+  [27, 'Field Naturalist'],
+  [77, 'Butterfly Whisperer'],
+  [777, 'Living Legend'],
+];
+
+const GENERATED_ACHIEVEMENTS: AchievementDef[] = [
+  ...PLOT_IDS.flatMap((plot) =>
+    RELEASE_TIERS.map(({ count, suffix }) =>
+      minor(
+        `released.${plot}.${count}`,
+        `${PLOTS[plot].butterfly} ${suffix}`,
+        count === 1
+          ? `Release a group of ${PLOTS[plot].butterfly} butterflies.`
+          : `Release ${count} groups of ${PLOTS[plot].butterfly} butterflies.`,
+        'species',
+        { kind: 'released', plot, count }
+      )
+    )
+  ),
+  ...BANDS.map((band) =>
+    minor(
+      `band.${band.id}`,
+      `${band.label} Collection`,
+      `Unlock every ${band.label.toLowerCase()} species.`,
+      'bands',
+      { kind: 'band', band: band.id }
+    )
+  ),
+  ...HATCH_TIERS.map(([count, label]) =>
+    minor(
+      `hatched.${count}`,
+      label,
+      `Hatch ${count.toLocaleString('en-US')} butterflies.`,
+      'hatched',
+      { kind: 'hatched', count }
+    )
+  ),
+  ...EARN_TIERS.map(([count, label]) =>
+    minor(
+      `earned.${count}`,
+      label,
+      `Earn ${count.toLocaleString('en-US')} ${CURRENCY_NAME} in total.`,
+      'earned',
+      { kind: 'earned', count }
+    )
+  ),
+  ...SIGHTING_TIERS.map(([count, label]) =>
+    minor(
+      `sightings.${count}`,
+      label,
+      count === 1 ? 'Click a rare sighting.' : `Click ${count} rare sightings.`,
+      'sightings',
+      { kind: 'sightings', count }
+    )
+  ),
+];
+
+export const ACHIEVEMENTS: Record<AchievementId, AchievementDef> =
+  Object.fromEntries(
+    [...MILESTONE_ACHIEVEMENTS, ...GENERATED_ACHIEVEMENTS].map((a) => [a.id, a])
+  );
+
+export const ACHIEVEMENT_IDS: AchievementId[] = Object.keys(ACHIEVEMENTS);
+
+// ---------------------------------------------------------- rare sightings
+
+/** Cookie Clicker's golden cookie: a shimmering butterfly worth clicking. */
+export const SIGHTING = {
+  minDelaySec: 180,
+  maxDelaySec: 480,
+  durationSec: 13,
+  luckyBankShare: 0.15,
+  luckyIncomeSec: 900,
+  /** Lucky Find is never worth less than this many clicks. */
+  luckyMinClicks: 30,
+};
+
+export const SIGHTING_OUTCOMES = [
+  { id: 'luckyFind', label: 'Lucky Find', weight: 50 },
+  { id: 'massEmergence', label: 'Mass Emergence', weight: 35 },
+  { id: 'kaleidoscopeBurst', label: 'Kaleidoscope Burst', weight: 15 },
+] as const;
+export type SightingOutcome = (typeof SIGHTING_OUTCOMES)[number]['id'];
+
+export const BUFF_IDS = ['massEmergence', 'kaleidoscopeBurst'] as const;
+export type BuffId = (typeof BUFF_IDS)[number];
+
+export interface BuffDef {
+  id: BuffId;
+  label: string;
+  description: string;
+  durationSec: number;
+  effects: Effect[];
+}
+
+export const BUFFS: Record<BuffId, BuffDef> = {
+  massEmergence: {
+    id: 'massEmergence',
+    label: 'Mass Emergence',
+    description: 'Garden income ×7',
+    durationSec: 77,
+    effects: [mult('gardenIncome', 6)],
   },
-  metamorphosis: {
-    id: 'metamorphosis',
-    label: 'Metamorphosis',
-    description: 'Hatch your first butterfly.',
-  },
-  firstRelease: {
-    id: 'firstRelease',
-    label: 'Kaleidoscope',
-    description: 'Release butterflies into the garden.',
-  },
-  allPlots: {
-    id: 'allPlots',
-    label: 'Full Bloom',
-    description: 'Unlock every plot.',
-  },
-  clicker: { id: 'clicker', label: 'Clicker', description: 'Click 100 times.' },
-  clickFiend: {
-    id: 'clickFiend',
-    label: 'Click Fiend',
-    description: 'Click 1,000 times.',
-  },
-  firstGnome: {
-    id: 'firstGnome',
-    label: 'Neighbours',
-    description: 'Hire your first gnome.',
-  },
-  hamlet: { id: 'hamlet', label: 'Hamlet', description: 'Reach 5 gnomes.' },
-  village: { id: 'village', label: 'Village', description: 'Reach 15 gnomes.' },
-  prismatic: {
-    id: 'prismatic',
-    label: 'Prismatic',
-    description: 'Cut your first Prism.',
-  },
-  swarm: {
-    id: 'swarm',
-    label: 'Swarm',
-    description: 'Hatch 1,000 butterflies.',
-  },
-  gardenOfWonders: {
-    id: 'gardenOfWonders',
-    label: 'Garden of Wonders',
-    description: 'Have 25 butterfly groups in the garden.',
-  },
-  tycoon: {
-    id: 'tycoon',
-    label: 'Tycoon',
-    description: `Earn 100,000 ${CURRENCY_NAME} in total.`,
+  kaleidoscopeBurst: {
+    id: 'kaleidoscopeBurst',
+    label: 'Kaleidoscope Burst',
+    description: 'Click power ×777',
+    durationSec: 13,
+    effects: [mult('clickPower', 776)],
   },
 };
 

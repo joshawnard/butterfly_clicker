@@ -28,10 +28,10 @@ describe('MINE', () => {
     const s = makeState({
       plots: { cabbage: { unlocked: true, kaleidoscopes: 10 } },
     });
-    // 10 groups × 2/s = 20/s → 1 + 0.05 × 20 = 2
+    // 10 groups × 1/s = 10/s → 1 + 0.05 × 10 = 1.5
     expect(
       run(s, { type: 'MINE', resource: 'crystalis' }).resources.crystalis
-    ).toBe(2);
+    ).toBe(1.5);
   });
 
   test('fertilizer and water clicks give 1', () => {
@@ -44,12 +44,17 @@ describe('MINE', () => {
     expect(s.resources.water).toBe(101);
   });
 
-  test('mining stops at the storage cap', () => {
-    const s = run(makeState({ resources: { crystalis: 1000 } }), {
+  test('Crystalis has no cap, but fertilizer mining stops at its cap', () => {
+    const rich = run(makeState({ resources: { crystalis: 1e9 } }), {
       type: 'MINE',
       resource: 'crystalis',
     });
-    expect(s.resources.crystalis).toBe(1000);
+    expect(rich.resources.crystalis).toBe(1e9 + 1);
+    const full = run(makeState({ resources: { fertilizer: 500 } }), {
+      type: 'MINE',
+      resource: 'fertilizer',
+    });
+    expect(full.resources.fertilizer).toBe(500);
   });
 });
 
@@ -93,6 +98,15 @@ describe('seeds and planting', () => {
     expect(s.resources.crystalis).toBe(100 - PLOTS.cabbage.seedCost);
   });
 
+  test('each seed held or planted makes the next ×1.15 dearer', () => {
+    const s = makeState({
+      plots: { cabbage: { unlocked: true, seeds: 1, plants: 1 } },
+    });
+    expect(seedCost(s, 'cabbage').crystalis).toBe(
+      Math.ceil(PLOTS.cabbage.seedCost * 1.15 ** 2)
+    );
+  });
+
   test('BUY_SEED on a locked plot does nothing', () => {
     expect(run(unlocked, { type: 'BUY_SEED', plot: 'fennel' })).toBe(unlocked);
   });
@@ -105,8 +119,8 @@ describe('seeds and planting', () => {
     const first = plantCost(withSeeds, 'cabbage').fertilizer!;
     const s1 = run(withSeeds, { type: 'PLANT', plot: 'cabbage' });
     const second = plantCost(s1, 'cabbage').fertilizer!;
-    expect(first).toBe(15);
-    expect(second).toBe(Math.ceil(15 * 1.15));
+    expect(first).toBe(PLOTS.cabbage.plantFertilizerBase);
+    expect(second).toBe(Math.ceil(first * 1.15));
     expect(s1.plots.cabbage).toMatchObject({ seeds: 1, plants: 1 });
     expect(s1.resources.fertilizer).toBe(100 - first);
   });
@@ -131,8 +145,12 @@ describe('seeds and planting', () => {
       upgrades: ['seedlingPots', 'loamMulch'],
       plots: { cabbage: { unlocked: true } },
     });
-    expect(seedCost(s, 'cabbage').crystalis).toBe(Math.ceil(9 * 0.75));
-    expect(plantCost(s, 'cabbage').fertilizer).toBe(Math.ceil(15 * 0.75));
+    expect(seedCost(s, 'cabbage').crystalis).toBe(
+      Math.ceil(PLOTS.cabbage.seedCost * 0.75)
+    );
+    expect(plantCost(s, 'cabbage').fertilizer).toBe(
+      Math.ceil(PLOTS.cabbage.plantFertilizerBase * 0.75)
+    );
   });
 });
 
@@ -141,18 +159,19 @@ describe('RELEASE', () => {
     let s = makeState({
       plots: { cabbage: { unlocked: true, butterflies: 100 } },
     });
-    expect(releaseCost(s, 'cabbage')).toBe(15);
+    const base = PLOTS.cabbage.releaseBase;
+    expect(releaseCost(s, 'cabbage')).toBe(base);
     s = run(s, { type: 'RELEASE', plot: 'cabbage' });
     expect(s.plots.cabbage).toMatchObject({
-      butterflies: 85,
+      butterflies: 100 - base,
       kaleidoscopes: 1,
     });
-    expect(releaseCost(s, 'cabbage')).toBe(60);
+    expect(releaseCost(s, 'cabbage')).toBe(Math.ceil(base * 1.12));
   });
 
   test('needs whole butterflies', () => {
     const s = run(
-      makeState({ plots: { cabbage: { unlocked: true, butterflies: 14.9 } } }),
+      makeState({ plots: { cabbage: { unlocked: true, butterflies: 9.9 } } }),
       { type: 'RELEASE', plot: 'cabbage' }
     );
     expect(s.plots.cabbage.kaleidoscopes).toBe(0);
@@ -160,7 +179,9 @@ describe('RELEASE', () => {
 
   test('Sun Catchers make releasing 15% cheaper', () => {
     const s = makeState({ upgrades: ['sunCatchers'] });
-    expect(releaseCost(s, 'fennel')).toBe(Math.ceil(75 * 0.85));
+    expect(releaseCost(s, 'fennel')).toBe(
+      Math.ceil(PLOTS.fennel.releaseBase * 0.85)
+    );
   });
 });
 

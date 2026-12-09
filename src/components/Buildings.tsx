@@ -6,6 +6,7 @@ import { availableBuildings, buildingCost, canAfford } from '../game/selectors';
 import CostLabel from './CostLabel';
 
 const CATEGORIES: { id: BuildingDef['category']; label: string }[] = [
+  { id: 'garden', label: 'Garden' },
   { id: 'housing', label: 'Housing' },
   { id: 'storage', label: 'Storage' },
   { id: 'workshop', label: 'Workshops' },

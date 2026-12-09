@@ -11,6 +11,7 @@ import {
 } from './config';
 import { checkAchievements } from './achievements';
 import { updateEvents } from './events';
+import { updateSighting } from './sightings';
 import { growCaterpillars, hatched, refine } from './formulas';
 import { pushLog } from './log';
 import { Rng } from './rng';
@@ -28,8 +29,10 @@ import {
 import { GameState } from './state';
 
 export interface AdvanceOptions {
-  /** Random events are skipped during offline catch-up. */
+  /** Random events and rare sightings are skipped during offline catch-up. */
   events?: boolean;
+  /** Largest step for `advanceBy`; the pacing bot uses coarser steps. */
+  maxStepSec?: number;
 }
 
 /** Copies the parts of state a tick mutates. */
@@ -125,16 +128,16 @@ const growPlots = (
   waterFactor: number,
   rng: Rng
 ) => {
-  const spawn = caterpillarSpawnPerPlant(state);
   const capPerPlant = modified(
     state,
     'caterpillarCapPerPlant',
     GROWTH.caterpillarCapPerPlant
   );
-  const hatch = hatchRate(state);
   for (const id of PLOT_IDS) {
     const plot = state.plots[id];
     if (!plot.unlocked || plot.plants === 0) continue;
+    const spawn = caterpillarSpawnPerPlant(state, id);
+    const hatch = hatchRate(state, id);
     const jitter = 1 + GROWTH.jitter * (2 * rng.next() - 1);
     plot.caterpillars = growCaterpillars(
       plot.caterpillars,
@@ -169,6 +172,7 @@ export const advance = (
     gardenIncome(next) * dt
   );
   updateEvents(next, dt, rng, options.events ?? true);
+  updateSighting(next, dt, rng, options.events ?? true);
   next.stats.timePlayed += dt;
   checkAchievements(next);
 
@@ -185,7 +189,7 @@ export const advanceBy = (
   let next = state;
   let left = seconds;
   while (left > 1e-9) {
-    const dt = Math.min(TIMING.maxStepSec, left);
+    const dt = Math.min(options.maxStepSec ?? TIMING.maxStepSec, left);
     next = advance(next, dt, options);
     left -= dt;
   }

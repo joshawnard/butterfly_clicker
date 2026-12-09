@@ -1,6 +1,6 @@
 import { act, fireEvent, screen, within } from '@testing-library/react';
 
-import { PLOTS } from '../game/config';
+import { PLOTS, PLOT_IDS } from '../game/config';
 import { amountOf, clickTimes, renderGame } from './renderGame';
 
 describe('<Plots />', () => {
@@ -11,7 +11,7 @@ describe('<Plots />', () => {
       });
 
       await user.click(
-        screen.getByRole('button', { name: 'Unlock cabbage plot' })
+        screen.getByRole('button', { name: 'Unlock Cabbage plot' })
       );
 
       expect(
@@ -20,23 +20,23 @@ describe('<Plots />', () => {
     });
 
     test('plots are unlocked incrementally', async () => {
-      // Cabbage must be unlocked before fennel
+      // Cabbage must be unlocked before clover
       const { user } = renderGame({ resources: { crystalis: 1000 } });
 
       const buyCabbagePlotButton = screen.getByRole('button', {
-        name: 'Unlock cabbage plot',
+        name: 'Unlock Cabbage plot',
       });
-      const buyFennelPlotButton = screen.getByRole('button', {
-        name: 'Unlock fennel plot',
+      const buyCloverPlotButton = screen.getByRole('button', {
+        name: 'Unlock White clover plot',
       });
 
       expect(buyCabbagePlotButton).not.toBeDisabled();
-      expect(buyFennelPlotButton).toBeDisabled();
+      expect(buyCloverPlotButton).toBeDisabled();
 
       await user.click(buyCabbagePlotButton);
 
       // Buying previous plot unlocks the next
-      expect(buyFennelPlotButton).not.toBeDisabled();
+      expect(buyCloverPlotButton).not.toBeDisabled();
     });
 
     test('can plant seeds to increase plants', async () => {
@@ -45,7 +45,7 @@ describe('<Plots />', () => {
       });
 
       await user.click(
-        screen.getByRole('button', { name: 'Unlock cabbage plot' })
+        screen.getByRole('button', { name: 'Unlock Cabbage plot' })
       );
       await clickTimes(user, screen.getByTestId('buy-item-cabbage.seeds'), 3);
       await clickTimes(user, screen.getByTestId('plant-cabbage-seeds'), 3);
@@ -60,7 +60,7 @@ describe('<Plots />', () => {
       });
 
       expect(
-        screen.getByText('Plant more cabbage to get more caterpillars!')
+        screen.getByText('Plant more Cabbage to get more caterpillars!')
       ).toBeInTheDocument();
     });
   });
@@ -68,13 +68,13 @@ describe('<Plots />', () => {
   test('the plant button explains when storage is too small', () => {
     renderGame({
       plots: {
-        cabbage: { unlocked: true },
-        fennel: { unlocked: true },
-        milkweed: { unlocked: true },
-        cottonwood: { unlocked: true, seeds: 1 },
+        ...Object.fromEntries(
+          PLOT_IDS.slice(0, 11).map((id) => [id, { unlocked: true }])
+        ),
+        pricklyAsh: { unlocked: true, seeds: 1 },
       },
     });
-    expect(screen.getByTestId('plant-cottonwood-seeds')).toHaveTextContent(
+    expect(screen.getByTestId('plant-pricklyAsh-seeds')).toHaveTextContent(
       'build more Compost Bins'
     );
   });
@@ -85,13 +85,14 @@ describe('<Plots />', () => {
     });
 
     const release = screen.getByTestId('move-kaleidoscope-cabbage');
-    expect(release).toHaveTextContent('Release 15');
+    expect(release).toHaveTextContent('Release 10');
     await user.click(release);
 
     const garden = screen.getByTestId('flower-garden');
     expect(within(garden).getByText('Cabbage White')).toBeInTheDocument();
-    expect(garden).toHaveTextContent('Garden income 2');
-    expect(release).toHaveTextContent('Release 60');
+    expect(garden).toHaveTextContent('Garden income 1');
+    expect(garden.querySelector('[data-sprite="cabbage"]')).not.toBeNull();
+    expect(release).toHaveTextContent('Release 12');
   });
 
   test('dry plots show a warning', () => {
@@ -122,9 +123,9 @@ describe('game loop', () => {
         vi.advanceTimersByTime(250);
       });
     }
-    // 2s × 10.2/s ≈ 20 from income, plus 8 clicks of ~1.5
+    // 2s × 5.1/s ≈ 10 from income, plus 8 clicks of ~1.25
     const amount = Number(amountOf('crystalis').textContent!.replace(/,/g, ''));
-    expect(amount).toBeGreaterThanOrEqual(30);
+    expect(amount).toBeGreaterThanOrEqual(18);
   });
 
   test('caterpillars grow over time', async () => {

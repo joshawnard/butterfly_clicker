@@ -10,6 +10,10 @@ describe('formatNumber', () => {
     [999_999, '999K'],
     [4_567_000, '4.56M'],
     [-12_345, '-12.3K'],
+    [2.5e21, '2.50Sx'],
+    [1e24, '1.00Sp'],
+    [4.2e33, '4.20Dc'],
+    [1.234e36, '1.23e36'],
   ])('%d → %s', (value, expected) => {
     expect(formatNumber(value)).toBe(expected);
   });

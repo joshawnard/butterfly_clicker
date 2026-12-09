@@ -44,15 +44,17 @@ const ResourceCard = ({ id }: { id: BaseResourceId }) => {
           {fmt(amount)}
         </span>
       </div>
-      <ProgressBar
-        value={amount}
-        max={cap}
-        tone={TONES[id]}
-        label={`${label} storage`}
-      />
+      {Number.isFinite(cap) && (
+        <ProgressBar
+          value={amount}
+          max={cap}
+          tone={TONES[id]}
+          label={`${label} storage`}
+        />
+      )}
       <div className="resource-meta">
         <span className={full ? 'cap full' : 'cap'}>
-          / {fmt(cap)}
+          {Number.isFinite(cap) ? `/ ${fmt(cap)}` : 'no limit'}
           {full && ' full'}
         </span>
         <span className={rate > 0 ? 'rate up' : 'rate'}>
@@ -104,6 +106,24 @@ const DevTools = () => {
         type="button"
       >
         Skip 10 minutes
+      </button>
+      <button
+        className="btn-ghost"
+        onClick={() => dispatch({ type: 'TICK', dt: 3600 })}
+        type="button"
+      >
+        Skip 1 hour
+      </button>
+      <button
+        className="btn-ghost"
+        onClick={() => {
+          for (const resource of ['prisms', 'richLoam', 'clayPots'] as const) {
+            dispatch({ type: 'CHEAT', resource, amount: 500 });
+          }
+        }}
+        type="button"
+      >
+        Get materials!
       </button>
     </details>
   );

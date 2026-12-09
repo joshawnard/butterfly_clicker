@@ -32,10 +32,13 @@ describe('<ButterflyClicker />', () => {
       expect(amountOf('water')).toHaveTextContent(/^101$/);
     });
 
-    test('shows the storage cap and marks it full', () => {
-      renderGame({ resources: { crystalis: 1000 } });
+    test('Crystalis has no limit; other resources show a full cap', () => {
+      renderGame({ resources: { crystalis: 1e6, water: 500 } });
       expect(screen.getByTestId('resource-crystalis')).toHaveTextContent(
-        '/ 1,000 full'
+        'no limit'
+      );
+      expect(screen.getByTestId('resource-water')).toHaveTextContent(
+        '/ 500 full'
       );
     });
   });
@@ -83,7 +86,7 @@ describe('<ButterflyClicker />', () => {
 
     test('the garden income shows in the top bar', () => {
       renderGame({ plots: { cabbage: { unlocked: true, kaleidoscopes: 2 } } });
-      expect(screen.getByTitle('Garden income')).toHaveTextContent('4/s');
+      expect(screen.getByTitle('Garden income')).toHaveTextContent('2/s');
     });
   });
 });

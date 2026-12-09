@@ -1,45 +1,68 @@
-// Balance guard: a bot clicking ~5 times a second from a fresh game should hit
-// each milestone within these windows. If a formula change moves one outside
-// its window, rebalance on purpose and update the window here.
-import { plantCost, resourceCap } from './selectors';
+// Balance guard: a bot playing from a fresh game should reach each tier
+// within these windows. If a formula change moves one outside its window,
+// rebalance on purpose and update the window here.
+import { PLOTS, PLOT_IDS } from './config';
 import { simulate } from './simulate';
-import { makeState } from './state';
 
 const MINUTE = 60;
+const HOUR = 60 * MINUTE;
+const DAY = 24 * HOUR;
 
-const WINDOWS = {
-  'plot:fennel': [0.5 * MINUTE, 3 * MINUTE],
-  gnomeVillage: [1.5 * MINUTE, 8 * MINUTE],
-  firstGnome: [2 * MINUTE, 10 * MINUTE],
-  'plot:milkweed': [4 * MINUTE, 15 * MINUTE],
-  'plot:cottonwood': [10 * MINUTE, 40 * MINUTE],
-} as const;
+/** Non-stop play, clicking about 5 times a second. */
+const ACTIVE_WINDOWS: Record<number, [number, number]> = {
+  2: [1 * MINUTE, 6 * MINUTE],
+  4: [8 * MINUTE, 30 * MINUTE],
+  8: [25 * MINUTE, 90 * MINUTE],
+};
 
-describe.each([1, 2, 3])('pacing with seed %d', (seed) => {
-  const { milestones } = simulate(45 * MINUTE, seed);
+/** A daily player: 2 active hours plus 8 hours of offline progress. */
+const DAILY_WINDOWS: Record<number, [number, number]> = {
+  12: [12 * HOUR, 3 * DAY],
+  16: [3 * DAY, 7 * DAY],
+  20: [14 * DAY, 35 * DAY],
+};
 
-  test.each(Object.entries(WINDOWS))('%s', (milestone, [min, max]) => {
-    const t = milestones[milestone as keyof typeof milestones];
-    expect(t).toBeDefined();
-    expect(t!).toBeGreaterThanOrEqual(min);
-    expect(t!).toBeLessThanOrEqual(max);
+const expectWithin = (t: number | undefined, [min, max]: [number, number]) => {
+  expect(t).toBeDefined();
+  expect(t!).toBeGreaterThanOrEqual(min);
+  expect(t!).toBeLessThanOrEqual(max);
+};
+
+describe.each([1, 2, 3])('active play, seed %d', (seed) => {
+  const { milestones } = simulate(2 * HOUR, { seed });
+
+  test.each(Object.entries(ACTIVE_WINDOWS))('tier %s', (tier, window) => {
+    expectWithin(milestones[`tier:${Number(tier)}`], window);
   });
 
-  test('milestones come in order', () => {
-    const order = [
-      'plot:cabbage',
-      'plot:fennel',
-      'plot:milkweed',
-      'plot:cottonwood',
-    ] as const;
-    const times = order.map((m) => milestones[m]!);
-    expect([...times].sort((a, b) => a - b)).toEqual(times);
+  test('the first sighting and gnome come early', () => {
+    expect(milestones.firstSighting).toBeLessThan(15 * MINUTE);
+    expect(milestones.firstGnome).toBeLessThan(30 * MINUTE);
   });
 });
 
-test('cottonwood needs more fertilizer storage than the base cap', () => {
-  const s = makeState({ plots: { cottonwood: { unlocked: true, seeds: 1 } } });
-  expect(plantCost(s, 'cottonwood').fertilizer!).toBeGreaterThan(
-    resourceCap(s, 'fertilizer')
-  );
+describe('a daily player over five weeks', () => {
+  const { milestones, state } = simulate(35 * DAY, {
+    seed: 1,
+    stepSec: 10,
+    schedule: { activeSec: 2 * HOUR, offlineSec: 8 * HOUR },
+  });
+
+  test.each(Object.entries(DAILY_WINDOWS))('tier %s', (tier, window) => {
+    expectWithin(milestones[`tier:${Number(tier)}`], window);
+  });
+
+  test('species unlock in order', () => {
+    const times = PLOT_IDS.map((id) => milestones[`plot:${id}`]!);
+    expect([...times].sort((a, b) => a - b)).toEqual(times);
+  });
+
+  test('every species is in the garden by the end', () => {
+    for (const id of PLOT_IDS) {
+      expect(
+        state.plots[id].kaleidoscopes,
+        PLOTS[id].butterfly
+      ).toBeGreaterThan(0);
+    }
+  });
 });

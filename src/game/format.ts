@@ -1,4 +1,18 @@
-const SUFFIXES = ['', 'K', 'M', 'B', 'T', 'Qa', 'Qi'];
+// Thousand, million, … quintillion, sextillion, … decillion (1e33).
+const SUFFIXES = [
+  '',
+  'K',
+  'M',
+  'B',
+  'T',
+  'Qa',
+  'Qi',
+  'Sx',
+  'Sp',
+  'Oc',
+  'No',
+  'Dc',
+];
 
 /**
  * Rounds down for display. 'short' abbreviates from 10,000 up (12.3K, 4.56M);
@@ -16,7 +30,11 @@ export const formatNumber = (
     return sign + Math.floor(abs).toLocaleString('en-US');
   }
 
-  const tier = Math.min(SUFFIXES.length - 1, Math.floor(Math.log10(abs) / 3));
+  const tier = Math.floor(Math.log10(abs) / 3);
+  if (tier >= SUFFIXES.length) {
+    const [mantissa, exponent] = abs.toExponential(2).split('e+');
+    return `${sign}${mantissa}e${exponent}`;
+  }
   const scaled = abs / 1000 ** tier;
   const digits = scaled >= 100 ? 0 : scaled >= 10 ? 1 : 2;
   const factor = 10 ** digits;

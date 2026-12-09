@@ -1,4 +1,4 @@
-import { GNOME_UPKEEP } from './config';
+import { GNOME_UPKEEP, PLOTS } from './config';
 import { gameReducer } from './reducer';
 import {
   caterpillarCap,
@@ -20,8 +20,11 @@ describe('garden income', () => {
         fennel: { unlocked: true, kaleidoscopes: 1 },
       },
     });
-    expect(gardenIncome(s)).toBe(3 * 2 + 1 * 8);
-    expect(advance(s, 1, noEvents).resources.crystalis).toBe(14);
+    const income =
+      3 * PLOTS.cabbage.incomePerKaleidoscope +
+      PLOTS.fennel.incomePerKaleidoscope;
+    expect(gardenIncome(s)).toBe(income);
+    expect(advance(s, 1, noEvents).resources.crystalis).toBe(income);
   });
 
   test('upgrades and achievements multiply it', () => {
@@ -30,7 +33,7 @@ describe('garden income', () => {
       achievements: ['firstSprout'],
       plots: { cabbage: { unlocked: true, kaleidoscopes: 10 } },
     });
-    expect(gardenIncome(s)).toBeCloseTo(20 * 1.25 * 1.02);
+    expect(gardenIncome(s)).toBeCloseTo(10 * 1.25 * 1.02);
   });
 });
 
@@ -48,13 +51,13 @@ describe('B2/B10: income does not depend on how often ticks arrive', () => {
   test('a click between ticks is kept (no lost updates)', () => {
     let s = makeState({
       plots: { cabbage: { unlocked: true, kaleidoscopes: 5 } },
-      achievements: ['firstRelease'],
+      achievements: ['firstRelease', 'released.cabbage.1'],
     });
     s = gameReducer(s, { type: 'TICK', dt: 0.5 });
     s = gameReducer(s, { type: 'MINE', resource: 'crystalis' });
     s = gameReducer(s, { type: 'TICK', dt: 0.5 });
-    // 10.2/s for 1s, plus one click of 1 + 5% × 10.2
-    expect(s.resources.crystalis).toBeCloseTo(10.2 + 1 + 0.51);
+    // 5.15/s for 1s, plus one click of 1 + 5% × 5.15
+    expect(s.resources.crystalis).toBeCloseTo(5.15 + 1 + 0.2575);
   });
 });
 
@@ -212,12 +215,18 @@ describe('gnome jobs', () => {
 });
 
 describe('storage caps (B9)', () => {
-  test('production stops at the cap', () => {
+  test('production stops at the cap; Crystalis has none', () => {
     const s = makeState({
-      resources: { crystalis: 995 },
+      resources: { crystalis: 1e12, fertilizer: 495 },
+      upgrades: ['gnomeVillage'],
+      population: 20,
+      jobs: { composter: 20 },
       plots: { cabbage: { unlocked: true, kaleidoscopes: 10 } },
     });
-    expect(advanceBy(s, 5, noEvents).resources.crystalis).toBe(1000);
+    const after = advanceBy(s, 5, noEvents);
+    expect(after.resources.fertilizer).toBe(500);
+    expect(after.resources.crystalis).toBeGreaterThan(1e12 + 50);
+    expect(resourceCap(s, 'crystalis')).toBe(Infinity);
   });
 
   test('stock above the cap is kept, but nothing more is added', () => {
@@ -230,13 +239,17 @@ describe('storage caps (B9)', () => {
     expect(advanceBy(s, 5, noEvents).resources.fertilizer).toBe(10_000);
   });
 
-  test('storage buildings and upgrades raise caps', () => {
+  test('storage buildings multiply caps, compounding', () => {
+    const s = makeState({ buildings: { rainBarrel: 1, waterTrough: 2 } });
+    expect(resourceCap(s, 'water')).toBe(500 * 2 * 1.5 ** 2);
+  });
+
+  test('Crystal Lenses add 2% garden income each', () => {
     const s = makeState({
-      buildings: { crystalVault: 2, rainBarrel: 1, waterTrough: 1 },
-      upgrades: ['gemLinedVault'],
+      buildings: { crystalVault: 5 },
+      plots: { cabbage: { unlocked: true, kaleidoscopes: 10 } },
     });
-    expect(resourceCap(s, 'crystalis')).toBe((1000 + 2000) * 2);
-    expect(resourceCap(s, 'water')).toBe(500 + 1000 + 500);
+    expect(gardenIncome(s)).toBeCloseTo(10 * 1.1);
   });
 });
 

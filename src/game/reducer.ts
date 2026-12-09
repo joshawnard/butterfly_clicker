@@ -33,6 +33,7 @@ import {
   seedCost,
   unemployed,
 } from './selectors';
+import { clickSighting } from './sightings';
 import { addCapped, advanceBy } from './tick';
 import { GameState, createInitialState } from './state';
 
@@ -47,6 +48,7 @@ export type GameAction =
   | { type: 'ASSIGN_JOB'; job: JobId; delta: 1 | -1 }
   | { type: 'BUILD'; building: BuildingId }
   | { type: 'BUY_UPGRADE'; upgrade: UpgradeId }
+  | { type: 'CLICK_SIGHTING' }
   | { type: 'LOAD'; state: GameState }
   | { type: 'RESET'; seed?: number }
   | { type: 'DISMISS_OFFLINE' }
@@ -143,7 +145,7 @@ export const gameReducer = (
       }
       const cost = plotUnlockCost(plot);
       if (!canAfford(state, cost)) {
-        return notAffordable(state, `the ${plot} plot`, cost);
+        return notAffordable(state, `the ${PLOTS[plot].butterfly} plot`, cost);
       }
       return finish(updatePlot(spend(state, cost), plot, { unlocked: true }));
     }
@@ -267,6 +269,9 @@ export const gameReducer = (
         )
       );
     }
+
+    case 'CLICK_SIGHTING':
+      return finish(clickSighting(state));
 
     case 'LOAD':
       return normalizeJobs(action.state);

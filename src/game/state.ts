@@ -1,6 +1,7 @@
 import {
   AchievementId,
   BUILDING_IDS,
+  BuffId,
   BuildingId,
   EventId,
   JOB_IDS,
@@ -8,11 +9,12 @@ import {
   PLOT_IDS,
   PlotId,
   ResourceId,
+  SIGHTING,
   STARTING_RESOURCES,
   UpgradeId,
 } from './config';
 
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 
 export interface PlotState {
   unlocked: boolean;
@@ -31,6 +33,7 @@ export interface Stats {
   crystalisEarned: number;
   timePlayed: number;
   eventsSeen: number;
+  sightingsClicked: number;
 }
 
 export interface ActiveEvent {
@@ -43,6 +46,18 @@ export interface EventsState {
   timer: number;
   active: ActiveEvent[];
   cooldowns: Partial<Record<EventId, number>>;
+}
+
+export interface ActiveBuff {
+  id: BuffId;
+  remaining: number;
+}
+
+export interface SightingState {
+  /** Seconds until the next rare sighting appears. */
+  timer: number;
+  /** The sighting on screen, if any; x and y are 0–1 across the garden. */
+  active: { remaining: number; x: number; y: number } | null;
 }
 
 export type LogKind = 'info' | 'warning' | 'event' | 'achievement';
@@ -79,6 +94,8 @@ export interface GameState {
   achievements: AchievementId[];
   stats: Stats;
   events: EventsState;
+  sighting: SightingState;
+  buffs: ActiveBuff[];
   log: LogEntry[];
   logSeq: number;
   rngSeed: number;
@@ -121,8 +138,11 @@ export const createInitialState = (seed = Date.now()): GameState => ({
     crystalisEarned: 0,
     timePlayed: 0,
     eventsSeen: 0,
+    sightingsClicked: 0,
   },
   events: { timer: 0, active: [], cooldowns: {} },
+  sighting: { timer: SIGHTING.maxDelaySec, active: null },
+  buffs: [],
   log: [],
   logSeq: 0,
   rngSeed: seed >>> 0,

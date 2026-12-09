@@ -1,6 +1,6 @@
 // Pure number crunching with no knowledge of GameState.
 
-import { COST_GROWTH, Cost, HAPPINESS } from './config';
+import { COST_GROWTH, Cost, HAPPINESS, RELEASE_GROWTH } from './config';
 
 export interface Modifier {
   add: number;
@@ -28,9 +28,10 @@ export const scaleCost = (cost: Cost, owned: number, multiplier = 1): Cost =>
     ])
   ) as Cost;
 
-/** Butterflies needed for the (k+1)th release into the garden. */
+/** Butterflies needed for the (k+1)th release: base × 1.12^k. */
 export const releaseCost = (base: number, released: number): number =>
-  Math.ceil(base * (released + 1) ** 2);
+  // The epsilon stops float noise (112.00000000000001) rounding up.
+  Math.ceil(base * RELEASE_GROWTH ** released - 1e-9);
 
 export const clickPower = (
   flat: number,

@@ -1,9 +1,10 @@
 import React from 'react';
 
 import { useGame } from '../useGame';
-import { PLOTS, PlotId } from '../game/config';
+import { BANDS, PLOTS, PlotId } from '../game/config';
 import { canAfford, caterpillarCap, seedCost } from '../game/selectors';
 import BuyPlotButton from './BuyPlotButton';
+import ButterflySprite from './ButterflySprite';
 import CostLabel from './CostLabel';
 import MoveKaleidoscopeButton from './MoveKaleidoscopeButton';
 import PlantSeedButton from './PlantSeedButton';
@@ -13,13 +14,17 @@ const Plot = ({ plot }: { plot: PlotId }) => {
   const { state, dispatch, fmt } = useGame();
   const { unlocked, seeds, plants, caterpillars, butterflies } =
     state.plots[plot];
+  const def = PLOTS[plot];
+  const host = def.hostPlant;
+  const band = BANDS.find((b) => b.id === def.band)!;
 
   if (!unlocked) {
     return (
       <article className="plot plot-locked" data-testid={`plot-unlock-${plot}`}>
         <div className="plot-head">
-          <h3>{plot}</h3>
-          <span aria-hidden>🔒</span>
+          <ButterflySprite id={plot} pixel={1.5} className="silhouette" />
+          <h3>{host}</h3>
+          <span className={`band-badge band-${def.band}`}>{band.rarity}</span>
         </div>
         <BuyPlotButton plot={plot} />
       </article>
@@ -33,14 +38,18 @@ const Plot = ({ plot }: { plot: PlotId }) => {
   return (
     <article className="plot" data-testid={`unlocked-plot-section-${plot}`}>
       <div className="plot-head">
-        <h3>{plot}</h3>
-        <span className="species">{PLOTS[plot].butterfly}</span>
+        <ButterflySprite id={plot} pixel={1.5} animate />
+        <div className="plot-title">
+          <h3>{host}</h3>
+          <span className="species">{def.butterfly}</span>
+        </div>
+        <span className={`band-badge band-${def.band}`}>{band.rarity}</span>
       </div>
 
       <div className="plot-row">
         <span data-testid={`inventory-item-${plot}-seeds`}>Seeds: {seeds}</span>
         <button
-          aria-label={`Buy ${plot} seed`}
+          aria-label={`Buy ${host} seed`}
           className="btn-small"
           data-testid={`buy-item-${plot}.seeds`}
           disabled={!canAfford(state, cost)}
@@ -71,7 +80,7 @@ const Plot = ({ plot }: { plot: PlotId }) => {
         </div>
       )}
       {maxed && (
-        <p className="hint">Plant more {plot} to get more caterpillars!</p>
+        <p className="hint">Plant more {host} to get more caterpillars!</p>
       )}
 
       {butterflies >= 1 && (

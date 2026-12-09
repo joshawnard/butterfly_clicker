@@ -1,5 +1,6 @@
 import { act, screen, within } from '@testing-library/react';
 
+import { ACHIEVEMENT_IDS } from '../game/config';
 import { SAVE_KEY, exportSave } from '../game/save';
 import { makeState } from '../game/state';
 import { amountOf, openTab, renderGame } from './renderGame';
@@ -127,12 +128,13 @@ describe('journal, toasts and offline summary', () => {
     expect(screen.getByRole('status')).toHaveTextContent(
       'Achievement: Clicker'
     );
+    const total = ACHIEVEMENT_IDS.length;
     expect(screen.getByRole('tab', { name: /Progress/ })).toHaveTextContent(
-      '1/13'
+      `1/${total}`
     );
     await openTab(user, 'Progress');
     expect(screen.getByTestId('achievements')).toHaveTextContent(
-      'Achievements (1/13)'
+      `Achievements (1/${total})`
     );
   });
 

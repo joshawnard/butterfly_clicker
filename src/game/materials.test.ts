@@ -150,10 +150,10 @@ describe('specialist buildings', () => {
     );
   });
 
-  test('Material Sheds raise raw and refined caps', () => {
+  test('Material Sheds multiply raw and refined caps ×1.5 each', () => {
     const s = makeState({ buildings: { materialShed: 2 } });
-    expect(resourceCap(s, 'geodes')).toBe(400);
-    expect(resourceCap(s, 'prisms')).toBe(200);
+    expect(resourceCap(s, 'geodes')).toBe(200 * 1.5 ** 2);
+    expect(resourceCap(s, 'prisms')).toBe(100 * 1.5 ** 2);
   });
 });
 
