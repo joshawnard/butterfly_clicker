@@ -17,7 +17,7 @@ interface Props {
   plot: PlotInterface;
 }
 
-const Plot = ({ plot }: Props): JSX.Element => {
+const Plot = ({ plot }: Props): React.JSX.Element => {
   // OFFICIAL
   // const CATERPILLAR_INTERVAL = 10000;
   // const BUTTERFLY_INTERVAL = 10000;

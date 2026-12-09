@@ -16,7 +16,7 @@ const plotsContextMock = {
 
 describe('<Plots />', () => {
   describe('buy plot buttons', () => {
-    test('can unlock a plot', () => {
+    test('can unlock a plot', async () => {
       render(
         <ButterflyClicker
           initialResources={{ currency: INITIAL_GAME_PLOTS['cabbage'].price }}
@@ -27,14 +27,14 @@ describe('<Plots />', () => {
         name: 'Unlock cabbage plot',
       });
 
-      userEvent.click(buyCabbagePlotButton);
+      await userEvent.click(buyCabbagePlotButton);
 
       expect(
         screen.getByTestId('unlocked-plot-section-cabbage')
       ).toBeInTheDocument();
     });
 
-    test('plots are unlocked incrementally', () => {
+    test('plots are unlocked incrementally', async () => {
       // Cabbage must be unlocked before fennel
       render(<ButterflyClicker initialResources={{ currency: 100000 }} />);
 
@@ -48,13 +48,13 @@ describe('<Plots />', () => {
       expect(buyCabbagePlotButton).not.toBeDisabled();
       expect(buyFennelPlotButton).toBeDisabled();
 
-      userEvent.click(buyCabbagePlotButton);
+      await userEvent.click(buyCabbagePlotButton);
 
       // Buying previous plot unlocks the next
       expect(buyFennelPlotButton).not.toBeDisabled();
     });
 
-    test('can plant seeds to increase plants', () => {
+    test('can plant seeds to increase plants', async () => {
       render(
         <ButterflyClicker
           initialResources={{ currency: 100000, fertilizer: 10000 }}
@@ -65,27 +65,27 @@ describe('<Plots />', () => {
         name: 'Unlock cabbage plot',
       });
 
-      userEvent.click(buyCabbagePlotButton);
+      await userEvent.click(buyCabbagePlotButton);
 
       const buyCabbageSeedsButton = screen.getByTestId(
         'buy-item-cabbage.seeds'
       );
 
-      userEvent.click(buyCabbageSeedsButton);
-      userEvent.click(buyCabbageSeedsButton);
-      userEvent.click(buyCabbageSeedsButton);
+      await userEvent.click(buyCabbageSeedsButton);
+      await userEvent.click(buyCabbageSeedsButton);
+      await userEvent.click(buyCabbageSeedsButton);
 
       const plantCabbageSeedsButton = screen.getByTestId('plant-cabbage-seeds');
 
-      userEvent.click(plantCabbageSeedsButton);
-      userEvent.click(plantCabbageSeedsButton);
-      userEvent.click(plantCabbageSeedsButton);
+      await userEvent.click(plantCabbageSeedsButton);
+      await userEvent.click(plantCabbageSeedsButton);
+      await userEvent.click(plantCabbageSeedsButton);
 
       expect(screen.getByText('Plants: 3')).toBeInTheDocument();
       expect(screen.getByText('Caterpillars: 0 / 30')).toBeInTheDocument();
     });
 
-    test('can reach maximum caterpillars', () => {
+    test('can reach maximum caterpillars', async () => {
       const thisGameContextFixture = {
         ...gameContextFixture,
         UNLOCKS: {

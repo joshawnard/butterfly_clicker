@@ -8,7 +8,7 @@ interface Props {
   plotName: plotName;
 }
 
-const PlantSeedButton = ({ plotName }: Props): JSX.Element => {
+const PlantSeedButton = ({ plotName }: Props): React.JSX.Element => {
   const { GAME_PLOTS, setGamePlots } = useContext(PlotContext);
   const { INVENTORY, RESOURCES, setInventory, setResource } =
     useContext(GameContext);

@@ -13,7 +13,7 @@ const MoveKaleidoscopeButton = ({
   butterflies,
   plot,
   setButterflies,
-}: Props): JSX.Element => {
+}: Props): React.JSX.Element => {
   const { KALEIDOSCOPES, RESOURCE_RATES, setKaleidoscopes, setResourceRate } =
     useContext(GameContext);
   const { CURRENCY_RATE } = RESOURCE_RATES;

@@ -20,7 +20,7 @@ const storeWrapperStyle = {
   justifyContent: 'center',
 };
 
-const Store = (): JSX.Element => {
+const Store = (): React.JSX.Element => {
   const { RESOURCE_RATES, setResourceRate, UNLOCKS } = useContext(GameContext);
 
   const storeItems: StoreItemInterface[] = [

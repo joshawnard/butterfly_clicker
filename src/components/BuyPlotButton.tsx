@@ -43,7 +43,7 @@ const BuyPlotButton = ({ plot }: Props) => {
   };
 
   const lastPlotUnlockOrder = (): number => {
-    let unlockedPlotNames: plotName[] = [];
+    const unlockedPlotNames: plotName[] = [];
 
     Object.keys(UNLOCKS).forEach((name) => {
       if (UNLOCKS[name]) {

@@ -1,3 +1,4 @@
+import React from 'react';
 import { plotName } from '../types/plotName';
 
 interface Props {
@@ -6,7 +7,11 @@ interface Props {
   plotName: plotName;
 }
 
-const InventoryItem = ({ amount, name, plotName }: Props): JSX.Element => {
+const InventoryItem = ({
+  amount,
+  name,
+  plotName,
+}: Props): React.JSX.Element => {
   return (
     <li data-testid={`inventory-item-${plotName}-${name}`}>
       {name} - {amount}
