@@ -7,6 +7,7 @@ import {
   ACHIEVEMENT_IDS,
 } from '../game/config';
 import { formatDuration } from '../game/format';
+import ProgressBar from './ProgressBar';
 
 const Achievements = () => {
   const { state, fmt } = useGame();
@@ -15,35 +16,52 @@ const Achievements = () => {
     state.achievements.length * ACHIEVEMENT_GARDEN_BONUS * 100
   );
 
+  const stats: [string, string][] = [
+    ['Time played', formatDuration(state.stats.timePlayed)],
+    ['Clicks', fmt(state.stats.clicks)],
+    ['Butterflies hatched', fmt(state.stats.butterfliesHatched)],
+    ['Crystalis earned', fmt(state.stats.crystalisEarned)],
+    ['Events seen', fmt(state.stats.eventsSeen)],
+  ];
+
   return (
-    <details className="panel" data-testid="achievements">
-      <summary>
-        Achievements ({earned.size}/{ACHIEVEMENT_IDS.length}) · Stats
-      </summary>
-      <p>
-        <small>Each achievement adds 2% garden income (now +{bonus}%).</small>
+    <section className="card" data-testid="achievements">
+      <h2 className="card-title">
+        Achievements ({earned.size}/{ACHIEVEMENT_IDS.length})
+      </h2>
+      <ProgressBar
+        value={earned.size}
+        max={ACHIEVEMENT_IDS.length}
+        tone="var(--butterfly)"
+        label="Achievements earned"
+      />
+      <p className="hint">
+        Each achievement adds 2% garden income (now +{bonus}%).
       </p>
-      <ul className="achievements">
+      <ul className="achievement-grid">
         {ACHIEVEMENT_IDS.map((id) => (
-          <li
-            key={id}
-            className={earned.has(id) ? 'earned' : 'locked'}
-            title={ACHIEVEMENTS[id].description}
-          >
-            {earned.has(id) ? '🏆' : '🔒'} {ACHIEVEMENTS[id].label}
-            <small> {ACHIEVEMENTS[id].description}</small>
+          <li key={id} className={earned.has(id) ? 'earned' : 'locked'}>
+            <span className="achievement-icon" aria-hidden>
+              {earned.has(id) ? '🏆' : '🔒'}
+            </span>
+            <div>
+              <div className="achievement-name">{ACHIEVEMENTS[id].label}</div>
+              <small>{ACHIEVEMENTS[id].description}</small>
+            </div>
           </li>
         ))}
       </ul>
-      <h4>Stats</h4>
-      <ul className="stats">
-        <li>Time played: {formatDuration(state.stats.timePlayed)}</li>
-        <li>Clicks: {fmt(state.stats.clicks)}</li>
-        <li>Butterflies hatched: {fmt(state.stats.butterfliesHatched)}</li>
-        <li>Crystalis earned: {fmt(state.stats.crystalisEarned)}</li>
-        <li>Events seen: {fmt(state.stats.eventsSeen)}</li>
-      </ul>
-    </details>
+
+      <h3 className="subhead">Stats</h3>
+      <dl className="stats">
+        {stats.map(([label, value]) => (
+          <div key={label}>
+            <dt>{label}</dt>
+            <dd>{value}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
   );
 };
 

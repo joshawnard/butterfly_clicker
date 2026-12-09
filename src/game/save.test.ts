@@ -118,6 +118,25 @@ describe('sanitize', () => {
     expect(s.jobs.composter).toBe(2);
   });
 
+  test('settings: missing or invalid values fall back to defaults', () => {
+    expect(migrate({ version: 1 }, 1).settings).toEqual({
+      numberFormat: 'short',
+      textSize: 'compact',
+    });
+    expect(
+      migrate(
+        { version: 1, settings: { numberFormat: 'weird', textSize: 'huge' } },
+        1
+      ).settings
+    ).toEqual({ numberFormat: 'short', textSize: 'compact' });
+    expect(
+      migrate(
+        { version: 1, settings: { numberFormat: 'full', textSize: 'xlarge' } },
+        1
+      ).settings
+    ).toEqual({ numberFormat: 'full', textSize: 'xlarge' });
+  });
+
   test('non-objects give a fresh game', () => {
     expect(migrate(null, 1)).toEqual(createInitialState(1));
     expect(migrate([1, 2], 1).resources.crystalis).toBe(0);

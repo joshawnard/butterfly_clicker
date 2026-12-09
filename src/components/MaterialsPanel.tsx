@@ -8,6 +8,7 @@ import {
   resourceCap,
   resourceRates,
 } from '../game/selectors';
+import ProgressBar from './ProgressBar';
 
 const MaterialsPanel = () => {
   const { state, fmt } = useGame();
@@ -16,29 +17,42 @@ const MaterialsPanel = () => {
   const rates = resourceRates(state);
 
   return (
-    <section className="panel" data-testid="materials">
-      <h3>Materials</h3>
-      <table className="table">
-        <tbody>
-          {materials.map((id) => (
-            <tr key={id} data-testid={`material-${id}`}>
-              <td>
-                {RESOURCES[id].icon} {RESOURCES[id].label}
-                {RESOURCES[id].kind === 'raw' && <small> (raw)</small>}
-              </td>
-              <td>
-                {fmt(state.resources[id])} / {fmt(resourceCap(state, id))}
-              </td>
-              <td>
-                <small>{formatRate(rates[id])}/s</small>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <small className="hint">
+    <section className="card" data-testid="materials">
+      <h2 className="card-title">Materials</h2>
+      <ul className="material-list">
+        {materials.map((id) => {
+          const cap = resourceCap(state, id);
+          const raw = RESOURCES[id].kind === 'raw';
+          return (
+            <li key={id} data-testid={`material-${id}`}>
+              <div className="material-row">
+                <span aria-hidden>{RESOURCES[id].icon}</span>
+                <span className="material-name">
+                  {RESOURCES[id].label}
+                  {raw && <small className="tag"> (raw)</small>}
+                </span>
+                <span className="material-amount">
+                  {fmt(state.resources[id])} / {fmt(cap)}
+                </span>
+              </div>
+              <div className="material-sub">
+                <ProgressBar
+                  value={state.resources[id]}
+                  max={cap}
+                  tone={raw ? 'var(--muted)' : 'var(--accent)'}
+                  label={`${RESOURCES[id].label} storage`}
+                />
+                <small className={rates[id] > 0 ? 'rate up' : 'rate'}>
+                  {formatRate(rates[id])}/s
+                </small>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+      <p className="hint">
         Raw goods are only useful once gnomes refine them in a workshop.
-      </small>
+      </p>
     </section>
   );
 };

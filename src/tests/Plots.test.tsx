@@ -1,7 +1,7 @@
 import { act, fireEvent, screen, within } from '@testing-library/react';
 
 import { PLOTS } from '../game/config';
-import { clickTimes, renderGame } from './renderGame';
+import { amountOf, clickTimes, renderGame } from './renderGame';
 
 describe('<Plots />', () => {
   describe('buy plot buttons', () => {
@@ -85,13 +85,13 @@ describe('<Plots />', () => {
     });
 
     const release = screen.getByTestId('move-kaleidoscope-cabbage');
-    expect(release).toHaveTextContent('(15) Move to Flower Garden');
+    expect(release).toHaveTextContent('Release 15');
     await user.click(release);
 
     const garden = screen.getByTestId('flower-garden');
     expect(within(garden).getByText('Cabbage White')).toBeInTheDocument();
-    expect(garden).toHaveTextContent('Garden income: 2');
-    expect(release).toHaveTextContent('(60) Move to Flower Garden');
+    expect(garden).toHaveTextContent('Garden income 2');
+    expect(release).toHaveTextContent('Release 60');
   });
 
   test('dry plots show a warning', () => {
@@ -123,8 +123,7 @@ describe('game loop', () => {
       });
     }
     // 2s × 10.2/s ≈ 20 from income, plus 8 clicks of ~1.5
-    const text = screen.getByTestId('resource-crystalis').textContent!;
-    const amount = Number(/Crystalis: ([\d,]+)/.exec(text)![1]);
+    const amount = Number(amountOf('crystalis').textContent!.replace(/,/g, ''));
     expect(amount).toBeGreaterThanOrEqual(30);
   });
 

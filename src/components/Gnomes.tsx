@@ -66,9 +66,11 @@ const Gnomes = () => {
   const mood = happiness(state);
 
   return (
-    <section className="panel" data-testid="gnomes">
-      <h3>🧙🏼‍♂️ Gnomes</h3>
-      <div className="settlement">{settlementTitle(state)}</div>
+    <section className="card" data-testid="gnomes">
+      <h2 className="card-title">🧙🏼‍♂️ Gnomes</h2>
+      <div className="settlement" data-testid="settlement">
+        {settlementTitle(state)}
+      </div>
       <div>
         Population: {state.population} / {room}
       </div>
@@ -99,7 +101,7 @@ const Gnomes = () => {
       </table>
       {specialists.length > 0 && (
         <>
-          <h4>Workshops</h4>
+          <h3 className="subhead">Workshops</h3>
           <table className="table jobs">
             <tbody>
               {specialists.map((job) => (

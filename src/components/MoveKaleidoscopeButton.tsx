@@ -3,23 +3,33 @@ import React from 'react';
 import { useGame } from '../useGame';
 import { PLOTS, PlotId } from '../game/config';
 import { releaseCost } from '../game/selectors';
+import ProgressBar from './ProgressBar';
 
 const MoveKaleidoscopeButton = ({ plot }: { plot: PlotId }) => {
   const { state, dispatch, fmt } = useGame();
   const cost = releaseCost(state, plot);
+  const have = Math.floor(state.plots[plot].butterflies);
   const income = PLOTS[plot].incomePerKaleidoscope;
 
   return (
-    <div>
+    <div className="release">
+      <ProgressBar
+        value={have}
+        max={cost}
+        tone="var(--butterfly)"
+        label="Butterflies toward the next release"
+      />
       <button
+        className="btn-primary release-btn"
         data-testid={`move-kaleidoscope-${plot}`}
-        disabled={Math.floor(state.plots[plot].butterflies) < cost}
+        disabled={have < cost}
         onClick={() => dispatch({ type: 'RELEASE', plot })}
-        title={`Each group in the garden earns ${income} Crystalis/s`}
+        title="Move a group of butterflies to the Flower Garden"
         type="button"
       >
-        ({fmt(cost)}) Move to Flower Garden
+        Release {fmt(cost)} 🦋
       </button>
+      <small className="hint">Each group earns {fmt(income)} Crystalis/s</small>
     </div>
   );
 };

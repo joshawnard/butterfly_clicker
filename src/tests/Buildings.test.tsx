@@ -1,10 +1,11 @@
 import { screen, within } from '@testing-library/react';
 
-import { renderGame } from './renderGame';
+import { openTab, renderGame } from './renderGame';
 
 describe('<Buildings />', () => {
-  test('storage appears once a plot is unlocked', () => {
-    renderGame({ plots: { cabbage: { unlocked: true } } });
+  test('storage appears once a plot is unlocked', async () => {
+    const { user } = renderGame({ plots: { cabbage: { unlocked: true } } });
+    await openTab(user, 'Village');
     const panel = screen.getByTestId('buildings');
     expect(within(panel).getByText('Storage')).toBeInTheDocument();
     expect(within(panel).queryByText('Housing')).not.toBeInTheDocument();
@@ -15,6 +16,7 @@ describe('<Buildings />', () => {
       resources: { crystalis: 1000 },
       plots: { cabbage: { unlocked: true } },
     });
+    await openTab(user, 'Village');
     const row = screen.getByTestId('building-crystalVault');
     expect(row).toHaveTextContent('×0');
 
@@ -29,21 +31,23 @@ describe('<Buildings />', () => {
     );
   });
 
-  test('unaffordable buildings are disabled and show the short resource', () => {
-    renderGame({
+  test('unaffordable buildings are disabled and show the short resource', async () => {
+    const { user } = renderGame({
       resources: { crystalis: 1000, fertilizer: 0 },
       plots: { cabbage: { unlocked: true } },
     });
+    await openTab(user, 'Village');
     expect(
       screen.getByRole('button', { name: 'Build Compost Bin' })
     ).toBeDisabled();
   });
 
-  test('workshops appear after their discovery upgrade', () => {
-    renderGame({
+  test('workshops appear after their discovery upgrade', async () => {
+    const { user } = renderGame({
       plots: { cabbage: { unlocked: true } },
       upgrades: ['gnomeVillage', 'wormFarming'],
     });
+    await openTab(user, 'Village');
     expect(screen.getByTestId('building-pottingShed')).toBeInTheDocument();
     expect(
       screen.queryByTestId('building-gemWorkshop')

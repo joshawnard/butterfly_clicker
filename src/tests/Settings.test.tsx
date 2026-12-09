@@ -2,10 +2,10 @@ import { act, screen, within } from '@testing-library/react';
 
 import { SAVE_KEY, exportSave } from '../game/save';
 import { makeState } from '../game/state';
-import { renderGame } from './renderGame';
+import { amountOf, openTab, renderGame } from './renderGame';
 
 const openSettings = async (user: ReturnType<typeof renderGame>['user']) => {
-  await user.click(screen.getByText('Settings'));
+  await openTab(user, 'Settings');
   return screen.getByTestId('settings');
 };
 
@@ -22,7 +22,7 @@ describe('<Settings />', () => {
     );
 
     await user.click(screen.getByRole('button', { name: 'Cancel' }));
-    expect(screen.getByText('Crystalis: 500')).toBeInTheDocument();
+    expect(amountOf('crystalis')).toHaveTextContent(/^500$/);
 
     await user.click(
       within(settings).getByRole('button', { name: 'Hard reset' })
@@ -30,7 +30,7 @@ describe('<Settings />', () => {
     await user.click(
       screen.getByRole('button', { name: 'Yes, delete everything' })
     );
-    expect(screen.getByText('Crystalis: 0')).toBeInTheDocument();
+    expect(amountOf('crystalis')).toHaveTextContent(/^0$/);
   });
 
   test('import loads an exported save; garbage shows an error', async () => {
@@ -51,7 +51,7 @@ describe('<Settings />', () => {
     await user.click(input);
     await user.paste(exportSave(makeState({ resources: { crystalis: 777 } })));
     await user.click(importButton);
-    expect(screen.getByText('Crystalis: 777')).toBeInTheDocument();
+    expect(amountOf('crystalis')).toHaveTextContent(/^777$/);
   });
 
   test('export produces a code', async () => {
@@ -71,10 +71,30 @@ describe('<Settings />', () => {
       resources: { crystalis: 12_345 },
       buildings: { crystalVault: 20 },
     });
-    expect(screen.getByText('Crystalis: 12.3K')).toBeInTheDocument();
+    expect(amountOf('crystalis')).toHaveTextContent(/^12\.3K$/);
     const settings = await openSettings(user);
-    await user.selectOptions(within(settings).getByRole('combobox'), 'full');
-    expect(screen.getByText('Crystalis: 12,345')).toBeInTheDocument();
+    await user.selectOptions(
+      within(settings).getByRole('combobox', { name: /Numbers/ }),
+      'full'
+    );
+    expect(amountOf('crystalis')).toHaveTextContent(/^12,345$/);
+  });
+
+  test('text size scales the root font and defaults to compact', async () => {
+    const { user } = renderGame();
+    expect(document.documentElement.style.fontSize).toBe('81.25%');
+    const settings = await openSettings(user);
+    await user.selectOptions(
+      within(settings).getByRole('combobox', { name: /Text size/ }),
+      'xlarge'
+    );
+    expect(document.documentElement.style.fontSize).toBe('125%');
+    expect(document.documentElement.dataset.textSize).toBe('xlarge');
+  });
+
+  test('a saved text size is applied on load', () => {
+    renderGame({ settings: { textSize: 'large' } });
+    expect(document.documentElement.style.fontSize).toBe('106.25%');
   });
 });
 
@@ -107,6 +127,10 @@ describe('journal, toasts and offline summary', () => {
     expect(screen.getByRole('status')).toHaveTextContent(
       'Achievement: Clicker'
     );
+    expect(screen.getByRole('tab', { name: /Progress/ })).toHaveTextContent(
+      '1/13'
+    );
+    await openTab(user, 'Progress');
     expect(screen.getByTestId('achievements')).toHaveTextContent(
       'Achievements (1/13)'
     );

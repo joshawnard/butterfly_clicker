@@ -59,8 +59,13 @@ export interface OfflineSummary {
   butterfliesHatched: number;
 }
 
+/** Interface text sizes, smallest first. `compact` is the default. */
+export const TEXT_SIZES = ['compact', 'normal', 'large', 'xlarge'] as const;
+export type TextSize = (typeof TEXT_SIZES)[number];
+
 export interface Settings {
   numberFormat: 'short' | 'full';
+  textSize: TextSize;
 }
 
 export interface GameState {
@@ -122,7 +127,7 @@ export const createInitialState = (seed = Date.now()): GameState => ({
   logSeq: 0,
   rngSeed: seed >>> 0,
   dry: false,
-  settings: { numberFormat: 'short' },
+  settings: { numberFormat: 'short', textSize: 'compact' },
   lastSaved: null,
   offlineSummary: null,
 });

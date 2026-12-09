@@ -2,49 +2,86 @@ import React from 'react';
 
 import { useGame } from '../useGame';
 import { PLOTS, PlotId } from '../game/config';
-import { caterpillarCap } from '../game/selectors';
+import { canAfford, caterpillarCap, seedCost } from '../game/selectors';
 import BuyPlotButton from './BuyPlotButton';
+import CostLabel from './CostLabel';
 import MoveKaleidoscopeButton from './MoveKaleidoscopeButton';
 import PlantSeedButton from './PlantSeedButton';
+import ProgressBar from './ProgressBar';
 
 const Plot = ({ plot }: { plot: PlotId }) => {
-  const { state, fmt } = useGame();
-  const { unlocked, plants, caterpillars, butterflies } = state.plots[plot];
+  const { state, dispatch, fmt } = useGame();
+  const { unlocked, seeds, plants, caterpillars, butterflies } =
+    state.plots[plot];
 
   if (!unlocked) {
     return (
-      <div className="plot" data-testid={`plot-unlock-${plot}`}>
-        <h3>{plot}</h3>
+      <article className="plot plot-locked" data-testid={`plot-unlock-${plot}`}>
+        <div className="plot-head">
+          <h3>{plot}</h3>
+          <span aria-hidden>🔒</span>
+        </div>
         <BuyPlotButton plot={plot} />
-      </div>
+      </article>
     );
   }
 
   const cap = caterpillarCap(state, plot);
   const maxed = plants > 0 && caterpillars >= cap;
+  const cost = seedCost(state, plot);
 
   return (
-    <div className="plot" data-testid={`unlocked-plot-section-${plot}`}>
-      <h3>{plot}</h3>
-      <small>{PLOTS[plot].butterfly}</small>
+    <article className="plot" data-testid={`unlocked-plot-section-${plot}`}>
+      <div className="plot-head">
+        <h3>{plot}</h3>
+        <span className="species">{PLOTS[plot].butterfly}</span>
+      </div>
+
+      <div className="plot-row">
+        <span data-testid={`inventory-item-${plot}-seeds`}>Seeds: {seeds}</span>
+        <button
+          aria-label={`Buy ${plot} seed`}
+          className="btn-small"
+          data-testid={`buy-item-${plot}.seeds`}
+          disabled={!canAfford(state, cost)}
+          onClick={() => dispatch({ type: 'BUY_SEED', plot })}
+          type="button"
+        >
+          Buy seed <CostLabel cost={cost} />
+        </button>
+      </div>
 
       <PlantSeedButton plotName={plot} />
 
-      <h4>Plants: {plants}</h4>
+      <div className="plot-stat">
+        <span>Plants: {plants}</span>
+      </div>
 
       {plants > 0 && (
-        <>
-          <h4>
+        <div className="plot-stat">
+          <span>
             Caterpillars: {fmt(caterpillars)} / {fmt(cap)}
-          </h4>
-          {maxed && <p>Plant more {plot} to get more caterpillars!</p>}
-        </>
+          </span>
+          <ProgressBar
+            value={caterpillars}
+            max={cap}
+            tone="var(--caterpillar)"
+            label="Caterpillars"
+          />
+        </div>
+      )}
+      {maxed && (
+        <p className="hint">Plant more {plot} to get more caterpillars!</p>
       )}
 
-      {butterflies >= 1 && <h4>Butterflies: {fmt(butterflies)}</h4>}
+      {butterflies >= 1 && (
+        <div className="plot-stat">
+          <span>Butterflies: {fmt(butterflies)}</span>
+        </div>
+      )}
 
       <MoveKaleidoscopeButton plot={plot} />
-    </div>
+    </article>
   );
 };
 

@@ -8,13 +8,12 @@ const Plots = () => {
   const { state } = useGame();
   return (
     <section className="plots" data-testid="plots">
-      <h2>Butterfly Plots</h2>
       {state.dry && (
-        <p className="warning" role="alert">
+        <p className="alert" role="alert">
           💧 The plots are dry, so caterpillars have stopped growing.
         </p>
       )}
-      <div className="plots-row">
+      <div className="plots-grid">
         {PLOT_IDS.map((id) => (
           <Plot key={id} plot={id} />
         ))}

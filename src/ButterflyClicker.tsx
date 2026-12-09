@@ -1,10 +1,9 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 
 import Achievements from './components/Achievements';
 import Buildings from './components/Buildings';
 import FlowerGarden from './components/FlowerGarden';
 import Gnomes from './components/Gnomes';
-import Inventory from './components/Inventory';
 import Journal, { Toast } from './components/Journal';
 import MaterialsPanel from './components/MaterialsPanel';
 import OfflineBanner from './components/OfflineBanner';
@@ -13,8 +12,170 @@ import ResourceBar from './components/ResourceBar';
 import Settings from './components/Settings';
 import Store from './components/Store';
 import { GameProvider } from './GameContext';
-import { DeepPartial, GameState } from './game/state';
+import { useGame } from './useGame';
+import { ACHIEVEMENT_IDS, UPGRADES } from './game/config';
+import { DeepPartial, GameState, TextSize } from './game/state';
+import {
+  availableBuildings,
+  availableUpgrades,
+  canAfford,
+  gardenIncome,
+  hasUpgrade,
+  settlementTitle,
+} from './game/selectors';
 import butterflyImg from './images/blue-butterfly.png';
+
+/** Root font size for each text-size setting, relative to the browser's. */
+const TEXT_SCALE: Record<TextSize, string> = {
+  compact: '81.25%',
+  normal: '93.75%',
+  large: '106.25%',
+  xlarge: '125%',
+};
+
+/** Everything is sized in rem, so the root font size scales the whole UI. */
+const useTextSize = () => {
+  const { state } = useGame();
+  const size = state.settings.textSize;
+  useEffect(() => {
+    const root = document.documentElement;
+    root.style.fontSize = TEXT_SCALE[size];
+    root.dataset.textSize = size;
+  }, [size]);
+};
+
+type TabId = 'garden' | 'village' | 'upgrades' | 'progress' | 'settings';
+
+interface Tab {
+  id: TabId;
+  label: string;
+  icon: string;
+  visible: boolean;
+  badge?: string | number;
+}
+
+const useTabs = (): Tab[] => {
+  const { state } = useGame();
+  const upgrades = availableUpgrades(state);
+  const affordable = upgrades.filter((id) =>
+    canAfford(state, UPGRADES[id].cost)
+  ).length;
+  return [
+    { id: 'garden', label: 'Garden', icon: '🌱', visible: true },
+    {
+      id: 'village',
+      label: 'Village',
+      icon: '🏡',
+      visible:
+        hasUpgrade(state, 'gnomeVillage') ||
+        availableBuildings(state).length > 0,
+    },
+    {
+      id: 'upgrades',
+      label: 'Upgrades',
+      icon: '✨',
+      visible: upgrades.length > 0,
+      badge: affordable || undefined,
+    },
+    {
+      id: 'progress',
+      label: 'Progress',
+      icon: '🏆',
+      visible: true,
+      badge: `${state.achievements.length}/${ACHIEVEMENT_IDS.length}`,
+    },
+    { id: 'settings', label: 'Settings', icon: '⚙️', visible: true },
+  ];
+};
+
+const TopBar = () => {
+  const { state, fmt } = useGame();
+  return (
+    <header className="topbar">
+      <div className="brand">
+        <img src={butterflyImg} alt="blue butterfly" height={32} />
+        <h1>Butterfly Garden Clicker</h1>
+      </div>
+      <div className="topbar-stats">
+        {hasUpgrade(state, 'gnomeVillage') && (
+          <span className="chip">{settlementTitle(state)}</span>
+        )}
+        <span className="chip chip-income" title="Garden income">
+          🦋 {fmt(gardenIncome(state))}/s
+        </span>
+      </div>
+    </header>
+  );
+};
+
+const Game = () => {
+  useTextSize();
+  const tabs = useTabs().filter((t) => t.visible);
+  const [selected, setSelected] = useState<TabId>('garden');
+  const active = tabs.some((t) => t.id === selected) ? selected : 'garden';
+
+  return (
+    <div className="App">
+      <TopBar />
+
+      <div className="layout">
+        <aside className="side">
+          <ResourceBar />
+          <MaterialsPanel />
+        </aside>
+
+        <main className="main">
+          <OfflineBanner />
+          <FlowerGarden />
+
+          <nav className="tabs" role="tablist" aria-label="Game sections">
+            {tabs.map((tab) => (
+              <button
+                key={tab.id}
+                aria-controls={`panel-${tab.id}`}
+                aria-selected={active === tab.id}
+                className="tab"
+                id={`tab-${tab.id}`}
+                onClick={() => setSelected(tab.id)}
+                role="tab"
+                type="button"
+              >
+                <span aria-hidden>{tab.icon}</span> {tab.label}
+                {tab.badge !== undefined && (
+                  <span className="tab-badge">{tab.badge}</span>
+                )}
+              </button>
+            ))}
+          </nav>
+
+          <div
+            aria-labelledby={`tab-${active}`}
+            className="tab-panel"
+            id={`panel-${active}`}
+            role="tabpanel"
+          >
+            {active === 'garden' && <Plots />}
+            {active === 'village' && (
+              <div className="two-col">
+                <Gnomes />
+                <Buildings />
+              </div>
+            )}
+            {active === 'upgrades' && <Store />}
+            {active === 'progress' && <Achievements />}
+            {active === 'settings' && <Settings />}
+          </div>
+        </main>
+
+        <aside className="feed">
+          <Journal />
+        </aside>
+      </div>
+
+      <Toast />
+    </div>
+  );
+};
 
 interface Props {
   /** Start from a fresh game with these overrides (tests and fixtures). */
@@ -25,36 +186,7 @@ interface Props {
 
 const ButterflyClicker = (props: Props) => (
   <GameProvider {...props}>
-    <div className="App">
-      <header className="App-header">
-        <img src={butterflyImg} alt="blue butterfly" height={100} />
-        <h1>Butterfly Garden Clicker</h1>
-      </header>
-
-      <main>
-        <OfflineBanner />
-        <FlowerGarden />
-
-        <div className="panels">
-          <ResourceBar />
-          <MaterialsPanel />
-          <Gnomes />
-          <Buildings />
-          <Inventory />
-          <Store />
-        </div>
-
-        <Plots />
-
-        <div className="panels">
-          <Journal />
-          <Achievements />
-          <Settings />
-        </div>
-      </main>
-
-      <Toast />
-    </div>
+    <Game />
   </GameProvider>
 );
 

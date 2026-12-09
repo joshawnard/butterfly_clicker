@@ -320,6 +320,9 @@ test('settings, saving and reset actions', () => {
   let s = makeState({ resources: { crystalis: 5 } });
   s = run(s, { type: 'SET_NUMBER_FORMAT', value: 'full' });
   expect(s.settings.numberFormat).toBe('full');
+  expect(s.settings.textSize).toBe('compact');
+  s = run(s, { type: 'SET_TEXT_SIZE', value: 'large' });
+  expect(s.settings.textSize).toBe('large');
   s = run(s, { type: 'MARK_SAVED', at: 123 });
   expect(s.lastSaved).toBe(123);
   s = run(s, { type: 'CHEAT', resource: 'water', amount: 10 });

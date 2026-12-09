@@ -1,35 +1,81 @@
-import React from 'react';
+import React, { useState } from 'react';
 
 import { useGame } from '../useGame';
 import { BASE_RESOURCE_IDS, BaseResourceId, RESOURCES } from '../game/config';
 import { formatRate } from '../game/format';
 import { clickPower, resourceCap, resourceRates } from '../game/selectors';
+import ProgressBar from './ProgressBar';
 
-const ResourceRow = ({ id }: { id: BaseResourceId }) => {
+const TONES: Record<BaseResourceId, string> = {
+  crystalis: 'var(--crystalis)',
+  fertilizer: 'var(--fertilizer)',
+  water: 'var(--water)',
+};
+
+let popSeq = 0;
+
+const ResourceCard = ({ id }: { id: BaseResourceId }) => {
   const { state, dispatch, fmt } = useGame();
+  const [pops, setPops] = useState<number[]>([]);
   const { label, icon } = RESOURCES[id];
   const amount = state.resources[id];
   const cap = resourceCap(state, id);
   const rate = resourceRates(state)[id];
   const full = amount >= cap;
+  const perClick = id === 'crystalis' ? clickPower(state) : 1;
+
+  const mine = () => {
+    dispatch({ type: 'MINE', resource: id });
+    setPops((p) => [...p.slice(-4), ++popSeq]);
+  };
 
   return (
-    <div className="resource-row" data-testid={`resource-${id}`}>
-      <span className="resource-icon">{icon}</span>
-      <span>
-        {label}: {fmt(amount)}
-      </span>
-      <small className={full ? 'resource-cap full' : 'resource-cap'}>
-        / {fmt(cap)}
-        {full && ' full'}
-      </small>
-      <small className="resource-rate">{formatRate(rate)}/s</small>
+    <div
+      className="resource-card"
+      data-testid={`resource-${id}`}
+      style={{ '--tone': TONES[id] } as React.CSSProperties}
+    >
+      <div className="resource-top">
+        <span className="resource-icon" aria-hidden>
+          {icon}
+        </span>
+        <span className="resource-name">{label}</span>
+        <span className="resource-amount" data-testid={`amount-${id}`}>
+          {fmt(amount)}
+        </span>
+      </div>
+      <ProgressBar
+        value={amount}
+        max={cap}
+        tone={TONES[id]}
+        label={`${label} storage`}
+      />
+      <div className="resource-meta">
+        <span className={full ? 'cap full' : 'cap'}>
+          / {fmt(cap)}
+          {full && ' full'}
+        </span>
+        <span className={rate > 0 ? 'rate up' : 'rate'}>
+          {formatRate(rate)}/s
+        </span>
+      </div>
       <button
+        aria-label={`Mine ${label}`}
         className="mine-btn"
-        onClick={() => dispatch({ type: 'MINE', resource: id })}
+        onClick={mine}
         type="button"
       >
-        Mine {label}
+        Mine <span className="mine-gain">+{fmt(perClick)}</span>
+        {pops.map((key) => (
+          <span
+            key={key}
+            className="pop"
+            aria-hidden
+            onAnimationEnd={() => setPops((p) => p.filter((k) => k !== key))}
+          >
+            +{fmt(perClick)}
+          </span>
+        ))}
       </button>
     </div>
   );
@@ -43,6 +89,7 @@ const DevTools = () => {
       {BASE_RESOURCE_IDS.map((id) => (
         <button
           key={id}
+          className="btn-ghost"
           onClick={() =>
             dispatch({ type: 'CHEAT', resource: id, amount: 10_000 })
           }
@@ -51,7 +98,11 @@ const DevTools = () => {
           Get {RESOURCES[id].label}!
         </button>
       ))}
-      <button onClick={() => dispatch({ type: 'TICK', dt: 600 })} type="button">
+      <button
+        className="btn-ghost"
+        onClick={() => dispatch({ type: 'TICK', dt: 600 })}
+        type="button"
+      >
         Skip 10 minutes
       </button>
     </details>
@@ -61,14 +112,16 @@ const DevTools = () => {
 const ResourceBar = () => {
   const { state, fmt } = useGame();
   return (
-    <section className="panel resource-bar" data-testid="resource-bar">
-      <h3>Resources</h3>
-      {BASE_RESOURCE_IDS.map((id) => (
-        <ResourceRow key={id} id={id} />
-      ))}
-      <small className="hint">
+    <section className="card gather" data-testid="resource-bar">
+      <h2 className="card-title">Gather</h2>
+      <div className="resource-list">
+        {BASE_RESOURCE_IDS.map((id) => (
+          <ResourceCard key={id} id={id} />
+        ))}
+      </div>
+      <p className="hint click-hint">
         Each click mines {fmt(clickPower(state))} {RESOURCES.crystalis.label}
-      </small>
+      </p>
       {import.meta.env.DEV && <DevTools />}
     </section>
   );
