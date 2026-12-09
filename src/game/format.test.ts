@@ -1,0 +1,48 @@
+import { formatDuration, formatNumber, formatRate } from './format';
+import { Rng, nextRandom } from './rng';
+
+describe('formatNumber', () => {
+  test.each([
+    [0, '0'],
+    [9.9, '9'],
+    [6318, '6,318'],
+    [12_345, '12.3K'],
+    [999_999, '999K'],
+    [4_567_000, '4.56M'],
+    [-12_345, '-12.3K'],
+  ])('%d → %s', (value, expected) => {
+    expect(formatNumber(value)).toBe(expected);
+  });
+
+  test("'full' style never abbreviates", () => {
+    expect(formatNumber(4_567_000, 'full')).toBe('4,567,000');
+  });
+});
+
+test('formatRate keeps one decimal and a sign', () => {
+  expect(formatRate(0.25)).toBe('+0.3');
+  expect(formatRate(-0.04)).toBe('0');
+  expect(formatRate(-1.5)).toBe('-1.5');
+  expect(formatRate(0)).toBe('0');
+});
+
+test('formatDuration', () => {
+  expect(formatDuration(42)).toBe('42s');
+  expect(formatDuration(125)).toBe('2m 5s');
+  expect(formatDuration(7384)).toBe('2h 3m');
+});
+
+describe('rng', () => {
+  test('is deterministic for a seed and stays in [0, 1)', () => {
+    const a = new Rng(42);
+    const b = new Rng(42);
+    const values = Array.from({ length: 1000 }, () => a.next());
+    expect(values).toEqual(Array.from({ length: 1000 }, () => b.next()));
+    expect(values.every((v) => v >= 0 && v < 1)).toBe(true);
+  });
+
+  test('nextRandom returns the next seed', () => {
+    const [, seed] = nextRandom(1);
+    expect(seed).not.toBe(1);
+  });
+});

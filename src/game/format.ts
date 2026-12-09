@@ -1,0 +1,42 @@
+const SUFFIXES = ['', 'K', 'M', 'B', 'T', 'Qa', 'Qi'];
+
+/**
+ * Rounds down for display. 'short' abbreviates from 10,000 up (12.3K, 4.56M);
+ * 'full' always shows the whole number with separators.
+ */
+export const formatNumber = (
+  value: number,
+  style: 'short' | 'full' = 'short'
+): string => {
+  if (!Number.isFinite(value)) return '∞';
+  const sign = value < 0 ? '-' : '';
+  const abs = Math.abs(value);
+
+  if (style === 'full' || abs < 10_000) {
+    return sign + Math.floor(abs).toLocaleString('en-US');
+  }
+
+  const tier = Math.min(SUFFIXES.length - 1, Math.floor(Math.log10(abs) / 3));
+  const scaled = abs / 1000 ** tier;
+  const digits = scaled >= 100 ? 0 : scaled >= 10 ? 1 : 2;
+  const factor = 10 ** digits;
+  const rounded = Math.floor(scaled * factor) / factor;
+  return `${sign}${rounded.toFixed(digits)}${SUFFIXES[tier]}`;
+};
+
+/** Per-second rates keep one decimal so small rates don't show as 0. */
+export const formatRate = (value: number): string => {
+  if (Math.abs(value) >= 100) return formatNumber(value);
+  const rounded = Math.round(value * 10) / 10;
+  return (rounded > 0 ? '+' : '') + rounded.toString();
+};
+
+export const formatDuration = (seconds: number): string => {
+  const s = Math.floor(seconds);
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const rest = s % 60;
+  if (h > 0) return `${h}h ${m}m`;
+  if (m > 0) return `${m}m ${rest}s`;
+  return `${rest}s`;
+};

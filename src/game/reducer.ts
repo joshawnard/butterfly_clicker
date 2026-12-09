@@ -1,0 +1,297 @@
+import {
+  BUILDINGS,
+  BaseResourceId,
+  BuildingId,
+  Cost,
+  JOBS,
+  JOB_IDS,
+  JobId,
+  PLOTS,
+  PlotId,
+  RESOURCES,
+  ResourceId,
+  UPGRADES,
+  UpgradeId,
+} from './config';
+import { checkAchievements } from './achievements';
+import { formatNumber } from './format';
+import { withLog } from './log';
+import {
+  buildingCost,
+  canAfford,
+  clickPower,
+  hasUpgrade,
+  hireCost,
+  housing,
+  isJobAvailable,
+  isPlotPurchasable,
+  jobSlots,
+  meetsRequirement,
+  plantCost,
+  plotUnlockCost,
+  releaseCost,
+  seedCost,
+  unemployed,
+} from './selectors';
+import { addCapped, advanceBy } from './tick';
+import { GameState, createInitialState } from './state';
+
+export type GameAction =
+  | { type: 'TICK'; dt: number }
+  | { type: 'MINE'; resource: BaseResourceId }
+  | { type: 'UNLOCK_PLOT'; plot: PlotId }
+  | { type: 'BUY_SEED'; plot: PlotId }
+  | { type: 'PLANT'; plot: PlotId }
+  | { type: 'RELEASE'; plot: PlotId }
+  | { type: 'HIRE_GNOME' }
+  | { type: 'ASSIGN_JOB'; job: JobId; delta: 1 | -1 }
+  | { type: 'BUILD'; building: BuildingId }
+  | { type: 'BUY_UPGRADE'; upgrade: UpgradeId }
+  | { type: 'LOAD'; state: GameState }
+  | { type: 'RESET'; seed?: number }
+  | { type: 'DISMISS_OFFLINE' }
+  | { type: 'SET_NUMBER_FORMAT'; value: GameState['settings']['numberFormat'] }
+  | { type: 'MARK_SAVED'; at: number }
+  | { type: 'CHEAT'; resource: ResourceId; amount: number };
+
+const describeCost = (cost: Cost) =>
+  Object.entries(cost)
+    .map(
+      ([id, n]) =>
+        `${formatNumber(n as number)} ${RESOURCES[id as ResourceId].label}`
+    )
+    .join(' + ');
+
+const notAffordable = (state: GameState, what: string, cost: Cost) =>
+  withLog(
+    state,
+    'warning',
+    `Not enough for ${what}: needs ${describeCost(cost)}.`
+  );
+
+const spend = (state: GameState, cost: Cost): GameState => {
+  const resources = { ...state.resources };
+  for (const [id, amount] of Object.entries(cost)) {
+    resources[id as ResourceId] -= amount as number;
+  }
+  return { ...state, resources };
+};
+
+const updatePlot = (
+  state: GameState,
+  plot: PlotId,
+  patch: Partial<GameState['plots'][PlotId]>
+): GameState => ({
+  ...state,
+  plots: { ...state.plots, [plot]: { ...state.plots[plot], ...patch } },
+});
+
+const finish = (state: GameState): GameState => {
+  const next = { ...state };
+  checkAchievements(next);
+  return next;
+};
+
+/**
+ * Keeps job counts valid: specialists within building slots, and nobody
+ * employed beyond the population. Extra workers become unemployed.
+ */
+export const normalizeJobs = (state: GameState): GameState => {
+  const jobs = { ...state.jobs };
+  for (const job of JOB_IDS) {
+    jobs[job] = Math.max(0, Math.min(jobs[job], jobSlots(state, job)));
+  }
+  let excess = JOB_IDS.reduce((sum, j) => sum + jobs[j], 0) - state.population;
+  for (const job of [...JOB_IDS].reverse()) {
+    if (excess <= 0) break;
+    const cut = Math.min(jobs[job], excess);
+    jobs[job] -= cut;
+    excess -= cut;
+  }
+  return { ...state, jobs };
+};
+
+const mine = (state: GameState, resource: BaseResourceId): GameState => {
+  const next = {
+    ...state,
+    resources: { ...state.resources },
+    stats: { ...state.stats, clicks: state.stats.clicks + 1 },
+  };
+  const amount = resource === 'crystalis' ? clickPower(state) : 1;
+  const added = addCapped(next, resource, amount);
+  if (resource === 'crystalis') next.stats.crystalisEarned += added;
+  return next;
+};
+
+export const gameReducer = (
+  state: GameState,
+  action: GameAction
+): GameState => {
+  switch (action.type) {
+    case 'TICK':
+      return advanceBy(state, action.dt);
+
+    case 'MINE':
+      return finish(mine(state, action.resource));
+
+    case 'UNLOCK_PLOT': {
+      const { plot } = action;
+      if (state.plots[plot].unlocked) return state;
+      if (!isPlotPurchasable(state, plot)) {
+        return withLog(state, 'warning', 'Unlock the previous plot first.');
+      }
+      const cost = plotUnlockCost(plot);
+      if (!canAfford(state, cost)) {
+        return notAffordable(state, `the ${plot} plot`, cost);
+      }
+      return finish(updatePlot(spend(state, cost), plot, { unlocked: true }));
+    }
+
+    case 'BUY_SEED': {
+      const { plot } = action;
+      if (!state.plots[plot].unlocked) return state;
+      const cost = seedCost(state, plot);
+      if (!canAfford(state, cost)) {
+        return notAffordable(state, `${plot} seeds`, cost);
+      }
+      return updatePlot(spend(state, cost), plot, {
+        seeds: state.plots[plot].seeds + 1,
+      });
+    }
+
+    case 'PLANT': {
+      const { plot } = action;
+      const current = state.plots[plot];
+      if (!current.unlocked || current.seeds < 1) return state;
+      const cost = plantCost(state, plot);
+      if (!canAfford(state, cost)) {
+        return notAffordable(state, `planting ${plot}`, cost);
+      }
+      return finish(
+        updatePlot(spend(state, cost), plot, {
+          seeds: current.seeds - 1,
+          plants: current.plants + 1,
+        })
+      );
+    }
+
+    case 'RELEASE': {
+      const { plot } = action;
+      const current = state.plots[plot];
+      const cost = releaseCost(state, plot);
+      if (Math.floor(current.butterflies) < cost) {
+        return withLog(
+          state,
+          'warning',
+          `Releasing ${PLOTS[plot].butterfly} butterflies needs ${formatNumber(cost)} of them.`
+        );
+      }
+      return finish(
+        updatePlot(state, plot, {
+          butterflies: current.butterflies - cost,
+          kaleidoscopes: current.kaleidoscopes + 1,
+        })
+      );
+    }
+
+    case 'HIRE_GNOME': {
+      if (!hasUpgrade(state, 'gnomeVillage')) return state;
+      if (state.population >= housing(state)) {
+        return withLog(state, 'warning', 'No room: build more housing first.');
+      }
+      const cost = hireCost(state);
+      if (!canAfford(state, cost)) {
+        return notAffordable(state, 'a gnome', cost);
+      }
+      return finish({
+        ...spend(state, cost),
+        population: state.population + 1,
+      });
+    }
+
+    case 'ASSIGN_JOB': {
+      const { job, delta } = action;
+      if (!isJobAvailable(state, job)) return state;
+      const count = state.jobs[job];
+      if (delta < 0) {
+        if (count <= 0) return state;
+      } else {
+        if (unemployed(state) <= 0) {
+          return withLog(state, 'warning', 'No unemployed gnomes to assign.');
+        }
+        if (count >= jobSlots(state, job)) {
+          const building = JOBS[job].building!;
+          return withLog(
+            state,
+            'warning',
+            `Every ${BUILDINGS[building].label} slot is full: build another.`
+          );
+        }
+      }
+      return { ...state, jobs: { ...state.jobs, [job]: count + delta } };
+    }
+
+    case 'BUILD': {
+      const def = BUILDINGS[action.building];
+      if (!meetsRequirement(state, def.requires)) return state;
+      const cost = buildingCost(state, action.building);
+      if (!canAfford(state, cost)) {
+        return notAffordable(state, `a ${def.label}`, cost);
+      }
+      const spent = spend(state, cost);
+      return finish({
+        ...spent,
+        buildings: {
+          ...spent.buildings,
+          [action.building]: state.buildings[action.building] + 1,
+        },
+      });
+    }
+
+    case 'BUY_UPGRADE': {
+      const def = UPGRADES[action.upgrade];
+      if (hasUpgrade(state, action.upgrade)) return state;
+      if (!meetsRequirement(state, def.requires)) return state;
+      if (!canAfford(state, def.cost)) {
+        return notAffordable(state, def.label, def.cost);
+      }
+      return finish(
+        withLog(
+          {
+            ...spend(state, def.cost),
+            upgrades: [...state.upgrades, action.upgrade],
+          },
+          'info',
+          `Bought ${def.label}.`
+        )
+      );
+    }
+
+    case 'LOAD':
+      return normalizeJobs(action.state);
+
+    case 'RESET':
+      return createInitialState(action.seed);
+
+    case 'DISMISS_OFFLINE':
+      return { ...state, offlineSummary: null };
+
+    case 'SET_NUMBER_FORMAT':
+      return {
+        ...state,
+        settings: { ...state.settings, numberFormat: action.value },
+      };
+
+    case 'MARK_SAVED':
+      return { ...state, lastSaved: action.at };
+
+    case 'CHEAT':
+      return {
+        ...state,
+        resources: {
+          ...state.resources,
+          [action.resource]: state.resources[action.resource] + action.amount,
+        },
+      };
+  }
+};

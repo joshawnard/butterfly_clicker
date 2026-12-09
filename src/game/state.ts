@@ -1,0 +1,156 @@
+import {
+  AchievementId,
+  BUILDING_IDS,
+  BuildingId,
+  EventId,
+  JOB_IDS,
+  JobId,
+  PLOT_IDS,
+  PlotId,
+  ResourceId,
+  STARTING_RESOURCES,
+  UpgradeId,
+} from './config';
+
+export const SAVE_VERSION = 1;
+
+export interface PlotState {
+  unlocked: boolean;
+  seeds: number;
+  plants: number;
+  /** Fractional: growth is continuous; the UI rounds down. */
+  caterpillars: number;
+  butterflies: number;
+  /** Butterfly groups released into the Flower Garden. */
+  kaleidoscopes: number;
+}
+
+export interface Stats {
+  clicks: number;
+  butterfliesHatched: number;
+  crystalisEarned: number;
+  timePlayed: number;
+  eventsSeen: number;
+}
+
+export interface ActiveEvent {
+  id: EventId;
+  remaining: number;
+}
+
+export interface EventsState {
+  /** Seconds since the last roll. */
+  timer: number;
+  active: ActiveEvent[];
+  cooldowns: Partial<Record<EventId, number>>;
+}
+
+export type LogKind = 'info' | 'warning' | 'event' | 'achievement';
+
+export interface LogEntry {
+  id: number;
+  kind: LogKind;
+  text: string;
+}
+
+export interface OfflineSummary {
+  seconds: number;
+  gained: Partial<Record<ResourceId, number>>;
+  butterfliesHatched: number;
+}
+
+export interface Settings {
+  numberFormat: 'short' | 'full';
+}
+
+export interface GameState {
+  version: number;
+  resources: Record<ResourceId, number>;
+  plots: Record<PlotId, PlotState>;
+  population: number;
+  jobs: Record<JobId, number>;
+  buildings: Record<BuildingId, number>;
+  upgrades: UpgradeId[];
+  achievements: AchievementId[];
+  stats: Stats;
+  events: EventsState;
+  log: LogEntry[];
+  logSeq: number;
+  rngSeed: number;
+  /** True while plots are short of water, so the warning is logged once. */
+  dry: boolean;
+  settings: Settings;
+  /** ms timestamp of the last save; used for offline progress. */
+  lastSaved: number | null;
+  /** Shown once after loading; never saved. */
+  offlineSummary: OfflineSummary | null;
+}
+
+const zeroed = <K extends string>(keys: readonly K[]) =>
+  Object.fromEntries(keys.map((k) => [k, 0])) as Record<K, number>;
+
+export const emptyPlot = (): PlotState => ({
+  unlocked: false,
+  seeds: 0,
+  plants: 0,
+  caterpillars: 0,
+  butterflies: 0,
+  kaleidoscopes: 0,
+});
+
+export const createInitialState = (seed = Date.now()): GameState => ({
+  version: SAVE_VERSION,
+  resources: { ...STARTING_RESOURCES },
+  plots: Object.fromEntries(PLOT_IDS.map((id) => [id, emptyPlot()])) as Record<
+    PlotId,
+    PlotState
+  >,
+  population: 0,
+  jobs: zeroed(JOB_IDS),
+  buildings: zeroed(BUILDING_IDS),
+  upgrades: [],
+  achievements: [],
+  stats: {
+    clicks: 0,
+    butterfliesHatched: 0,
+    crystalisEarned: 0,
+    timePlayed: 0,
+    eventsSeen: 0,
+  },
+  events: { timer: 0, active: [], cooldowns: {} },
+  log: [],
+  logSeq: 0,
+  rngSeed: seed >>> 0,
+  dry: false,
+  settings: { numberFormat: 'short' },
+  lastSaved: null,
+  offlineSummary: null,
+});
+
+export type DeepPartial<T> = T extends (infer U)[]
+  ? U[]
+  : T extends object
+    ? { [K in keyof T]?: DeepPartial<T[K]> }
+    : T;
+
+const isPlainObject = (v: unknown): v is Record<string, unknown> =>
+  typeof v === 'object' && v !== null && !Array.isArray(v);
+
+/** Deep-merges `patch` onto `base`. Arrays and primitives are replaced. */
+export const mergeDeep = <T>(base: T, patch: DeepPartial<T> | undefined): T => {
+  if (!isPlainObject(patch) || !isPlainObject(base)) {
+    return (patch === undefined ? base : patch) as T;
+  }
+  const out: Record<string, unknown> = { ...base };
+  for (const [key, value] of Object.entries(patch)) {
+    if (value === undefined) continue;
+    out[key] = isPlainObject(value)
+      ? mergeDeep((base as Record<string, unknown>)[key], value)
+      : value;
+  }
+  return out as T;
+};
+
+/** Test and fixture helper: a fresh game with selected fields overridden. */
+export const makeState = (patch: DeepPartial<GameState> = {}, seed = 1) =>
+  mergeDeep(createInitialState(seed), patch);

@@ -1,0 +1,71 @@
+import React from 'react';
+
+import { useGame } from '../useGame';
+import { BUILDINGS, BuildingDef, BuildingId } from '../game/config';
+import { availableBuildings, buildingCost, canAfford } from '../game/selectors';
+import CostLabel from './CostLabel';
+
+const CATEGORIES: { id: BuildingDef['category']; label: string }[] = [
+  { id: 'housing', label: 'Housing' },
+  { id: 'storage', label: 'Storage' },
+  { id: 'workshop', label: 'Workshops' },
+];
+
+const BuildingRow = ({ id }: { id: BuildingId }) => {
+  const { state, dispatch } = useGame();
+  const def = BUILDINGS[id];
+  const cost = buildingCost(state, id);
+  return (
+    <tr data-testid={`building-${id}`}>
+      <td>
+        <div>
+          {def.label} <small>×{state.buildings[id]}</small>
+        </div>
+        <small>{def.description}</small>
+      </td>
+      <td>
+        <CostLabel cost={cost} />
+      </td>
+      <td>
+        <button
+          aria-label={`Build ${def.label}`}
+          disabled={!canAfford(state, cost)}
+          onClick={() => dispatch({ type: 'BUILD', building: id })}
+          type="button"
+        >
+          Build
+        </button>
+      </td>
+    </tr>
+  );
+};
+
+const Buildings = () => {
+  const { state } = useGame();
+  const available = availableBuildings(state);
+  if (available.length === 0) return null;
+
+  return (
+    <section className="panel" data-testid="buildings">
+      <h3>Buildings</h3>
+      {CATEGORIES.map(({ id, label }) => {
+        const rows = available.filter((b) => BUILDINGS[b].category === id);
+        if (rows.length === 0) return null;
+        return (
+          <div key={id}>
+            <h4>{label}</h4>
+            <table className="table">
+              <tbody>
+                {rows.map((b) => (
+                  <BuildingRow key={b} id={b} />
+                ))}
+              </tbody>
+            </table>
+          </div>
+        );
+      })}
+    </section>
+  );
+};
+
+export default Buildings;

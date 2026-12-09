@@ -1,113 +1,122 @@
-import { useContext } from 'react';
-import GameContext from '../GameContext';
-import { GnomeData } from '../types/gnomes';
-import { RESOURCE_TYPE } from '../types/resource';
+import React from 'react';
 
-const HIRE_GNOME_PRICE = 100;
-const GNOME_HUT_PRICE = 200;
+import { useGame } from '../useGame';
+import { BUILDINGS, JOBS, JobId } from '../game/config';
+import {
+  availableJobs,
+  canAfford,
+  happiness,
+  hasUpgrade,
+  hireCost,
+  housing,
+  jobSlots,
+  settlementTitle,
+  unemployed,
+  workMultiplier,
+} from '../game/selectors';
+import CostLabel from './CostLabel';
 
-const Gnomes = () => {
-  const { GNOME_DATA, RESOURCES, setResource, setGnomeData, UNLOCKS } =
-    useContext(GameContext);
-  const { CURRENCY } = RESOURCES;
-
-  if (!UNLOCKS.gnome_village) {
-    return null;
-  }
-
-  const { huts, unemployed, totalHired, workingFertilizer, workingWater } =
-    GNOME_DATA;
-
-  const HOUSING = huts * 3;
-
-  const updateGnomeData = (key: keyof GnomeData, value: number) => {
-    setGnomeData({ ...GNOME_DATA, [key]: value });
-  };
-
-  const handleHireGnome = () => {
-    setGnomeData({
-      ...GNOME_DATA,
-      ...{ unemployed: unemployed + 1, totalHired: totalHired + 1 },
-    });
-    setResource(RESOURCE_TYPE.CURRENCY, CURRENCY - HIRE_GNOME_PRICE);
-  };
-
-  const handleBuildGnomeHut = () => {
-    updateGnomeData('huts', huts + 1);
-    setResource(RESOURCE_TYPE.CURRENCY, CURRENCY - GNOME_HUT_PRICE);
-  };
-
-  const isHireGnomeDisabled =
-    CURRENCY < HIRE_GNOME_PRICE || totalHired >= HOUSING;
-
-  const isBuildGnomeHutDisabled = CURRENCY < GNOME_HUT_PRICE;
-
-  const incrementHireling = (key: keyof GnomeData) => {
-    if (unemployed <= 0) return;
-
-    const increment = GNOME_DATA[key] + 1;
-    setGnomeData({
-      ...GNOME_DATA,
-      ...{
-        [key]: increment,
-        unemployed: unemployed - 1,
-      },
-    });
-  };
-
-  const decrementHireling = (key: keyof GnomeData) => {
-    if (GNOME_DATA[key] <= 0) return;
-
-    const decrement = GNOME_DATA[key] - 1;
-    setGnomeData({
-      ...GNOME_DATA,
-      ...{
-        [key]: decrement,
-        unemployed: unemployed + 1,
-      },
-    });
-  };
+const JobRow = ({ job }: { job: JobId }) => {
+  const { state, dispatch } = useGame();
+  const def = JOBS[job];
+  const count = state.jobs[job];
+  const slots = jobSlots(state, job);
+  const label = def.label;
 
   return (
-    <div style={{ padding: '2rem', borderRight: '1px solid gray' }}>
-      <h3>🧙🏼‍♂️ Gnomes</h3>
-
-      <div style={{ display: 'flex' }}>
-        <button disabled={isHireGnomeDisabled} onClick={handleHireGnome}>
-          Hire Gnome
-        </button>
-      </div>
-
-      <div style={{ display: 'flex' }}>
+    <tr data-testid={`job-${job}`} title={def.description}>
+      <td>{label}</td>
+      <td>
         <button
-          disabled={isBuildGnomeHutDisabled}
-          onClick={handleBuildGnomeHut}
+          aria-label={`Remove ${label}`}
+          disabled={count <= 0}
+          onClick={() => dispatch({ type: 'ASSIGN_JOB', job, delta: -1 })}
+          type="button"
         >
-          Build Gnome Hut
-        </button>
-      </div>
-
-      <div>
-        Population: {totalHired} / {HOUSING}
-      </div>
-      <div>Unemployed: {unemployed}</div>
-
-      <div style={{ display: 'flex' }}>
-        <button onClick={() => decrementHireling('workingFertilizer')}>
           {'<'}
         </button>
-        <div>Fertilizer: {workingFertilizer}</div>
-        <button onClick={() => incrementHireling('workingFertilizer')}>
+      </td>
+      <td className="job-count">
+        {count}
+        {Number.isFinite(slots) && ` / ${slots}`}
+      </td>
+      <td>
+        <button
+          aria-label={`Add ${label}`}
+          disabled={unemployed(state) <= 0 || count >= slots}
+          onClick={() => dispatch({ type: 'ASSIGN_JOB', job, delta: 1 })}
+          type="button"
+        >
           {'>'}
         </button>
-      </div>
+      </td>
+    </tr>
+  );
+};
 
-      <div style={{ display: 'flex' }}>
-        <button onClick={() => decrementHireling('workingWater')}>{'<'}</button>
-        <div>Water: {workingWater}</div>
-        <button onClick={() => incrementHireling('workingWater')}>{'>'}</button>
+const Gnomes = () => {
+  const { state, dispatch } = useGame();
+  if (!hasUpgrade(state, 'gnomeVillage')) return null;
+
+  const room = housing(state);
+  const cost = hireCost(state);
+  const jobs = availableJobs(state);
+  const gatherers = jobs.filter((j) => !JOBS[j].building);
+  const specialists = jobs.filter((j) => JOBS[j].building);
+  const mood = happiness(state);
+
+  return (
+    <section className="panel" data-testid="gnomes">
+      <h3>🧙🏼‍♂️ Gnomes</h3>
+      <div className="settlement">{settlementTitle(state)}</div>
+      <div>
+        Population: {state.population} / {room}
       </div>
-    </div>
+      <div>Unemployed: {unemployed(state)}</div>
+      <div title="Happy gnomes work faster. Garden butterflies cheer them up; idle gnomes grumble.">
+        Happiness: {Math.round(mood)}% ({workMultiplier(state).toFixed(2)}×
+        work)
+      </div>
+      <button
+        disabled={state.population >= room || !canAfford(state, cost)}
+        onClick={() => dispatch({ type: 'HIRE_GNOME' })}
+        type="button"
+      >
+        Hire Gnome
+      </button>{' '}
+      <CostLabel cost={cost} />
+      {state.population >= room && (
+        <div>
+          <small className="hint">Build housing to hire more.</small>
+        </div>
+      )}
+      <table className="table jobs">
+        <tbody>
+          {gatherers.map((job) => (
+            <JobRow key={job} job={job} />
+          ))}
+        </tbody>
+      </table>
+      {specialists.length > 0 && (
+        <>
+          <h4>Workshops</h4>
+          <table className="table jobs">
+            <tbody>
+              {specialists.map((job) => (
+                <JobRow key={job} job={job} />
+              ))}
+            </tbody>
+          </table>
+          <small className="hint">
+            Specialists work only in their workshop:{' '}
+            {specialists
+              .map((j) => BUILDINGS[JOBS[j].building!].label)
+              .join(', ')}
+            .
+          </small>
+        </>
+      )}
+    </section>
   );
 };
 

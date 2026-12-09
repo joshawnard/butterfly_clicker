@@ -1,0 +1,243 @@
+// Versioned saves. Each format change adds a step to `migrate`; anything
+// missing is filled from a fresh game, so new resources and buildings load
+// as 0.
+
+import {
+  ACHIEVEMENT_IDS,
+  AchievementId,
+  BUILDING_IDS,
+  JOB_IDS,
+  PLOT_IDS,
+  RESOURCE_IDS,
+  TIMING,
+  UPGRADE_IDS,
+  UpgradeId,
+} from './config';
+import { normalizeJobs } from './reducer';
+import {
+  GameState,
+  OfflineSummary,
+  PlotState,
+  SAVE_VERSION,
+  createInitialState,
+  emptyPlot,
+  mergeDeep,
+} from './state';
+import { advanceBy } from './tick';
+
+export const SAVE_KEY = 'butterflyClickerSave';
+/** The oldest builds stored each resource under its own key. */
+export const LEGACY_KEYS = ['currency', 'fertilizer', 'water'] as const;
+
+type Json = Record<string, unknown>;
+
+const isObject = (v: unknown): v is Json =>
+  typeof v === 'object' && v !== null && !Array.isArray(v);
+
+const num = (v: unknown, fallback = 0): number =>
+  typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : fallback;
+
+/**
+ * v0: the pre-engine save (`butterflyClickerSave` with currency, gnomeData,
+ * unlocks, …) or the even older per-key values. Butterflies and caterpillars
+ * were never saved then, so they start at 0.
+ */
+export const migrateV0 = (data: Json, seed: number): GameState => {
+  const base = createInitialState(seed);
+  const plots = isObject(data.plots) ? data.plots : {};
+  const unlocks = isObject(data.unlocks) ? data.unlocks : {};
+  const inventory = isObject(data.inventory) ? data.inventory : {};
+  const kaleidoscopes = isObject(data.kaleidoscopes) ? data.kaleidoscopes : {};
+  const gnomes = isObject(data.gnomeData) ? data.gnomeData : {};
+
+  const plotState = Object.fromEntries(
+    PLOT_IDS.map((id): [string, PlotState] => {
+      const old = isObject(plots[id]) ? (plots[id] as Json) : {};
+      const seeds = isObject(inventory[id]) ? (inventory[id] as Json).seeds : 0;
+      return [
+        id,
+        {
+          ...emptyPlot(),
+          unlocked: unlocks[id] === true,
+          seeds: num(seeds),
+          plants: num(old.plants),
+          kaleidoscopes: num(kaleidoscopes[id]),
+        },
+      ];
+    })
+  ) as GameState['plots'];
+
+  const upgrades: UpgradeId[] = [];
+  if (unlocks.gnome_village === true) upgrades.push('gnomeVillage');
+  if (unlocks.iron_pickaxes === true) upgrades.push('ironPickaxes');
+
+  return {
+    ...base,
+    resources: {
+      ...base.resources,
+      crystalis: num(data.currency),
+      fertilizer: num(data.fertilizer),
+      water: num(data.water, base.resources.water),
+    },
+    plots: plotState,
+    population: num(gnomes.totalHired),
+    jobs: {
+      ...base.jobs,
+      composter: num(gnomes.workingFertilizer),
+      waterCarrier: num(gnomes.workingWater),
+    },
+    buildings: { ...base.buildings, gnomeHut: num(gnomes.huts) },
+    upgrades,
+  };
+};
+
+/** Clamps everything to valid values and drops unknown ids. */
+export const sanitize = (state: GameState): GameState => {
+  const fresh = createInitialState(state.rngSeed);
+  const cleanRecord = <K extends string>(
+    keys: readonly K[],
+    value: Record<K, number>
+  ) =>
+    Object.fromEntries(keys.map((k) => [k, num(value?.[k])])) as Record<
+      K,
+      number
+    >;
+
+  const plots = Object.fromEntries(
+    PLOT_IDS.map((id) => {
+      const p = { ...emptyPlot(), ...(state.plots?.[id] ?? {}) };
+      return [
+        id,
+        {
+          unlocked: p.unlocked === true,
+          seeds: num(p.seeds),
+          plants: num(p.plants),
+          caterpillars: num(p.caterpillars),
+          butterflies: num(p.butterflies),
+          kaleidoscopes: num(p.kaleidoscopes),
+        },
+      ];
+    })
+  ) as GameState['plots'];
+
+  return normalizeJobs({
+    ...fresh,
+    ...state,
+    version: SAVE_VERSION,
+    resources: cleanRecord(RESOURCE_IDS, state.resources),
+    plots,
+    population: Math.floor(num(state.population)),
+    jobs: cleanRecord(JOB_IDS, state.jobs),
+    buildings: cleanRecord(BUILDING_IDS, state.buildings),
+    upgrades: [...new Set(state.upgrades ?? [])].filter((id) =>
+      (UPGRADE_IDS as readonly string[]).includes(id)
+    ),
+    achievements: [...new Set(state.achievements ?? [])].filter(
+      (id): id is AchievementId =>
+        (ACHIEVEMENT_IDS as readonly string[]).includes(id)
+    ),
+    log: Array.isArray(state.log) ? state.log : [],
+    rngSeed: num(state.rngSeed, fresh.rngSeed) >>> 0,
+    offlineSummary: null,
+  });
+};
+
+export const migrate = (data: unknown, seed = Date.now()): GameState => {
+  if (!isObject(data)) return createInitialState(seed);
+  let state: GameState =
+    typeof data.version === 'number'
+      ? mergeDeep(createInitialState(seed), data as Partial<GameState>)
+      : migrateV0(data, seed);
+  // Future: if (state.version < 2) state = migrateV1toV2(state); …
+  state = sanitize(state);
+  return state;
+};
+
+export const serialize = (state: GameState, now = Date.now()): string => {
+  const { offlineSummary: _ignored, ...persisted } = state;
+  return JSON.stringify({ ...persisted, lastSaved: now });
+};
+
+export const deserialize = (raw: string, seed = Date.now()): GameState =>
+  migrate(JSON.parse(raw), seed);
+
+/** Runs the time since the last save (capped), without random events. */
+export const applyOfflineProgress = (
+  state: GameState,
+  now = Date.now()
+): GameState => {
+  if (state.lastSaved === null) return state;
+  const elapsed = Math.min(
+    TIMING.maxOfflineSec,
+    Math.max(0, (now - state.lastSaved) / 1000)
+  );
+  if (elapsed <= 0) return state;
+  const after = advanceBy(state, elapsed, { events: false });
+  if (elapsed < TIMING.minOfflineReportSec) return after;
+
+  const gained: OfflineSummary['gained'] = {};
+  for (const id of RESOURCE_IDS) {
+    const diff = after.resources[id] - state.resources[id];
+    if (diff >= 1) gained[id] = diff;
+  }
+  return {
+    ...after,
+    offlineSummary: {
+      seconds: elapsed,
+      gained,
+      butterfliesHatched:
+        after.stats.butterfliesHatched - state.stats.butterfliesHatched,
+    },
+  };
+};
+
+export const loadGame = (
+  storage: Pick<Storage, 'getItem'> = localStorage,
+  now = Date.now()
+): GameState => {
+  const raw = storage.getItem(SAVE_KEY);
+  if (raw) {
+    try {
+      return applyOfflineProgress(deserialize(raw, now), now);
+    } catch (e) {
+      console.error('Could not read the saved game; starting fresh.', e);
+      return createInitialState(now);
+    }
+  }
+  const legacy = Object.fromEntries(
+    LEGACY_KEYS.map((key) => [key, Number(storage.getItem(key)) || 0])
+  );
+  if (Object.values(legacy).some((v) => v > 0)) return migrate(legacy, now);
+  return createInitialState(now);
+};
+
+export const saveGame = (
+  state: GameState,
+  storage: Pick<Storage, 'setItem' | 'removeItem'> = localStorage,
+  now = Date.now()
+) => {
+  storage.setItem(SAVE_KEY, serialize(state, now));
+  for (const key of LEGACY_KEYS) storage.removeItem(key);
+};
+
+export const clearSave = (
+  storage: Pick<Storage, 'removeItem'> = localStorage
+) => storage.removeItem(SAVE_KEY);
+
+const toBase64 = (text: string) =>
+  btoa(String.fromCharCode(...new TextEncoder().encode(text)));
+
+const fromBase64 = (b64: string) =>
+  new TextDecoder().decode(
+    Uint8Array.from(atob(b64.trim()), (c) => c.charCodeAt(0))
+  );
+
+export const exportSave = (state: GameState, now = Date.now()) =>
+  toBase64(serialize(state, now));
+
+/** Throws if the text isn't an exported save. */
+export const importSave = (text: string, seed = Date.now()): GameState => {
+  const data: unknown = JSON.parse(fromBase64(text));
+  if (!isObject(data)) throw new Error('Not a Butterfly Garden save.');
+  return migrate(data, seed);
+};

@@ -1,10 +1,11 @@
 import React from 'react';
-import { plotName } from '../types/plotName';
+
+import { PlotId } from '../game/config';
 
 interface Props {
   amount: number;
   name: string;
-  plotName: plotName;
+  plotName: PlotId;
 }
 
 const InventoryItem = ({

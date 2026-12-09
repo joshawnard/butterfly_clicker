@@ -1,6 +1,0 @@
-export const CABBAGE_SEED_PRICE = 9;
-export const COTTONWOOD_SEED_PRICE = 989;
-export const FENNEL_SEED_PRICE = 49;
-export const GNOME_VILLAGE_UNLOCK_PRICE = 500;
-export const IRON_PICKAXES_UNLOCK_PRICE = 1000;
-export const MILKWEED_SEED_PRICE = 269;

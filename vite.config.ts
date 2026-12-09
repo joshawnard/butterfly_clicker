@@ -10,5 +10,19 @@ export default defineConfig({
     environment: 'jsdom',
     globals: true,
     setupFiles: './src/setupTests.ts',
+    coverage: {
+      provider: 'v8',
+      include: ['src/**/*.{ts,tsx}'],
+      exclude: [
+        'src/**/*.test.{ts,tsx}',
+        'src/tests/**',
+        'src/index.tsx',
+        'src/**/*.d.ts',
+      ],
+      thresholds: {
+        lines: 70,
+        'src/game/**': { lines: 90 },
+      },
+    },
   },
 });
