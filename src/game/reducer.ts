@@ -51,6 +51,7 @@ export type GameAction =
   | { type: 'RESET'; seed?: number }
   | { type: 'DISMISS_OFFLINE' }
   | { type: 'SET_NUMBER_FORMAT'; value: GameState['settings']['numberFormat'] }
+  | { type: 'SET_TEXT_SIZE'; value: GameState['settings']['textSize'] }
   | { type: 'MARK_SAVED'; at: number }
   | { type: 'CHEAT'; resource: ResourceId; amount: number };
 
@@ -280,6 +281,12 @@ export const gameReducer = (
       return {
         ...state,
         settings: { ...state.settings, numberFormat: action.value },
+      };
+
+    case 'SET_TEXT_SIZE':
+      return {
+        ...state,
+        settings: { ...state.settings, textSize: action.value },
       };
 
     case 'MARK_SAVED':

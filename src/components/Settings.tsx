@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 
 import { useGame } from '../useGame';
 import { clearSave, exportSave, importSave } from '../game/save';
+import { TextSize } from '../game/state';
 
 const Settings = () => {
   const { state, dispatch, save } = useGame();
@@ -28,10 +29,28 @@ const Settings = () => {
   };
 
   return (
-    <details className="panel settings" data-testid="settings">
-      <summary>Settings</summary>
+    <section className="card settings" data-testid="settings">
+      <h2 className="card-title">Settings</h2>
 
-      <label>
+      <label className="field">
+        Text size{' '}
+        <select
+          value={state.settings.textSize}
+          onChange={(e) =>
+            dispatch({
+              type: 'SET_TEXT_SIZE',
+              value: e.target.value as TextSize,
+            })
+          }
+        >
+          <option value="compact">Compact (default)</option>
+          <option value="normal">Normal</option>
+          <option value="large">Large</option>
+          <option value="xlarge">Extra large</option>
+        </select>
+      </label>
+
+      <label className="field">
         Numbers{' '}
         <select
           value={state.settings.numberFormat}
@@ -47,7 +66,7 @@ const Settings = () => {
         </select>
       </label>
 
-      <h4>Export</h4>
+      <h3 className="subhead">Export</h3>
       <button onClick={() => setExported(exportSave(state))} type="button">
         Export save
       </button>
@@ -60,7 +79,7 @@ const Settings = () => {
         />
       )}
 
-      <h4>Import</h4>
+      <h3 className="subhead">Import</h3>
       <textarea
         aria-label="Save to import"
         onChange={(e) => setImportText(e.target.value)}
@@ -76,15 +95,23 @@ const Settings = () => {
         Import save
       </button>
 
-      <h4>Danger zone</h4>
+      <h3 className="subhead">Danger zone</h3>
       {!confirmReset ? (
-        <button onClick={() => setConfirmReset(true)} type="button">
+        <button
+          className="btn-danger"
+          onClick={() => setConfirmReset(true)}
+          type="button"
+        >
           Hard reset
         </button>
       ) : (
-        <div role="alertdialog" aria-label="Confirm hard reset">
+        <div
+          className="confirm"
+          role="alertdialog"
+          aria-label="Confirm hard reset"
+        >
           <p>This deletes your save and starts over. It can't be undone.</p>
-          <button onClick={handleReset} type="button">
+          <button className="btn-danger" onClick={handleReset} type="button">
             Yes, delete everything
           </button>{' '}
           <button onClick={() => setConfirmReset(false)} type="button">
@@ -100,7 +127,7 @@ const Settings = () => {
           Save now
         </button>
       </p>
-    </details>
+    </section>
   );
 };
 

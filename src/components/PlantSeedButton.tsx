@@ -12,19 +12,21 @@ const PlantSeedButton = ({ plotName }: { plotName: PlotId }) => {
   const tooBig = fertilizer > resourceCap(state, 'fertilizer');
   const hasSeed = state.plots[plotName].seeds > 0;
 
-  let note = `Costs ${fmt(fertilizer)} fertilizer`;
-  if (!affordable) note = `Need ${fmt(fertilizer)} fertilizer`;
-  if (tooBig) note += ': build more Compost Bins';
-  if (!hasSeed) note = 'buy a seed first';
+  let note = `🍂 ${fmt(fertilizer)} fertilizer`;
+  if (!affordable) note = `Need 🍂 ${fmt(fertilizer)} fertilizer`;
+  if (tooBig) note = `Needs 🍂 ${fmt(fertilizer)}: build more Compost Bins`;
+  if (!hasSeed) note = 'Buy a seed first';
 
   return (
     <button
+      className="plant-btn"
       data-testid={`plant-${plotName}-seeds`}
       disabled={!hasSeed || !affordable}
       onClick={() => dispatch({ type: 'PLANT', plot: plotName })}
       type="button"
     >
-      Plant {plotName} seeds ({note})
+      <span>Plant {plotName} seed</span>
+      <small>{note}</small>
     </button>
   );
 };

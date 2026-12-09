@@ -46,14 +46,14 @@ const Buildings = () => {
   if (available.length === 0) return null;
 
   return (
-    <section className="panel" data-testid="buildings">
-      <h3>Buildings</h3>
+    <section className="card" data-testid="buildings">
+      <h2 className="card-title">Buildings</h2>
       {CATEGORIES.map(({ id, label }) => {
         const rows = available.filter((b) => BUILDINGS[b].category === id);
         if (rows.length === 0) return null;
         return (
           <div key={id}>
-            <h4>{label}</h4>
+            <h3 className="subhead">{label}</h3>
             <table className="table">
               <tbody>
                 {rows.map((b) => (

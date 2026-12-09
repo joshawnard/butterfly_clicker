@@ -1,9 +1,9 @@
-import { screen, within } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 
 import { PLOTS } from '../game/config';
-import { clickTimes, renderGame } from './renderGame';
+import { amountOf, clickTimes, openTab, renderGame } from './renderGame';
 
-describe('<Store />', () => {
+describe('seeds', () => {
   test('can click to buy', async () => {
     const { user } = renderGame({
       resources: { crystalis: PLOTS.cabbage.unlockCost },
@@ -18,17 +18,15 @@ describe('<Store />', () => {
       screen.getByRole('button', { name: 'Mine Crystalis' }),
       PLOTS.cabbage.seedCost
     );
-    expect(
-      screen.getByText(`Crystalis: ${PLOTS.cabbage.seedCost}`)
-    ).toBeInTheDocument();
+    expect(amountOf('crystalis')).toHaveTextContent(
+      new RegExp(`^${PLOTS.cabbage.seedCost}$`)
+    );
 
-    await user.click(screen.getByTestId('buy-item-cabbage.seeds'));
+    await user.click(screen.getByRole('button', { name: 'Buy cabbage seed' }));
 
     expect(
-      within(screen.getByTestId('inventory-item-cabbage-seeds')).getByText(
-        'seeds - 1'
-      )
-    ).toBeInTheDocument();
+      screen.getByTestId('inventory-item-cabbage-seeds')
+    ).toHaveTextContent('Seeds: 1');
   });
 
   test("cannot buy when you can't afford", async () => {
@@ -40,20 +38,28 @@ describe('<Store />', () => {
       screen.getByRole('button', { name: 'Unlock cabbage plot' })
     );
 
-    expect(screen.getByText('Crystalis: 0')).toBeInTheDocument();
+    expect(amountOf('crystalis')).toHaveTextContent(/^0$/);
     expect(screen.getByTestId('buy-item-cabbage.seeds')).toBeDisabled();
     expect(
-      within(screen.getByTestId('inventory-item-cabbage-seeds')).getByText(
-        'seeds - 0'
-      )
-    ).toBeInTheDocument();
+      screen.getByTestId('inventory-item-cabbage-seeds')
+    ).toHaveTextContent('Seeds: 0');
   });
 
-  test('upgrades are grouped by the material they cost', () => {
-    renderGame({
+  test('the plant button asks for a seed first', () => {
+    renderGame({ plots: { cabbage: { unlocked: true } } });
+    const plant = screen.getByTestId('plant-cabbage-seeds');
+    expect(plant).toBeDisabled();
+    expect(plant).toHaveTextContent('Buy a seed first');
+  });
+});
+
+describe('<Store /> upgrades', () => {
+  test('upgrades are grouped by the material they cost', async () => {
+    const { user } = renderGame({
       plots: { cabbage: { unlocked: true } },
       upgrades: ['gnomeVillage', 'geodeSifting'],
     });
+    await openTab(user, 'Upgrades');
     expect(screen.getByTestId('upgrade-group-crystalis')).toHaveTextContent(
       'Iron Pickaxes'
     );
@@ -71,6 +77,10 @@ describe('<Store />', () => {
       screen.getByText(/Each click mines 1 Crystalis/)
     ).toBeInTheDocument();
 
+    await openTab(user, 'Upgrades');
+    expect(screen.getByTestId('upgrade-sturdyGloves')).toHaveClass(
+      'affordable'
+    );
     await user.click(screen.getByRole('button', { name: 'Buy Sturdy Gloves' }));
 
     expect(
@@ -81,8 +91,12 @@ describe('<Store />', () => {
     ).not.toBeInTheDocument();
   });
 
-  test("upgrades you can't afford are disabled", () => {
-    renderGame({ plots: { cabbage: { unlocked: true } } });
+  test("upgrades you can't afford are disabled", async () => {
+    const { user } = renderGame({ plots: { cabbage: { unlocked: true } } });
+    await openTab(user, 'Upgrades');
     expect(screen.getByTestId('buy-upgrade-gnomeVillage')).toBeDisabled();
+    expect(screen.getByTestId('upgrade-gnomeVillage')).not.toHaveClass(
+      'affordable'
+    );
   });
 });

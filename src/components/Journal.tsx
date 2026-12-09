@@ -4,7 +4,7 @@ import { useGame } from '../useGame';
 import { LogEntry } from '../game/state';
 
 const TOAST_MS = 4000;
-const SHOWN = 8;
+const SHOWN = 15;
 
 /** Pops up the newest journal entry for a few seconds. */
 export const Toast = () => {
@@ -33,8 +33,8 @@ const Journal = () => {
   const entries = state.log.slice(-SHOWN).reverse();
 
   return (
-    <section className="panel journal" data-testid="journal">
-      <h3>Garden Journal</h3>
+    <section className="card journal" data-testid="journal">
+      <h2 className="card-title">Garden Journal</h2>
       {entries.length === 0 ? (
         <small className="hint">Nothing has happened yet.</small>
       ) : (

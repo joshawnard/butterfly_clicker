@@ -19,6 +19,7 @@ import {
   OfflineSummary,
   PlotState,
   SAVE_VERSION,
+  TEXT_SIZES,
   createInitialState,
   emptyPlot,
   mergeDeep,
@@ -127,6 +128,14 @@ export const sanitize = (state: GameState): GameState => {
     resources: cleanRecord(RESOURCE_IDS, state.resources),
     plots,
     population: Math.floor(num(state.population)),
+    settings: {
+      numberFormat: state.settings?.numberFormat === 'full' ? 'full' : 'short',
+      textSize: (TEXT_SIZES as readonly string[]).includes(
+        state.settings?.textSize
+      )
+        ? state.settings.textSize
+        : fresh.settings.textSize,
+    },
     jobs: cleanRecord(JOB_IDS, state.jobs),
     buildings: cleanRecord(BUILDING_IDS, state.buildings),
     upgrades: [...new Set(state.upgrades ?? [])].filter((id) =>

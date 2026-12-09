@@ -1,6 +1,6 @@
 import { screen } from '@testing-library/react';
 
-import { clickTimes, renderGame } from './tests/renderGame';
+import { amountOf, clickTimes, openTab, renderGame } from './tests/renderGame';
 
 describe('<ButterflyClicker />', () => {
   test('renders the garden and the mine button', () => {
@@ -21,15 +21,15 @@ describe('<ButterflyClicker />', () => {
         screen.getByRole('button', { name: 'Mine Crystalis' }),
         3
       );
-      expect(screen.getByText('Crystalis: 3')).toBeInTheDocument();
+      expect(amountOf('crystalis')).toHaveTextContent(/^3$/);
     });
 
     test('fertilizer and water have their own mine buttons', async () => {
       const { user } = renderGame();
       await user.click(screen.getByRole('button', { name: 'Mine Fertilizer' }));
       await user.click(screen.getByRole('button', { name: 'Mine Water' }));
-      expect(screen.getByText('Fertilizer: 1')).toBeInTheDocument();
-      expect(screen.getByText('Water: 101')).toBeInTheDocument();
+      expect(amountOf('fertilizer')).toHaveTextContent(/^1$/);
+      expect(amountOf('water')).toHaveTextContent(/^101$/);
     });
 
     test('shows the storage cap and marks it full', () => {
@@ -37,6 +37,53 @@ describe('<ButterflyClicker />', () => {
       expect(screen.getByTestId('resource-crystalis')).toHaveTextContent(
         '/ 1,000 full'
       );
+    });
+  });
+
+  describe('tabs', () => {
+    const tabNames = () =>
+      screen.getAllByRole('tab').map((t) => t.textContent!.trim());
+
+    test('a new game shows only the always-on tabs', () => {
+      renderGame();
+      const names = tabNames().join(' ');
+      expect(names).toMatch(/Garden/);
+      expect(names).toMatch(/Progress/);
+      expect(names).toMatch(/Settings/);
+      expect(names).not.toMatch(/Village|Upgrades/);
+      expect(screen.getByRole('tab', { name: /Garden/ })).toHaveAttribute(
+        'aria-selected',
+        'true'
+      );
+    });
+
+    test('Village and Upgrades appear as they unlock', () => {
+      renderGame({
+        resources: { crystalis: 100 },
+        plots: { cabbage: { unlocked: true } },
+      });
+      expect(screen.getByRole('tab', { name: /Village/ })).toBeInTheDocument();
+      // Sturdy Gloves is affordable, so the tab shows a count.
+      expect(screen.getByRole('tab', { name: /Upgrades/ })).toHaveTextContent(
+        /Upgrades\s*1/
+      );
+    });
+
+    test('switching tabs swaps the panel', async () => {
+      const { user } = renderGame({ plots: { cabbage: { unlocked: true } } });
+      expect(screen.getByTestId('plots')).toBeInTheDocument();
+      await openTab(user, 'Upgrades');
+      expect(screen.queryByTestId('plots')).not.toBeInTheDocument();
+      expect(screen.getByTestId('store')).toBeInTheDocument();
+      expect(screen.getByRole('tabpanel')).toHaveAttribute(
+        'aria-labelledby',
+        'tab-upgrades'
+      );
+    });
+
+    test('the garden income shows in the top bar', () => {
+      renderGame({ plots: { cabbage: { unlocked: true, kaleidoscopes: 2 } } });
+      expect(screen.getByTitle('Garden income')).toHaveTextContent('4/s');
     });
   });
 });

@@ -1,5 +1,5 @@
 import React from 'react';
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import ButterflyClicker from '../ButterflyClicker';
@@ -35,4 +35,15 @@ export const clickTimes = async (
   times: number
 ) => {
   for (let i = 0; i < times; i++) await user.click(element);
+};
+
+/** The big number on a resource card in the Gather panel. */
+export const amountOf = (id: string) => screen.getByTestId(`amount-${id}`);
+
+/** Switches to one of the main tabs (Garden, Village, Upgrades, …). */
+export const openTab = async (
+  user: ReturnType<typeof userEvent.setup>,
+  name: string
+) => {
+  await user.click(screen.getByRole('tab', { name: new RegExp(name) }));
 };

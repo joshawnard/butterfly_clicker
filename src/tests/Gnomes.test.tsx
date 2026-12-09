@@ -1,20 +1,33 @@
 import { screen, within } from '@testing-library/react';
 
-import { renderGame } from './renderGame';
+import { DeepPartial, GameState } from '../game/state';
+import { openTab, renderGame } from './renderGame';
 
 const village = {
   upgrades: ['gnomeVillage' as const],
   plots: { cabbage: { unlocked: true } },
 };
 
+const renderVillage = async (state: DeepPartial<GameState>) => {
+  const utils = renderGame(state);
+  await openTab(utils.user, 'Village');
+  return utils;
+};
+
 describe('<Gnomes />', () => {
   test('hidden until the Gnome Village is bought', () => {
     renderGame();
+    expect(
+      screen.queryByRole('tab', { name: /Village/ })
+    ).not.toBeInTheDocument();
     expect(screen.queryByTestId('gnomes')).not.toBeInTheDocument();
   });
 
   test('hiring needs housing', async () => {
-    const { user } = renderGame({ ...village, resources: { crystalis: 1000 } });
+    const { user } = await renderVillage({
+      ...village,
+      resources: { crystalis: 1000 },
+    });
     const panel = screen.getByTestId('gnomes');
     const hire = within(panel).getByRole('button', { name: 'Hire Gnome' });
 
@@ -34,7 +47,7 @@ describe('<Gnomes />', () => {
   });
 
   test('assigning jobs moves gnomes out of unemployment', async () => {
-    const { user } = renderGame({ ...village, population: 2 });
+    const { user } = await renderVillage({ ...village, population: 2 });
     const panel = screen.getByTestId('gnomes');
     const add = within(panel).getByRole('button', { name: 'Add Composter' });
     const remove = within(panel).getByRole('button', {
@@ -54,14 +67,19 @@ describe('<Gnomes />', () => {
     expect(panel).toHaveTextContent('Unemployed: 1');
   });
 
-  test('idle gnomes lower happiness', () => {
-    renderGame({ ...village, population: 4, jobs: { composter: 2 } });
+  test('idle gnomes lower happiness', async () => {
+    await renderVillage({ ...village, population: 4, jobs: { composter: 2 } });
     // 60 − 20 × 2/4 = 50
     expect(screen.getByTestId('gnomes')).toHaveTextContent('Happiness: 50%');
   });
 
-  test('specialist roles appear with their workshop and show slots', () => {
-    renderGame({
+  test('the settlement title also shows in the top bar', () => {
+    renderGame({ ...village, population: 2 });
+    expect(screen.getByRole('banner')).toHaveTextContent('Gnome Camp');
+  });
+
+  test('specialist roles appear with their workshop and show slots', async () => {
+    await renderVillage({
       ...village,
       upgrades: ['gnomeVillage', 'geodeSifting'],
       population: 3,
@@ -71,8 +89,8 @@ describe('<Gnomes />', () => {
     expect(screen.getByTestId('job-gemCutter')).toHaveTextContent('0 / 2');
   });
 
-  test('the Guardian job needs Wasp Watch', () => {
-    renderGame({ ...village, population: 1 });
+  test('the Guardian job needs Wasp Watch', async () => {
+    await renderVillage({ ...village, population: 1 });
     expect(screen.queryByTestId('job-guardian')).not.toBeInTheDocument();
   });
 });

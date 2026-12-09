@@ -1,7 +1,7 @@
 import React from 'react';
 
 import { useGame } from '../useGame';
-import { PlotId } from '../game/config';
+import { PLOTS, PlotId } from '../game/config';
 import {
   canAfford,
   isPlotPurchasable,
@@ -15,9 +15,14 @@ const BuyPlotButton = ({ plot }: { plot: PlotId }) => {
   const purchasable = isPlotPurchasable(state, plot);
 
   return (
-    <div className="plot-locked">
+    <div className="plot-unlock">
+      <p className="hint">
+        {purchasable
+          ? `Home of the ${PLOTS[plot].butterfly}.`
+          : 'Unlock the previous plot first.'}
+      </p>
       <button
-        className="unlock-plot-btn"
+        className="btn-primary"
         data-testid={`buy-item-${plot}`}
         disabled={!purchasable || !canAfford(state, cost)}
         onClick={() => dispatch({ type: 'UNLOCK_PLOT', plot })}
@@ -25,12 +30,7 @@ const BuyPlotButton = ({ plot }: { plot: PlotId }) => {
       >
         Unlock {plot} plot
       </button>
-      <div>
-        <CostLabel cost={cost} />
-      </div>
-      {!purchasable && (
-        <small className="hint">Unlock the previous plot first.</small>
-      )}
+      <CostLabel cost={cost} />
     </div>
   );
 };
