@@ -1,16 +1,55 @@
 # Butterfly Garden Clicker
 
+An incremental game about raising real North American butterflies. Plant host plants, raise caterpillars, release butterflies into your Flower Garden and spend the Crystalis they bring in. It starts with backyard regulars like the Cabbage White and works up, over weeks, to some of the rarest insects on the continent.
+
+## How to play
+
+1. **Mine** Crystalis, fertilizer and water by clicking.
+2. **Unlock a plot** for a species' host plant, buy seeds and **plant** them with fertilizer. Plants drink water.
+3. Plants spawn **caterpillars**, which hatch into **butterflies**.
+4. **Release** a group of butterflies into the Flower Garden. Each group earns Crystalis every second, and each release costs a little more than the last.
+5. Spend Crystalis on the next species, more plants, upgrades and buildings.
+
+As the garden grows:
+
+- **Gnome Village**: hire gnomes, house them and give them jobs. They gather water, fertilizer and Crystalis, defend against aphids and wasps, and find raw materials.
+- **Materials**: workshops turn raw goods into Prisms, Rich Loam and Clay Pots. Rarer species need these as **habitat** before you can unlock them.
+- **Species upgrades**: six per species, each doubling its income, unlocked as you release more groups.
+- **Rare sightings**: every few minutes a shimmering butterfly crosses the garden. Click it in time for a windfall, ×7 income for 77 seconds, or ×777 click power for 13 seconds.
+- **Achievements** each add a little garden income. The **Field Guide** collects facts about every species you find.
+- **Random events**: rainstorms, aphids, wasp raids, festivals and crystal veins.
+- **Offline progress**: up to 8 hours while you're away (no events or sightings).
+
+Progress saves to your browser every 10 seconds. Settings has export, import, hard reset, number format and a text-size option.
+
+## Development
+
 React 19 + TypeScript, built with [Vite](https://vite.dev) and tested with [Vitest](https://vitest.dev).
 
 Requires Node 22.12+ (pinned to Node 24 in `.tool-versions` for asdf).
 
-## Scripts
+```bash
+npm install
+```
 
-| Command             | What it does                                                |
-| ------------------- | ----------------------------------------------------------- |
-| `npm run dev`       | Dev server at http://localhost:3000 (`npm start` works too) |
-| `npm test`          | Vitest in watch mode (`npx vitest run` for a single run)    |
-| `npm run lint`      | ESLint + Prettier checks                                    |
-| `npm run typecheck` | TypeScript type check                                       |
-| `npm run build`     | Type check, then production build into `dist/`              |
-| `npm run preview`   | Serve the production build locally                          |
+```bash
+npm run dev
+```
+
+### Scripts
+
+| Command             | What it does                                                            |
+| ------------------- | ----------------------------------------------------------------------- |
+| `npm run dev`       | Dev server at http://localhost:3000 (`npm start` works too)             |
+| `npm test`          | Vitest in watch mode (`npx vitest run` for a single run)                |
+| `npm run coverage`  | Single test run with a coverage report (70% overall, 90% on `src/game`) |
+| `npm run lint`      | ESLint + Prettier checks                                                |
+| `npm run typecheck` | TypeScript type check                                                   |
+| `npm run build`     | Type check, then production build into `dist/`                          |
+| `npm run preview`   | Serve the production build locally                                      |
+
+The Gather panel has **Dev tools** for testing: free resources, materials, and skipping 10 minutes or an hour.
+
+### Saves
+
+Saves carry a version (`SAVE_VERSION` in `src/game/state.ts`). When the format changes, add a migration step in `src/game/save.ts` and a test in `src/game/save.test.ts`. Version 1 saves (four plots) migrate by host plant: the old cottonwood plot becomes black cherry.
