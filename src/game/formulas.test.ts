@@ -30,9 +30,9 @@ describe('scaledCost', () => {
   });
 });
 
-test('releaseCost grows with the square of groups released', () => {
-  expect([0, 1, 2, 3].map((k) => releaseCost(15, k))).toEqual([
-    15, 60, 135, 240,
+test('releaseCost grows ×1.12 per group released, like building prices', () => {
+  expect([0, 1, 2, 10].map((k) => releaseCost(100, k))).toEqual([
+    100, 112, 126, 311,
   ]);
 });
 

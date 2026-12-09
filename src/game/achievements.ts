@@ -1,10 +1,20 @@
-import { ACHIEVEMENTS, ACHIEVEMENT_IDS, AchievementId } from './config';
+import {
+  ACHIEVEMENTS,
+  ACHIEVEMENT_IDS,
+  AchievementTest,
+  MilestoneAchievementId,
+} from './config';
 import { pushLog } from './log';
-import { plotsUnlocked, totalKaleidoscopes, totalPlants } from './selectors';
+import {
+  bandComplete,
+  plotsUnlocked,
+  totalKaleidoscopes,
+  totalPlants,
+} from './selectors';
 import { GameState } from './state';
 
-export const ACHIEVEMENT_CHECKS: Record<
-  AchievementId,
+export const MILESTONE_CHECKS: Record<
+  MilestoneAchievementId,
   (state: GameState) => boolean
 > = {
   firstSprout: (s) => totalPlants(s) >= 1,
@@ -22,10 +32,33 @@ export const ACHIEVEMENT_CHECKS: Record<
   tycoon: (s) => s.stats.crystalisEarned >= 100_000,
 };
 
+export const passesTest = (state: GameState, test: AchievementTest) => {
+  switch (test.kind) {
+    case 'released':
+      return state.plots[test.plot].kaleidoscopes >= test.count;
+    case 'hatched':
+      return state.stats.butterfliesHatched >= test.count;
+    case 'earned':
+      return state.stats.crystalisEarned >= test.count;
+    case 'band':
+      return bandComplete(state, test.band);
+    case 'sightings':
+      return state.stats.sightingsClicked >= test.count;
+  }
+};
+
+export const isEarned = (state: GameState, id: string): boolean => {
+  const test = ACHIEVEMENTS[id].test;
+  return test
+    ? passesTest(state, test)
+    : MILESTONE_CHECKS[id as MilestoneAchievementId](state);
+};
+
 /** Awards any newly met achievements (mutates; call on a state you own). */
 export const checkAchievements = (state: GameState) => {
+  const have = new Set(state.achievements);
   const earned = ACHIEVEMENT_IDS.filter(
-    (id) => !state.achievements.includes(id) && ACHIEVEMENT_CHECKS[id](state)
+    (id) => !have.has(id) && isEarned(state, id)
   );
   if (earned.length === 0) return;
   state.achievements = [...state.achievements, ...earned];

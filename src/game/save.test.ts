@@ -10,7 +10,7 @@ import {
   saveGame,
   serialize,
 } from './save';
-import { createInitialState, makeState } from './state';
+import { SAVE_VERSION, createInitialState, makeState } from './state';
 
 const memoryStorage = (entries: Record<string, string> = {}) => {
   const data = { ...entries };
@@ -29,7 +29,7 @@ const memoryStorage = (entries: Record<string, string> = {}) => {
 describe('migrate from v0 (pre-engine saves)', () => {
   test('the real browser save keeps resources, huts and upgrades', () => {
     const s = migrate(v0Save, 1);
-    expect(s.version).toBe(1);
+    expect(s.version).toBe(SAVE_VERSION);
     expect(s.resources).toMatchObject({
       crystalis: 6318,
       fertilizer: 10000,
@@ -94,6 +94,78 @@ describe('migrate from v0 (pre-engine saves)', () => {
     const s = migrate(v0Save, 1);
     expect(s.resources.prisms).toBe(0);
     expect(s.buildings.gemWorkshop).toBe(0);
+  });
+});
+
+describe('migrate from v1 (four plots)', () => {
+  const v1 = {
+    version: 1,
+    resources: { crystalis: 5000, fertilizer: 200, water: 300 },
+    plots: {
+      cabbage: { unlocked: true, plants: 5, kaleidoscopes: 4 },
+      fennel: { unlocked: true, plants: 3, kaleidoscopes: 2 },
+      milkweed: { unlocked: true, plants: 1, butterflies: 12 },
+      cottonwood: { unlocked: true, seeds: 2 },
+    },
+    buildings: { crystalVault: 3, gnomeHut: 2 },
+    upgrades: ['gnomeVillage', 'gemLinedVault'],
+    achievements: ['firstSprout', 'clicker'],
+  };
+
+  test('plots keep their host plant; cottonwood becomes black cherry', () => {
+    const s = migrate(v1, 1);
+    expect(s.version).toBe(SAVE_VERSION);
+    expect(s.plots.cabbage).toMatchObject({ plants: 5, kaleidoscopes: 4 });
+    expect(s.plots.fennel).toMatchObject({ plants: 3, kaleidoscopes: 2 });
+    expect(s.plots.milkweed).toMatchObject({ plants: 1, butterflies: 12 });
+    expect(s.plots.blackCherry).toMatchObject({ unlocked: true, seeds: 2 });
+    expect('cottonwood' in s.plots).toBe(false);
+  });
+
+  test('new species in between start locked', () => {
+    const s = migrate(v1, 1);
+    expect(s.plots.clover.unlocked).toBe(false);
+    expect(s.plots.violet.unlocked).toBe(false);
+  });
+
+  test('vaults become Lenses and purchases are kept', () => {
+    const s = migrate(v1, 1);
+    expect(s.buildings.crystalVault).toBe(3);
+    expect(s.upgrades).toEqual(['gnomeVillage', 'gemLinedVault']);
+    expect(s.achievements).toEqual(['firstSprout', 'clicker']);
+    expect(s.resources.crystalis).toBe(5000);
+  });
+
+  test('a v0 save with cottonwood migrates all the way', () => {
+    const s = migrate(
+      {
+        ...v0Save,
+        unlocks: { ...v0Save.unlocks, cottonwood: true },
+        kaleidoscopes: { ...v0Save.kaleidoscopes, cottonwood: 2 },
+      },
+      1
+    );
+    expect(s.plots.blackCherry).toMatchObject({
+      unlocked: true,
+      kaleidoscopes: 2,
+    });
+  });
+
+  test('sightings and buffs load with defaults or are cleaned', () => {
+    const s = migrate(
+      {
+        ...v1,
+        version: 2,
+        buffs: [
+          { id: 'massEmergence', remaining: 30 },
+          { id: 'bogus', remaining: 5 },
+        ],
+      },
+      1
+    );
+    expect(s.buffs).toEqual([{ id: 'massEmergence', remaining: 30 }]);
+    expect(s.sighting.active).toBeNull();
+    expect(s.stats.sightingsClicked).toBe(0);
   });
 });
 
@@ -194,15 +266,15 @@ describe('offline progress', () => {
   // 1 cabbage group × 2/s × 1.02 (one achievement) = 2.04/s
   const earning = makeState({
     plots: { cabbage: { unlocked: true, kaleidoscopes: 1 } },
-    achievements: ['firstRelease'],
+    achievements: ['firstRelease', 'released.cabbage.1'],
     lastSaved: 0,
   });
 
   test('catches up the time away and reports it', () => {
     const s = applyOfflineProgress(earning, 120_000);
-    expect(s.resources.crystalis).toBeCloseTo(244.8);
+    expect(s.resources.crystalis).toBeCloseTo(123.6);
     expect(s.offlineSummary?.seconds).toBe(120);
-    expect(s.offlineSummary?.gained.crystalis).toBeCloseTo(244.8);
+    expect(s.offlineSummary?.gained.crystalis).toBeCloseTo(123.6);
   });
 
   test('matches playing the same time in one-second ticks', () => {
@@ -236,7 +308,7 @@ describe('offline progress', () => {
 
   test('loadGame applies offline progress', () => {
     const storage = memoryStorage({ [SAVE_KEY]: serialize(earning, 0) });
-    expect(loadGame(storage, 60_000).resources.crystalis).toBeCloseTo(122.4);
+    expect(loadGame(storage, 60_000).resources.crystalis).toBeCloseTo(61.8);
   });
 
   test('random events are skipped while away', () => {

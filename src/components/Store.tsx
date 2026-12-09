@@ -1,8 +1,13 @@
-import React from 'react';
+import React, { useState } from 'react';
 
 import { useGame } from '../useGame';
 import { RESOURCES, ResourceId, UPGRADES, UpgradeId } from '../game/config';
-import { availableUpgrades, canAfford, upgradeGroup } from '../game/selectors';
+import {
+  UpgradeGroup,
+  availableUpgrades,
+  canAfford,
+  upgradeGroup,
+} from '../game/selectors';
 import CostLabel from './CostLabel';
 
 const UpgradeCard = ({ id }: { id: UpgradeId }) => {
@@ -33,22 +38,51 @@ const UpgradeCard = ({ id }: { id: UpgradeId }) => {
   );
 };
 
-const groupHeading = (id: ResourceId) =>
-  id === 'crystalis'
-    ? `${RESOURCES.crystalis.icon} Crystalis upgrades`
-    : `${RESOURCES[id].icon} ${RESOURCES[id].label} upgrades`;
+const groupHeading = (id: UpgradeGroup) =>
+  id === 'species'
+    ? '🦋 Species upgrades'
+    : id === 'crystalis'
+      ? `${RESOURCES.crystalis.icon} Crystalis upgrades`
+      : `${RESOURCES[id as ResourceId].icon} ${RESOURCES[id as ResourceId].label} upgrades`;
 
-/** Upgrades whose prerequisites are met, grouped by what they cost. */
+/** Crystalis price, for sorting cheapest first. */
+const price = (id: UpgradeId) => UPGRADES[id].cost.crystalis ?? 0;
+
+/**
+ * Upgrades whose prerequisites are met, grouped by what they cost. Species
+ * upgrades come first, cheapest first, since they're the main ×2 boosts.
+ */
 const Store = () => {
   const { state } = useGame();
-  const upgrades = availableUpgrades(state);
-  const groups = [...new Set(upgrades.map(upgradeGroup))];
+  const [onlyAffordable, setOnlyAffordable] = useState(false);
+  const available = availableUpgrades(state);
+  const upgrades = (
+    onlyAffordable
+      ? available.filter((id) => canAfford(state, UPGRADES[id].cost))
+      : available
+  ).sort((a, b) => price(a) - price(b));
+  const groups = [...new Set(upgrades.map(upgradeGroup))].sort(
+    (a, b) => Number(b === 'species') - Number(a === 'species')
+  );
 
   return (
     <section className="card store" data-testid="store">
-      <h2 className="card-title">Upgrades</h2>
-      {upgrades.length === 0 && (
+      <div className="card-title-row">
+        <h2 className="card-title">Upgrades</h2>
+        <label className="toggle">
+          <input
+            checked={onlyAffordable}
+            onChange={(e) => setOnlyAffordable(e.target.checked)}
+            type="checkbox"
+          />{' '}
+          Only affordable
+        </label>
+      </div>
+      {available.length === 0 && (
         <p className="hint">Nothing to buy yet. Keep growing your garden.</p>
+      )}
+      {available.length > 0 && upgrades.length === 0 && (
+        <p className="hint">Nothing affordable right now.</p>
       )}
       {groups.map((group) => (
         <div key={group} data-testid={`upgrade-group-${group}`}>

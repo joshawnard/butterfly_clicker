@@ -572,6 +572,10 @@ textarea {
   font-weight: 600;
 }
 
+.garden-species li .bsprite {
+  align-self: center;
+}
+
 .species-count {
   color: var(--butterfly);
   font-weight: 700;
@@ -664,15 +668,24 @@ textarea {
 
 .plot-head {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
+  align-items: center;
   gap: 0.5rem;
 }
 
 .plot-head h3 {
   margin: 0;
   font-size: 1.05rem;
-  text-transform: capitalize;
+}
+
+.plot-title {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+  min-width: 0;
+}
+
+.plot-head .band-badge {
+  margin-left: auto;
 }
 
 .species {
@@ -1121,4 +1134,281 @@ textarea {
 
 .plant-btn small {
   color: var(--muted);
+}
+
+/* ---------- Sprites ---------- */
+
+.bsprite {
+  display: inline-block;
+  vertical-align: middle;
+  overflow: visible;
+  image-rendering: pixelated;
+}
+
+/* Both frames are stacked; steps() swaps which one is visible. */
+.bsprite--animate .bsprite-open {
+  animation: bsprite-open 0.5s steps(2, jump-none) infinite;
+  animation-delay: inherit;
+}
+
+.bsprite--animate .bsprite-closed {
+  animation: bsprite-closed 0.5s steps(2, jump-none) infinite;
+  animation-delay: inherit;
+}
+
+@keyframes bsprite-open {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes bsprite-closed {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.bsprite--shimmer {
+  animation: bsprite-shimmer 2.4s ease-in-out infinite;
+}
+
+@keyframes bsprite-shimmer {
+  0%,
+  100% {
+    filter: hue-rotate(0deg) brightness(1)
+      drop-shadow(0 0 1px rgba(255, 236, 140, 0.6));
+  }
+  50% {
+    filter: hue-rotate(60deg) brightness(1.3)
+      drop-shadow(0 0 3px rgba(255, 236, 140, 0.95));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bsprite--animate .bsprite-open {
+    animation: none;
+    opacity: 1;
+  }
+
+  .bsprite--animate .bsprite-closed {
+    animation: none;
+    opacity: 0;
+  }
+
+  .bsprite--shimmer {
+    animation: none;
+    filter: brightness(1.15) drop-shadow(0 0 2px rgba(255, 236, 140, 0.9));
+  }
+}
+
+/* ---------- Species bands ---------- */
+
+.band + .band {
+  margin-top: 0.75rem;
+}
+
+.band-head {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  margin: 0 0 0.4rem;
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.band-rarity,
+.band-count {
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.band-count {
+  margin-left: auto;
+}
+
+.band-badge {
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  white-space: nowrap;
+  background: var(--band-bg, #e6efe2);
+  color: var(--band-fg, #3d6b2f);
+}
+
+.band-garden {
+  --band-bg: #e3edf8;
+  --band-fg: #2f5f8f;
+}
+
+.band-iconic {
+  --band-bg: #fdecd8;
+  --band-fg: #a0521b;
+}
+
+.band-specialist {
+  --band-bg: #efe6fb;
+  --band-fg: #6a3fb8;
+}
+
+.band-imperiled {
+  --band-bg: #fbe3e6;
+  --band-fg: #a3283d;
+}
+
+@media (prefers-color-scheme: dark) {
+  .band-badge {
+    background: color-mix(in srgb, var(--band-fg) 25%, transparent);
+    color: color-mix(in srgb, var(--band-fg) 40%, white);
+  }
+}
+
+.habitat {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--warn);
+}
+
+.more-species {
+  margin: 0.75rem 0 0;
+  text-align: center;
+}
+
+/* Undiscovered species show as a dark outline. */
+.bsprite.silhouette {
+  filter: brightness(0);
+  opacity: 0.25;
+}
+
+/* ---------- Rare sighting ---------- */
+
+.sighting {
+  position: absolute;
+  z-index: 2;
+  padding: 0.2rem;
+  border: none;
+  border-radius: 50%;
+  background: radial-gradient(rgba(255, 236, 140, 0.55), transparent 70%);
+  cursor: pointer;
+  transform: translate(-50%, -50%);
+  animation: sighting-drift 6s ease-in-out infinite;
+}
+
+.sighting:focus-visible {
+  outline: 2px solid var(--butterfly);
+}
+
+@keyframes sighting-drift {
+  0%,
+  100% {
+    margin-top: 0;
+  }
+  50% {
+    margin-top: -0.6rem;
+  }
+}
+
+.badge-buff {
+  background: color-mix(in srgb, var(--butterfly) 18%, transparent);
+  color: var(--butterfly);
+}
+
+/* ---------- Store and achievements ---------- */
+
+.card-title-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.toggle {
+  font-size: 0.85rem;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.achievement-group {
+  margin-top: 0.5rem;
+}
+
+.achievement-group summary {
+  cursor: pointer;
+  font-weight: 600;
+  padding: 0.25rem 0;
+}
+
+.muted {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+/* ---------- Field guide ---------- */
+
+.field-guide {
+  margin-top: 0.75rem;
+}
+
+.guide-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+  gap: 0.6rem;
+}
+
+.guide-card {
+  display: flex;
+  gap: 0.6rem;
+  align-items: flex-start;
+  padding: 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.guide-card.locked {
+  align-items: center;
+  color: var(--muted);
+}
+
+.guide-name {
+  font-weight: 700;
+}
+
+.guide-sci {
+  font-style: italic;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.guide-facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.1rem 0.5rem;
+  margin: 0.35rem 0;
+  font-size: 0.82rem;
+}
+
+.guide-facts dt {
+  color: var(--muted);
+}
+
+.guide-facts dd {
+  margin: 0;
+}
+
+.guide-fact {
+  margin: 0;
+  font-size: 0.85rem;
 }

@@ -1,7 +1,7 @@
 import React from 'react';
 
 import { useGame } from '../useGame';
-import { PlotId } from '../game/config';
+import { PLOTS, PlotId } from '../game/config';
 import { canAfford, plantCost, resourceCap } from '../game/selectors';
 
 const PlantSeedButton = ({ plotName }: { plotName: PlotId }) => {
@@ -25,7 +25,7 @@ const PlantSeedButton = ({ plotName }: { plotName: PlotId }) => {
       onClick={() => dispatch({ type: 'PLANT', plot: plotName })}
       type="button"
     >
-      <span>Plant {plotName} seed</span>
+      <span>Plant {PLOTS[plotName].hostPlant} seed</span>
       <small>{note}</small>
     </button>
   );

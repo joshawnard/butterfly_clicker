@@ -1,12 +1,11 @@
 import React from 'react';
 
 import { useGame } from '../useGame';
-import { EVENTS, PLOTS, PLOT_IDS } from '../game/config';
+import { BUFFS, EVENTS, PLOTS, PLOT_IDS } from '../game/config';
 import { formatDuration } from '../game/format';
-import { gardenIncome } from '../game/selectors';
-
-/** Most butterflies drawn in the scene; the list below has the real counts. */
-const MAX_SPRITES = 24;
+import { allocateSprites } from '../game/scene';
+import { gardenIncome, speciesIncome } from '../game/selectors';
+import ButterflySprite from './ButterflySprite';
 
 /** Deterministic spread so butterflies don't jump around on re-render. */
 const spot = (i: number): React.CSSProperties => ({
@@ -16,11 +15,33 @@ const spot = (i: number): React.CSSProperties => ({
   animationDuration: `${5 + (i % 4)}s`,
 });
 
+const Sighting = () => {
+  const { state, dispatch } = useGame();
+  const active = state.sighting.active;
+  if (!active) return null;
+  // The rarest species you've found shows up as the sighting.
+  const sprite =
+    [...PLOT_IDS].reverse().find((id) => state.plots[id].unlocked) ?? 'cabbage';
+  return (
+    <button
+      aria-label="Rare sighting"
+      className="sighting"
+      onClick={() => dispatch({ type: 'CLICK_SIGHTING' })}
+      style={{ left: `${active.x * 100}%`, top: `${active.y * 100}%` }}
+      title="A rare butterfly! Click it before it flies away."
+      type="button"
+    >
+      <ButterflySprite id={sprite} animate shimmer pixel={2.5} />
+    </button>
+  );
+};
+
 const FlowerGarden = () => {
   const { state, fmt } = useGame();
   const groups = PLOT_IDS.filter((id) => state.plots[id].kaleidoscopes > 0);
-  const total = groups.reduce((n, id) => n + state.plots[id].kaleidoscopes, 0);
-  const sprites = Math.min(total, MAX_SPRITES);
+  const sprites = allocateSprites(
+    groups.map((id) => [id, state.plots[id].kaleidoscopes])
+  ).flatMap(([id, n]) => Array.from({ length: n }, () => id));
 
   return (
     <section className="garden" data-testid="flower-garden">
@@ -34,6 +55,12 @@ const FlowerGarden = () => {
             </div>
           </div>
           <div className="garden-events">
+            {state.buffs.map((b) => (
+              <span key={b.id} className="badge badge-buff">
+                {BUFFS[b.id].label}: {BUFFS[b.id].description} ·{' '}
+                {formatDuration(b.remaining)}
+              </span>
+            ))}
             {state.events.active.map((e) => (
               <span key={e.id} className="badge">
                 {EVENTS[e.id].label} · {formatDuration(e.remaining)}
@@ -41,12 +68,20 @@ const FlowerGarden = () => {
             ))}
           </div>
         </div>
-        <div className="garden-sky" aria-hidden>
-          {Array.from({ length: sprites }, (_, i) => (
-            <span key={i} className="sprite" style={spot(i)}>
-              🦋
-            </span>
-          ))}
+        <div className="garden-sky">
+          <div aria-hidden>
+            {sprites.map((id, i) => (
+              <span key={i} className="sprite" style={spot(i)}>
+                <ButterflySprite
+                  id={id}
+                  animate
+                  pixel={1.5}
+                  style={{ animationDelay: `${-((i * 0.13) % 0.5)}s` }}
+                />
+              </span>
+            ))}
+          </div>
+          <Sighting />
         </div>
         <div className="garden-flowers" aria-hidden>
           🌸🌼🌷🌻🌸🌼🌷🌺🌼🌸🌷🌻🌼🌸🌷🌼
@@ -60,12 +95,12 @@ const FlowerGarden = () => {
       ) : (
         <ul className="garden-species">
           {groups.map((id) => (
-            <li key={id}>
+            <li key={id} title={`${fmt(speciesIncome(state, id))} Crystalis/s`}>
+              <ButterflySprite id={id} pixel={1} />
               <span className="species-name">{PLOTS[id].butterfly}</span>
               <span className="species-count">
                 × {state.plots[id].kaleidoscopes}
               </span>
-              <small>+{fmt(PLOTS[id].incomePerKaleidoscope)}/s each</small>
             </li>
           ))}
         </ul>

@@ -3,10 +3,11 @@ import {
   ACHIEVEMENTS,
   ACHIEVEMENT_IDS,
   EVENT_ROLL,
+  PLOT_IDS,
   UPGRADES,
   UPGRADE_IDS,
 } from './config';
-import { ACHIEVEMENT_CHECKS, checkAchievements } from './achievements';
+import { MILESTONE_CHECKS, checkAchievements, isEarned } from './achievements';
 import {
   EVENT_ELIGIBLE,
   aphidShare,
@@ -19,6 +20,7 @@ import {
 import { gameReducer } from './reducer';
 import { Rng } from './rng';
 import {
+  achievementBonus,
   availableUpgrades,
   clickPower,
   gardenIncome,
@@ -69,7 +71,7 @@ describe('upgrade tree', () => {
       upgrades: ['gardenPaths', 'prismLanterns'],
       plots: { cabbage: { unlocked: true, kaleidoscopes: 10 } },
     });
-    expect(gardenIncome(garden)).toBeCloseTo(20 * 1.25 * 1.25);
+    expect(gardenIncome(garden)).toBeCloseTo(10 * 1.25 * 1.25);
   });
 
   test('buying an upgrade changes the derived value', () => {
@@ -94,11 +96,42 @@ describe('upgrade tree', () => {
 });
 
 describe('achievements', () => {
-  test('every achievement has a check', () => {
+  test('every achievement has a check and a unique label', () => {
     for (const id of ACHIEVEMENT_IDS) {
-      expect(typeof ACHIEVEMENT_CHECKS[id]).toBe('function');
-      expect(ACHIEVEMENTS[id].label).toBeTruthy();
+      const def = ACHIEVEMENTS[id];
+      expect(
+        def.test !== undefined ||
+          typeof MILESTONE_CHECKS[id as keyof typeof MILESTONE_CHECKS] ===
+            'function'
+      ).toBe(true);
+      expect(def.label).toBeTruthy();
     }
+    const labels = ACHIEVEMENT_IDS.map((id) => ACHIEVEMENTS[id].label);
+    expect(new Set(labels).size).toBe(labels.length);
+    expect(ACHIEVEMENT_IDS.length).toBeGreaterThan(90);
+  });
+
+  test.each([
+    ['released.milkweed.25', { plots: { milkweed: { kaleidoscopes: 25 } } }],
+    ['hatched.10000', { stats: { butterfliesHatched: 1e4 } }],
+    ['earned.1000000', { stats: { crystalisEarned: 1e6 } }],
+    ['sightings.7', { stats: { sightingsClicked: 7 } }],
+    [
+      'band.backyard',
+      {
+        plots: {
+          cabbage: { unlocked: true },
+          clover: { unlocked: true },
+          thistle: { unlocked: true },
+          nettle: { unlocked: true },
+        },
+      },
+    ],
+  ] as const)('generated %s triggers, and not before', (id, patch) => {
+    expect(isEarned(makeState(), id)).toBe(false);
+    const s = makeState(patch as Parameters<typeof makeState>[0]);
+    checkAchievements(s);
+    expect(s.achievements).toContain(id);
   });
 
   test.each([
@@ -116,12 +149,9 @@ describe('achievements', () => {
     [
       'allPlots',
       {
-        plots: {
-          cabbage: { unlocked: true },
-          fennel: { unlocked: true },
-          milkweed: { unlocked: true },
-          cottonwood: { unlocked: true },
-        },
+        plots: Object.fromEntries(
+          PLOT_IDS.map((id) => [id, { unlocked: true }])
+        ),
       },
     ],
   ] as const)('%s triggers', (id, patch) => {
@@ -141,12 +171,12 @@ describe('achievements', () => {
     expect(fresh.achievements).toEqual([]);
   });
 
-  test('each achievement adds 2% garden income', () => {
+  test('milestones add 2% garden income each, the rest 1%', () => {
     const s = makeState({
-      achievements: ['clicker', 'clickFiend', 'firstRelease'],
+      achievements: ['clicker', 'clickFiend', 'hatched.10000'],
       plots: { cabbage: { unlocked: true, kaleidoscopes: 10 } },
     });
-    expect(gardenIncome(s)).toBeCloseTo(20 * 1.06);
+    expect(gardenIncome(s)).toBeCloseTo(10 * 1.05);
   });
 });
 
@@ -202,16 +232,16 @@ describe('random events', () => {
   test('a crystal vein gives 30s of income, at least 50', () => {
     expect(fire(makeState(), 'crystalVein').resources.crystalis).toBe(50);
     const rich = busy({ plots: { cabbage: { kaleidoscopes: 20 } } });
-    // 40/s × 30s = 1,200, limited by the 1,000 storage cap
-    expect(fire(rich, 'crystalVein').resources.crystalis).toBe(1000);
+    // 20/s × 30s; Crystalis has no storage cap
+    expect(fire(rich, 'crystalVein').resources.crystalis).toBeCloseTo(600);
   });
 
   test('a festival boosts garden income for 60s, then ends', () => {
     let s = fire(busy(), 'festival');
-    expect(gardenIncome(s)).toBeCloseTo(2 * 1.5);
+    expect(gardenIncome(s)).toBeCloseTo(1 * 1.5);
     s = advanceBy(s, 61, { events: false });
     expect(s.events.active).toEqual([]);
-    expect(gardenIncome(s)).toBeCloseTo(2 * (1 + 0.02 * s.achievements.length));
+    expect(gardenIncome(s)).toBeCloseTo(1 + achievementBonus(s));
   });
 
   test('firing sets a cooldown and counts the event', () => {

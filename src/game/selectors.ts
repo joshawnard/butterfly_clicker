@@ -2,12 +2,14 @@
 // takes effect on every save immediately.
 
 import {
-  ACHIEVEMENT_GARDEN_BONUS,
+  ACHIEVEMENTS,
+  BUFFS,
   BUILDINGS,
   BUILDING_IDS,
   BuildingId,
   CLICK,
   Cost,
+  BandId,
   Effect,
   EffectTarget,
   EVENTS,
@@ -24,6 +26,7 @@ import {
   Requirement,
   ResourceId,
   SETTLEMENT_TITLES,
+  SIGHTING,
   UPGRADES,
   UPGRADE_IDS,
   UpgradeId,
@@ -42,6 +45,13 @@ import { GameState } from './state';
 
 // ----------------------------------------------------------------- effects
 
+/** Garden income from achievements: +2% per milestone, +1% per other. */
+export const achievementBonus = (state: GameState): number =>
+  state.achievements.reduce(
+    (sum, id) => sum + (ACHIEVEMENTS[id]?.bonus ?? 0),
+    0
+  );
+
 export const activeEffects = (state: GameState): Effect[] => {
   const effects: Effect[] = [];
   for (const id of state.upgrades) effects.push(...UPGRADES[id].effects);
@@ -52,29 +62,69 @@ export const activeEffects = (state: GameState): Effect[] => {
       effects.push({ ...perWorker, value: perWorker.value * count });
     }
   }
+  for (const id of BUILDING_IDS) {
+    const bonus = BUILDINGS[id].gardenIncome;
+    if (bonus && state.buildings[id] > 0) {
+      effects.push(mult('gardenIncome', bonus * state.buildings[id]));
+    }
+  }
   if (state.achievements.length > 0) {
-    effects.push({
-      target: 'gardenIncome',
-      op: 'mult',
-      value: state.achievements.length * ACHIEVEMENT_GARDEN_BONUS,
-    });
+    effects.push(mult('gardenIncome', achievementBonus(state)));
   }
   for (const event of state.events.active) {
     effects.push(...(EVENTS[event.id].effects ?? []));
   }
+  for (const buff of state.buffs) effects.push(...BUFFS[buff.id].effects);
   return effects;
 };
 
-export const modifier = (state: GameState, target: EffectTarget): Modifier =>
-  activeEffects(state)
-    .filter((e) => e.target === target)
-    .reduce<Modifier>(
-      (mod, e) =>
-        e.op === 'add'
-          ? { ...mod, add: mod.add + e.value }
-          : { ...mod, mult: mod.mult * (1 + e.value) },
-      { add: 0, mult: 1 }
+const mult = (target: EffectTarget, value: number): Effect => ({
+  target,
+  op: 'mult',
+  value,
+});
+
+type ModifierTable = Map<EffectTarget, Modifier>;
+
+/**
+ * Effects only change when one of these does. Ticks mutate a fresh copy of
+ * state, so caching on the parts themselves (not the state) stays correct.
+ */
+const effectInputs = (state: GameState) => [
+  state.upgrades,
+  state.jobs,
+  state.buildings,
+  state.achievements,
+  state.events.active,
+  state.buffs,
+];
+const modifierCache = new WeakMap<
+  object,
+  { inputs: unknown[]; table: ModifierTable }
+>();
+
+export const modifierTable = (state: GameState): ModifierTable => {
+  const inputs = effectInputs(state);
+  const cached = modifierCache.get(state.upgrades);
+  if (cached && cached.inputs.every((v, i) => v === inputs[i])) {
+    return cached.table;
+  }
+  const table: ModifierTable = new Map();
+  for (const e of activeEffects(state)) {
+    const mod = table.get(e.target) ?? { add: 0, mult: 1 };
+    table.set(
+      e.target,
+      e.op === 'add'
+        ? { ...mod, add: mod.add + e.value }
+        : { ...mod, mult: mod.mult * (1 + e.value) }
     );
+  }
+  modifierCache.set(state.upgrades, { inputs, table });
+  return table;
+};
+
+export const modifier = (state: GameState, target: EffectTarget): Modifier =>
+  modifierTable(state).get(target) ?? { add: 0, mult: 1 };
 
 export const modified = (
   state: GameState,
@@ -95,6 +145,9 @@ export const meetsRequirement = (state: GameState, req: Requirement): boolean =>
   plotsUnlocked(state) >= (req.plotsUnlocked ?? 0) &&
   Object.entries(req.buildings ?? {}).every(
     ([id, n]) => state.buildings[id as BuildingId] >= (n as number)
+  ) &&
+  Object.entries(req.kaleidoscopes ?? {}).every(
+    ([id, n]) => state.plots[id as PlotId].kaleidoscopes >= (n as number)
   );
 
 export const canAfford = (state: GameState, cost: Cost): boolean =>
@@ -104,12 +157,16 @@ export const canAfford = (state: GameState, cost: Cost): boolean =>
 
 // --------------------------------------------------------------- storage
 
+/** Storage buildings multiply the base cap, so caps keep pace with tiers. */
 export const resourceCap = (state: GameState, id: ResourceId): number => {
+  const base = RESOURCES[id].baseCap;
+  if (base === Infinity) return Infinity;
   const fromBuildings = BUILDING_IDS.reduce(
-    (sum, b) => sum + (BUILDINGS[b].storage?.[id] ?? 0) * state.buildings[b],
-    0
+    (product, b) =>
+      product * (1 + (BUILDINGS[b].storage?.[id] ?? 0)) ** state.buildings[b],
+    1
   );
-  return modified(state, `cap.${id}`, RESOURCES[id].baseCap + fromBuildings);
+  return modified(state, `cap.${id}`, base * fromBuildings);
 };
 
 export const isDiscovered = (state: GameState, id: ResourceId): boolean => {
@@ -186,10 +243,21 @@ export const isPlotPurchasable = (state: GameState, plot: PlotId): boolean => {
 
 export const plotUnlockCost = (plot: PlotId): Cost => ({
   crystalis: PLOTS[plot].unlockCost,
+  ...PLOTS[plot].habitatCost,
 });
 
+/** Seeds get pricier with every seed held or planted in that plot. */
 export const seedCost = (state: GameState, plot: PlotId): Cost => ({
-  crystalis: Math.ceil(modified(state, 'seedCost', PLOTS[plot].seedCost)),
+  crystalis: Math.ceil(
+    modified(
+      state,
+      'seedCost',
+      scaledCost(
+        PLOTS[plot].seedCost,
+        state.plots[plot].plants + state.plots[plot].seeds
+      )
+    )
+  ),
 });
 
 export const plantCost = (state: GameState, plot: PlotId): Cost => ({
@@ -219,11 +287,17 @@ export const caterpillarCap = (state: GameState, plot: PlotId): number =>
   state.plots[plot].plants *
   modified(state, 'caterpillarCapPerPlant', GROWTH.caterpillarCapPerPlant);
 
-export const caterpillarSpawnPerPlant = (state: GameState): number =>
-  modified(state, 'caterpillarSpawn', GROWTH.caterpillarSpawnPerPlant);
+/** Rarer species spawn and hatch more slowly. */
+export const caterpillarSpawnPerPlant = (
+  state: GameState,
+  plot?: PlotId
+): number =>
+  modified(state, 'caterpillarSpawn', GROWTH.caterpillarSpawnPerPlant) *
+  (plot ? PLOTS[plot].rarity : 1);
 
-export const hatchRate = (state: GameState): number =>
-  modified(state, 'hatchRate', GROWTH.hatchRate);
+export const hatchRate = (state: GameState, plot?: PlotId): number =>
+  modified(state, 'hatchRate', GROWTH.hatchRate) *
+  (plot ? PLOTS[plot].rarity : 1);
 
 export const totalPlants = (state: GameState): number =>
   PLOT_IDS.reduce((sum, id) => sum + state.plots[id].plants, 0);
@@ -233,22 +307,39 @@ export const plantWaterUse = (state: GameState): number =>
 
 // ------------------------------------------------------------------ income
 
+/** Income per released group of one species, before garden-wide bonuses. */
+export const speciesIncomePerGroup = (state: GameState, plot: PlotId) =>
+  modified(state, `income.${plot}`, PLOTS[plot].incomePerKaleidoscope);
+
+/** Multiplier every species shares: upgrades, achievements, Lenses, buffs. */
+export const gardenMultiplier = (state: GameState): number =>
+  modified(state, 'gardenIncome', 1);
+
+export const speciesIncome = (state: GameState, plot: PlotId): number =>
+  state.plots[plot].kaleidoscopes *
+  speciesIncomePerGroup(state, plot) *
+  gardenMultiplier(state);
+
 export const gardenIncome = (state: GameState): number =>
   modified(
     state,
     'gardenIncome',
     PLOT_IDS.reduce(
       (sum, id) =>
-        sum + state.plots[id].kaleidoscopes * PLOTS[id].incomePerKaleidoscope,
+        sum + state.plots[id].kaleidoscopes * speciesIncomePerGroup(state, id),
       0
     )
   );
 
 export const clickPower = (state: GameState): number =>
-  clickPowerFormula(
-    modified(state, 'clickFlat', CLICK.flat),
-    modified(state, 'clickPctOfIncome', CLICK.pctOfIncome),
-    gardenIncome(state) + jobProduction(state, 'crystalMiner')
+  modified(
+    state,
+    'clickPower',
+    clickPowerFormula(
+      modified(state, 'clickFlat', CLICK.flat),
+      modified(state, 'clickPctOfIncome', CLICK.pctOfIncome),
+      gardenIncome(state) + jobProduction(state, 'crystalMiner')
+    )
   );
 
 /** Base resource a job gathers per second right now. */
@@ -309,8 +400,27 @@ export const availableUpgrades = (state: GameState): UpgradeId[] =>
       !hasUpgrade(state, id) && meetsRequirement(state, UPGRADES[id].requires)
   );
 
-/** Store heading for an upgrade: the first non-base resource it costs. */
-export const upgradeGroup = (id: UpgradeId): ResourceId => {
+export type UpgradeGroup = ResourceId | 'species';
+
+/** Store heading: Species, or the first non-base resource it costs. */
+export const upgradeGroup = (id: UpgradeId): UpgradeGroup => {
+  if (UPGRADES[id].species) return 'species';
   const ids = Object.keys(UPGRADES[id].cost) as ResourceId[];
   return ids.find((r) => RESOURCES[r].kind !== 'base') ?? 'crystalis';
 };
+
+// --------------------------------------------------------- rare sightings
+
+export const sightingDelayRange = (state: GameState): [number, number] => {
+  const m = modified(state, 'sightingDelay', 1);
+  return [SIGHTING.minDelaySec * m, SIGHTING.maxDelaySec * m];
+};
+
+export const sightingDuration = (state: GameState): number =>
+  modified(state, 'sightingDuration', SIGHTING.durationSec);
+
+/** Plots of a band; a band is complete when all are unlocked. */
+export const bandComplete = (state: GameState, band: BandId): boolean =>
+  PLOT_IDS.filter((id) => PLOTS[id].band === band).every(
+    (id) => state.plots[id].unlocked
+  );

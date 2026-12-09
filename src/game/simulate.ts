@@ -1,63 +1,231 @@
-// A scripted player for balance tests. It clicks a few times a second and
-// makes simple greedy purchases, recording when milestones happen.
+// A scripted player for balance tests. It clicks a few times a second while
+// "at the keyboard", buys whatever pays for itself fastest, clicks rare
+// sightings, and records when milestones happen. A daily schedule models a
+// real player: a few active hours, then offline progress capped like the
+// real game's, then nothing until the next session.
 
-import { BuildingId, JobId, PLOT_IDS, PlotId } from './config';
+import {
+  BUILDINGS,
+  BuildingId,
+  JOB_IDS,
+  JobId,
+  PLOTS,
+  PLOT_IDS,
+  PlotId,
+  ResourceId,
+  TIMING,
+  UPGRADES,
+  UpgradeId,
+} from './config';
 import { GameAction, gameReducer } from './reducer';
 import {
   availableBuildings,
+  availableUpgrades,
   buildingCost,
   canAfford,
+  gardenIncome,
   hasUpgrade,
+  hatchRate,
   hireCost,
   housing,
+  isJobAvailable,
   isPlotPurchasable,
+  jobSlots,
   plantCost,
+  plantWaterUse,
   plotUnlockCost,
+  plotsUnlocked,
   releaseCost,
+  resourceCap,
   seedCost,
-  unemployed,
+  speciesIncome,
+  speciesIncomePerGroup,
+  gardenMultiplier,
+  caterpillarCap,
 } from './selectors';
 import { GameState, createInitialState } from './state';
+import { advanceBy } from './tick';
 
 export type Milestone =
-  `plot:${PlotId}` | 'gnomeVillage' | 'firstGnome' | 'firstRelease';
+  | `plot:${PlotId}`
+  | `tier:${number}`
+  | 'gnomeVillage'
+  | 'firstGnome'
+  | 'firstRelease'
+  | 'firstSighting';
 
 export interface SimulationResult {
   state: GameState;
+  /** Seconds of calendar time (including offline and away time). */
   milestones: Partial<Record<Milestone, number>>;
 }
 
-const CLICKS_PER_SEC = { crystalis: 3, fertilizer: 1, water: 1 };
+export interface Schedule {
+  /** Seconds of active play (clicking and shopping) per day. */
+  activeSec: number;
+  /** Offline progress counted per day (the game caps it at 8 hours). */
+  offlineSec: number;
+}
 
-/** Jobs the bot fills, in rotation. */
-const JOB_ROTATION: JobId[] = [
-  'composter',
-  'waterCarrier',
-  'crystalMiner',
-  'gardener',
-];
+export interface SimulateOptions {
+  seed?: number;
+  /** Seconds per bot decision; longer steps run faster but click less. */
+  stepSec?: number;
+  /** Without a schedule the bot plays non-stop. */
+  schedule?: Schedule;
+}
 
-const next = (state: GameState, action: GameAction) =>
+const DAY = 24 * 60 * 60;
+const CLICKS_PER_SEC = { crystalis: 3, fertilizer: 1, water: 1 } as const;
+
+const act = (state: GameState, action: GameAction) =>
   gameReducer(state, action);
-
-const newestPlot = (state: GameState): PlotId | undefined =>
-  [...PLOT_IDS].reverse().find((id) => state.plots[id].unlocked);
 
 const nextLockedPlot = (state: GameState): PlotId | undefined =>
   PLOT_IDS.find((id) => !state.plots[id].unlocked);
 
 /** Crystalis the bot keeps in reserve for the next plot. */
-const savingFor = (state: GameState): number => {
+const reserve = (state: GameState): number => {
   const plot = nextLockedPlot(state);
-  return plot ? plotUnlockCost(plot).crystalis! * 0.5 : 0;
+  return plot ? PLOTS[plot].unlockCost * 0.5 : 0;
 };
 
-const spendable = (state: GameState, crystalis: number) =>
-  state.resources.crystalis - crystalis >= savingFor(state);
+/** Spend if it leaves the reserve intact, or it's pocket change. */
+const canSpend = (state: GameState, cost: number) =>
+  state.resources.crystalis >= cost &&
+  (state.resources.crystalis - cost >= reserve(state) ||
+    cost <= state.resources.crystalis * 0.02);
+
+// ------------------------------------------------------------- valuation
+
+/** Crystalis per second one more plant in `plot` is worth, roughly. */
+const plantValue = (state: GameState, plot: PlotId): number => {
+  const perPlant =
+    (caterpillarCap(state, plot) / Math.max(1, state.plots[plot].plants)) *
+    hatchRate(state, plot);
+  const capPerPlant = perPlant > 0 ? perPlant : 10 * hatchRate(state, plot);
+  const groupsPerSec = capPerPlant / releaseCost(state, plot);
+  return (
+    groupsPerSec *
+    speciesIncomePerGroup(state, plot) *
+    gardenMultiplier(state) *
+    // A group keeps paying; value it over ten minutes of income.
+    600
+  );
+};
+
+interface Candidate {
+  cost: number;
+  value: number;
+  buy: (s: GameState) => GameState;
+}
+
+const candidates = (state: GameState): Candidate[] => {
+  const list: Candidate[] = [];
+  for (const plot of PLOT_IDS) {
+    if (!state.plots[plot].unlocked) continue;
+    const fert = plantCost(state, plot).fertilizer!;
+    if (fert > resourceCap(state, 'fertilizer')) continue;
+    list.push({
+      cost: seedCost(state, plot).crystalis!,
+      value: plantValue(state, plot),
+      buy: (s) => act(s, { type: 'BUY_SEED', plot }),
+    });
+  }
+  for (const id of availableUpgrades(state)) {
+    const def = UPGRADES[id];
+    if (!def.species || !canAfford(state, def.cost)) continue;
+    list.push({
+      cost: def.cost.crystalis!,
+      value: speciesIncome(state, def.species) || 1e-9,
+      buy: (s) => act(s, { type: 'BUY_UPGRADE', upgrade: id }),
+    });
+  }
+  if (availableBuildings(state).includes('crystalVault')) {
+    list.push({
+      cost: buildingCost(state, 'crystalVault').crystalis!,
+      value:
+        (gardenIncome(state) / Math.max(1e-9, gardenMultiplier(state))) * 0.02,
+      buy: (s) => act(s, { type: 'BUILD', building: 'crystalVault' }),
+    });
+  }
+  return list;
+};
+
+// ------------------------------------------------------------------ jobs
+
+const desiredJobs = (state: GameState): Record<JobId, number> => {
+  const jobs = Object.fromEntries(JOB_IDS.map((j) => [j, 0])) as Record<
+    JobId,
+    number
+  >;
+  let left = state.population;
+  const take = (job: JobId, n: number) => {
+    if (!isJobAvailable(state, job)) return;
+    const k = Math.max(0, Math.min(left, n, jobSlots(state, job)));
+    jobs[job] += k;
+    left -= k;
+  };
+  for (const job of ['gemCutter', 'soilMixer', 'potter'] as JobId[]) {
+    take(job, Math.floor(state.population / 6) + 1);
+  }
+  take('waterCarrier', Math.ceil((plantWaterUse(state) * 1.5) / 0.5) + 1);
+  take('composter', Math.ceil(left * 0.4));
+  take('crystalMiner', Math.ceil(left * 0.6));
+  take('gardener', left);
+  return jobs;
+};
+
+const assignJobs = (start: GameState): GameState => {
+  let state = start;
+  const want = desiredJobs(state);
+  for (const job of JOB_IDS) {
+    while (state.jobs[job] > want[job]) {
+      const before = state.jobs[job];
+      state = act(state, { type: 'ASSIGN_JOB', job, delta: -1 });
+      if (state.jobs[job] === before) break;
+    }
+  }
+  for (const job of JOB_IDS) {
+    while (state.jobs[job] < want[job]) {
+      const before = state.jobs[job];
+      state = act(state, { type: 'ASSIGN_JOB', job, delta: 1 });
+      if (state.jobs[job] === before) break;
+    }
+  }
+  return state;
+};
+
+// ------------------------------------------------------------ shopping
+
+const tryBuild = (state: GameState, building: BuildingId): GameState => {
+  if (!availableBuildings(state).includes(building)) return state;
+  const cost = buildingCost(state, building);
+  if (!canAfford(state, cost) || !canSpend(state, cost.crystalis ?? 0)) {
+    return state;
+  }
+  return act(state, { type: 'BUILD', building });
+};
+
+const tryUpgrade = (state: GameState, upgrade: UpgradeId): GameState => {
+  const def = UPGRADES[upgrade];
+  if (!canAfford(state, def.cost) || !canSpend(state, def.cost.crystalis ?? 0))
+    return state;
+  return act(state, { type: 'BUY_UPGRADE', upgrade });
+};
+
+/** Habitat goods the next plot needs that storage can't hold yet. */
+const habitatShortfall = (state: GameState): ResourceId[] => {
+  const plot = nextLockedPlot(state);
+  if (!plot) return [];
+  return (Object.entries(PLOTS[plot].habitatCost) as [ResourceId, number][])
+    .filter(([id, n]) => n > resourceCap(state, id))
+    .map(([id]) => id);
+};
 
 const shop = (start: GameState): GameState => {
   let state = start;
-  for (let guard = 0; guard < 50; guard++) {
+  for (let guard = 0; guard < 60; guard++) {
     const before = state;
 
     for (const plot of PLOT_IDS) {
@@ -65,7 +233,13 @@ const shop = (start: GameState): GameState => {
         state.plots[plot].unlocked &&
         Math.floor(state.plots[plot].butterflies) >= releaseCost(state, plot)
       ) {
-        state = next(state, { type: 'RELEASE', plot });
+        state = act(state, { type: 'RELEASE', plot });
+      }
+      if (
+        state.plots[plot].seeds > 0 &&
+        canAfford(state, plantCost(state, plot))
+      ) {
+        state = act(state, { type: 'PLANT', plot });
       }
     }
 
@@ -75,88 +249,67 @@ const shop = (start: GameState): GameState => {
       isPlotPurchasable(state, locked) &&
       canAfford(state, plotUnlockCost(locked))
     ) {
-      state = next(state, { type: 'UNLOCK_PLOT', plot: locked });
+      state = act(state, { type: 'UNLOCK_PLOT', plot: locked });
     }
 
-    // Storage when the next plot costs more than we can hold.
-    if (
-      locked &&
-      plotUnlockCost(locked).crystalis! > state.resources.crystalis
-    ) {
-      const storage: BuildingId[] = [
-        'crystalVault',
-        'compostBin',
-        'waterTrough',
-      ];
-      for (const b of storage) {
-        if (
-          availableBuildings(state).includes(b) &&
-          canAfford(state, buildingCost(state, b)) &&
-          state.resources.crystalis >=
-            0.9 * 1000 * (1 + state.buildings.crystalVault)
-        ) {
-          state = next(state, { type: 'BUILD', building: b });
+    // Base upgrades: buy each once it's cheap relative to the bank.
+    for (const id of availableUpgrades(state)) {
+      if (!UPGRADES[id].species) state = tryUpgrade(state, id);
+    }
+
+    // The single best payback among plants, species upgrades and Lenses.
+    const best = candidates(state)
+      .filter((c) => canSpend(state, c.cost))
+      .sort((a, b) => a.cost / a.value - b.cost / b.value)[0];
+    if (best) state = best.buy(state);
+
+    // Storage for what the next purchases need.
+    const fertNeed = Math.max(
+      0,
+      ...PLOT_IDS.filter((id) => state.plots[id].unlocked).map(
+        (id) => plantCost(state, id).fertilizer!
+      )
+    );
+    if (fertNeed > resourceCap(state, 'fertilizer') * 0.8) {
+      state = tryBuild(state, 'compostBin');
+    }
+    if (habitatShortfall(state).length > 0) {
+      state = tryBuild(state, 'materialShed');
+    }
+
+    // Gnomes: workshops, housing, hiring and jobs.
+    if (hasUpgrade(state, 'gnomeVillage')) {
+      for (const b of ['gemWorkshop', 'pottingShed', 'potteryKiln'] as const) {
+        if (state.buildings[b] < 1 + Math.floor(plotsUnlocked(state) / 6)) {
+          state = tryBuild(state, b);
         }
       }
-    }
-
-    const plot = newestPlot(state);
-    if (plot) {
-      if (
-        state.plots[plot].seeds === 0 &&
-        canAfford(state, seedCost(state, plot)) &&
-        spendable(state, seedCost(state, plot).crystalis!)
-      ) {
-        state = next(state, { type: 'BUY_SEED', plot });
-      }
-      if (
-        state.plots[plot].seeds > 0 &&
-        canAfford(state, plantCost(state, plot))
-      ) {
-        state = next(state, { type: 'PLANT', plot });
-      }
-    }
-
-    if (
-      !hasUpgrade(state, 'gnomeVillage') &&
-      state.plots.fennel.unlocked &&
-      canAfford(state, { crystalis: 500 })
-    ) {
-      state = next(state, { type: 'BUY_UPGRADE', upgrade: 'gnomeVillage' });
-    }
-
-    if (hasUpgrade(state, 'gnomeVillage')) {
-      if (
-        state.population >= housing(state) &&
-        canAfford(state, buildingCost(state, 'gnomeHut')) &&
-        spendable(state, buildingCost(state, 'gnomeHut').crystalis!)
-      ) {
-        state = next(state, { type: 'BUILD', building: 'gnomeHut' });
+      if (state.population >= housing(state)) {
+        const homes = availableBuildings(state).filter(
+          (b) => BUILDINGS[b].housing
+        );
+        const cheapest = homes.sort(
+          (a, b) =>
+            buildingCost(state, a).crystalis! / BUILDINGS[a].housing! -
+            buildingCost(state, b).crystalis! / BUILDINGS[b].housing!
+        )[0];
+        if (cheapest) state = tryBuild(state, cheapest);
       }
       if (
         state.population < housing(state) &&
         canAfford(state, hireCost(state)) &&
-        spendable(state, hireCost(state).crystalis!)
+        canSpend(state, hireCost(state).crystalis!)
       ) {
-        state = next(state, { type: 'HIRE_GNOME' });
-      }
-      while (unemployed(state) > 0) {
-        const job = JOB_ROTATION[state.population % JOB_ROTATION.length];
-        state = next(state, { type: 'ASSIGN_JOB', job, delta: 1 });
-        if (unemployed(state) > 0) {
-          state = next(state, {
-            type: 'ASSIGN_JOB',
-            job: 'composter',
-            delta: 1,
-          });
-        }
+        state = act(state, { type: 'HIRE_GNOME' });
       }
     }
 
     if (state === before) break;
   }
-  return state;
+  return assignJobs(state);
 };
+
+// ---------------------------------------------------------------- runner
 
 const recordMilestones = (
   state: GameState,
@@ -167,29 +320,61 @@ const recordMilestones = (
     if (done && milestones[m] === undefined) milestones[m] = t;
   };
   for (const id of PLOT_IDS) mark(`plot:${id}`, state.plots[id].unlocked);
+  mark(`tier:${plotsUnlocked(state)}`, true);
   mark('gnomeVillage', hasUpgrade(state, 'gnomeVillage'));
   mark('firstGnome', state.population > 0);
   mark(
     'firstRelease',
     PLOT_IDS.some((id) => state.plots[id].kaleidoscopes > 0)
   );
+  mark('firstSighting', state.stats.sightingsClicked > 0);
 };
 
-export const simulate = (seconds: number, seed = 1): SimulationResult => {
+/** One active step: clicks, a tick, a sighting click and shopping. */
+const playStep = (start: GameState, dt: number): GameState => {
+  let state = start;
+  for (const [resource, perSec] of Object.entries(CLICKS_PER_SEC)) {
+    // Long steps click in one go; each click's power is the same anyway.
+    const clicks = Math.round(perSec * dt);
+    for (let i = 0; i < clicks; i++) {
+      state = act(state, {
+        type: 'MINE',
+        resource: resource as keyof typeof CLICKS_PER_SEC,
+      });
+    }
+  }
+  state = advanceBy(state, dt, { maxStepSec: dt });
+  if (state.sighting.active) state = act(state, { type: 'CLICK_SIGHTING' });
+  return shop(state);
+};
+
+export const simulate = (
+  seconds: number,
+  options: SimulateOptions = {}
+): SimulationResult => {
+  const { seed = 1, stepSec = 1, schedule } = options;
   let state = createInitialState(seed);
   const milestones: SimulationResult['milestones'] = {};
-  for (let t = 1; t <= seconds; t++) {
-    for (const [resource, n] of Object.entries(CLICKS_PER_SEC)) {
-      for (let i = 0; i < n; i++) {
-        state = next(state, {
-          type: 'MINE',
-          resource: resource as keyof typeof CLICKS_PER_SEC,
-        });
-      }
+  let t = 0;
+  while (t < seconds) {
+    const dayStart = Math.floor(t / DAY) * DAY;
+    const intoDay = t - dayStart;
+    if (!schedule || intoDay < schedule.activeSec) {
+      state = playStep(state, stepSec);
+      t += stepSec;
+    } else {
+      // Away: offline catch-up for up to offlineSec, then nothing.
+      const offline = Math.min(schedule.offlineSec, TIMING.maxOfflineSec);
+      state = shop(
+        advanceBy(state, offline, { events: false, maxStepSec: 10 })
+      );
+      t = dayStart + DAY;
     }
-    state = next(state, { type: 'TICK', dt: 1 });
-    state = shop(state);
     recordMilestones(state, t, milestones);
   }
   return { state, milestones };
 };
+
+/** Plot labels by tier, for test names and debugging. */
+export const tierLabel = (tier: number) =>
+  `${tier}: ${PLOTS[PLOT_IDS[tier - 1]].butterfly}`;

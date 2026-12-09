@@ -5,6 +5,7 @@
 import {
   ACHIEVEMENT_IDS,
   AchievementId,
+  BUFF_IDS,
   BUILDING_IDS,
   JOB_IDS,
   PLOT_IDS,
@@ -38,6 +39,31 @@ const isObject = (v: unknown): v is Json =>
 const num = (v: unknown, fallback = 0): number =>
   typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : fallback;
 
+/** Plots whose ids changed between save versions. */
+export const RENAMED_PLOTS: Record<string, string> = {
+  // v1's fourth plot; its Red-spotted Purple became the Tiger Swallowtail.
+  cottonwood: 'blackCherry',
+};
+
+const renameKeys = (value: unknown): unknown => {
+  if (!isObject(value)) return value;
+  return Object.fromEntries(
+    Object.entries(value).map(([k, v]) => [RENAMED_PLOTS[k] ?? k, v])
+  );
+};
+
+/**
+ * v1 → v2: four plots became twenty species. Plots keep their host plant;
+ * cottonwood moves to black cherry. Species added in between start locked
+ * but can still be bought in order. Crystal Vaults become Crystal Lenses
+ * under the same id, so nothing else changes.
+ */
+export const migrateV1 = (data: Json): Json => ({
+  ...data,
+  plots: renameKeys(data.plots),
+  version: 2,
+});
+
 /**
  * v0: the pre-engine save (`butterflyClickerSave` with currency, gnomeData,
  * unlocks, …) or the even older per-key values. Butterflies and caterpillars
@@ -45,10 +71,11 @@ const num = (v: unknown, fallback = 0): number =>
  */
 export const migrateV0 = (data: Json, seed: number): GameState => {
   const base = createInitialState(seed);
-  const plots = isObject(data.plots) ? data.plots : {};
-  const unlocks = isObject(data.unlocks) ? data.unlocks : {};
-  const inventory = isObject(data.inventory) ? data.inventory : {};
-  const kaleidoscopes = isObject(data.kaleidoscopes) ? data.kaleidoscopes : {};
+  const byPlot = (v: unknown) => (isObject(v) ? (renameKeys(v) as Json) : {});
+  const plots = byPlot(data.plots);
+  const unlocks = byPlot(data.unlocks);
+  const inventory = byPlot(data.inventory);
+  const kaleidoscopes = byPlot(data.kaleidoscopes);
   const gnomes = isObject(data.gnomeData) ? data.gnomeData : {};
 
   const plotState = Object.fromEntries(
@@ -145,6 +172,10 @@ export const sanitize = (state: GameState): GameState => {
       (id): id is AchievementId =>
         (ACHIEVEMENT_IDS as readonly string[]).includes(id)
     ),
+    buffs: (Array.isArray(state.buffs) ? state.buffs : []).filter(
+      (b) =>
+        (BUFF_IDS as readonly string[]).includes(b?.id) && num(b.remaining) > 0
+    ),
     log: Array.isArray(state.log) ? state.log : [],
     rngSeed: num(state.rngSeed, fresh.rngSeed) >>> 0,
     offlineSummary: null,
@@ -153,13 +184,13 @@ export const sanitize = (state: GameState): GameState => {
 
 export const migrate = (data: unknown, seed = Date.now()): GameState => {
   if (!isObject(data)) return createInitialState(seed);
-  let state: GameState =
-    typeof data.version === 'number'
-      ? mergeDeep(createInitialState(seed), data as Partial<GameState>)
-      : migrateV0(data, seed);
-  // Future: if (state.version < 2) state = migrateV1toV2(state); …
-  state = sanitize(state);
-  return state;
+  if (typeof data.version !== 'number') return sanitize(migrateV0(data, seed));
+  let json = data;
+  if ((json.version as number) < 2) json = migrateV1(json);
+  // Future: if (json.version < 3) json = migrateV2(json); …
+  return sanitize(
+    mergeDeep(createInitialState(seed), json as Partial<GameState>)
+  );
 };
 
 export const serialize = (state: GameState, now = Date.now()): string => {

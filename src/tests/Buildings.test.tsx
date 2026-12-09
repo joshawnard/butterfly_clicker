@@ -13,22 +13,34 @@ describe('<Buildings />', () => {
 
   test('building storage raises the cap and the next price', async () => {
     const { user } = renderGame({
-      resources: { crystalis: 1000 },
+      resources: { crystalis: 1000, water: 100 },
       plots: { cabbage: { unlocked: true } },
     });
     await openTab(user, 'Village');
-    const row = screen.getByTestId('building-crystalVault');
+    const row = screen.getByTestId('building-waterTrough');
     expect(row).toHaveTextContent('×0');
 
     await user.click(
-      screen.getByRole('button', { name: 'Build Crystal Vault' })
+      screen.getByRole('button', { name: 'Build Water Trough' })
     );
 
     expect(row).toHaveTextContent('×1');
-    expect(row).toHaveTextContent('🔮 460');
-    expect(screen.getByTestId('resource-crystalis')).toHaveTextContent(
-      '/ 2,000'
+    expect(row).toHaveTextContent('🔮 173');
+    expect(screen.getByTestId('resource-water')).toHaveTextContent('/ 750');
+  });
+
+  test('Crystal Lenses boost garden income', async () => {
+    const { user } = renderGame({
+      resources: { crystalis: 1000 },
+      plots: { cabbage: { unlocked: true, kaleidoscopes: 50 } },
+    });
+    await openTab(user, 'Village');
+    const before = screen.getByTitle('Garden income').textContent;
+    await user.click(
+      screen.getByRole('button', { name: 'Build Crystal Lens' })
     );
+    expect(screen.getByTestId('building-crystalVault')).toHaveTextContent('×1');
+    expect(screen.getByTitle('Garden income').textContent).not.toBe(before);
   });
 
   test('unaffordable buildings are disabled and show the short resource', async () => {
