@@ -686,6 +686,23 @@ textarea {
 
 .plot-head .band-badge {
   margin-left: auto;
+  align-self: flex-start;
+}
+
+.plot-title .species {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+}
+
+.species-unknown {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.psprite {
+  flex-shrink: 0;
+  image-rendering: pixelated;
 }
 
 .species {
