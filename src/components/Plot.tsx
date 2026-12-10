@@ -5,10 +5,15 @@ import { BANDS, PLOTS, PlotId } from '../game/config';
 import { canAfford, caterpillarCap, seedCost } from '../game/selectors';
 import BuyPlotButton from './BuyPlotButton';
 import ButterflySprite from './ButterflySprite';
+import PlantSprite from './PlantSprite';
 import CostLabel from './CostLabel';
 import MoveKaleidoscopeButton from './MoveKaleidoscopeButton';
 import PlantSeedButton from './PlantSeedButton';
 import ProgressBar from './ProgressBar';
+
+/** Plants draw a little larger than their butterflies (28px vs ~20px). */
+const PLANT_PIXEL = 1.75;
+const BUTTERFLY_PIXEL = 1.25;
 
 const Plot = ({ plot }: { plot: PlotId }) => {
   const { state, dispatch, fmt } = useGame();
@@ -22,8 +27,18 @@ const Plot = ({ plot }: { plot: PlotId }) => {
     return (
       <article className="plot plot-locked" data-testid={`plot-unlock-${plot}`}>
         <div className="plot-head">
-          <ButterflySprite id={plot} pixel={1.5} className="silhouette" />
-          <h3>{host}</h3>
+          <PlantSprite id={plot} pixel={PLANT_PIXEL} />
+          <div className="plot-title">
+            <h3>{host}</h3>
+            <span className="species species-unknown">
+              <ButterflySprite
+                id={plot}
+                pixel={BUTTERFLY_PIXEL}
+                className="silhouette"
+              />
+              Undiscovered
+            </span>
+          </div>
           <span className={`band-badge band-${def.band}`}>{band.rarity}</span>
         </div>
         <BuyPlotButton plot={plot} />
@@ -38,10 +53,13 @@ const Plot = ({ plot }: { plot: PlotId }) => {
   return (
     <article className="plot" data-testid={`unlocked-plot-section-${plot}`}>
       <div className="plot-head">
-        <ButterflySprite id={plot} pixel={1.5} animate />
+        <PlantSprite id={plot} pixel={PLANT_PIXEL} />
         <div className="plot-title">
           <h3>{host}</h3>
-          <span className="species">{def.butterfly}</span>
+          <span className="species">
+            <ButterflySprite id={plot} pixel={BUTTERFLY_PIXEL} animate />
+            {def.butterfly}
+          </span>
         </div>
         <span className={`band-badge band-${def.band}`}>{band.rarity}</span>
       </div>

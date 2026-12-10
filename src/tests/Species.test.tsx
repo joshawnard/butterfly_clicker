@@ -35,11 +35,24 @@ describe('plots by band', () => {
     expect(within(card).getByText('Declining')).toBeInTheDocument();
   });
 
-  test('unlocked plots show their butterfly sprite and name', () => {
+  test('unlocked plots show their plant and butterfly sprites', () => {
     renderGame({ plots: unlockedThrough(1) });
     const card = screen.getByTestId('unlocked-plot-section-cabbage');
     expect(card).toHaveTextContent(PLOTS.cabbage.butterfly);
     expect(card.querySelector('[data-sprite="cabbage"]')).not.toBeNull();
+    const plant = card.querySelector('[data-plant="cabbage"]')!;
+    const butterfly = card.querySelector('[data-sprite="cabbage"]')!;
+    expect(Number(plant.getAttribute('width'))).toBeGreaterThan(
+      Number(butterfly.getAttribute('width'))
+    );
+  });
+
+  test('locked plots show the plant, with the butterfly still a mystery', () => {
+    renderGame();
+    const card = screen.getByTestId('plot-unlock-clover');
+    expect(card.querySelector('[data-plant="clover"]')).not.toBeNull();
+    expect(card).toHaveTextContent('Undiscovered');
+    expect(card).not.toHaveTextContent(PLOTS.clover.butterfly);
   });
 });
 
