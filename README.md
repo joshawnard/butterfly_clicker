@@ -6,8 +6,8 @@ An incremental game about raising real North American butterflies. Plant host pl
 
 ## How to play
 
-1. **Mine** Crystalis, fertilizer and water by clicking.
-2. **Unlock a plot** for a species' host plant, buy seeds and **plant** them with fertilizer. Plants drink water.
+1. **Gather** by clicking: mine Crystalis, compost fertilizer, fetch water and forage mushrooms.
+2. **Unlock a plot** for a species' host plant, buy seeds and **plant** them with fertilizer. Plants drink water, and rarer plants drink more (each species ×1.1 the one before). Clay Irrigation I–IV and Spring Wells, which draw water with no gnomes, ease the late-game load.
 3. Plants spawn **caterpillars**, which hatch into **butterflies**.
 4. **Release** a group of butterflies into the Flower Garden. Each group earns Crystalis every second, and each release costs a little more than the last. Every group, even of the commonest species, also adds a small **pollinator bonus** to all garden income.
 5. Spend Crystalis on the next species, more plants, upgrades and buildings.
@@ -15,6 +15,7 @@ An incremental game about raising real North American butterflies. Plant host pl
 As the garden grows:
 
 - **Gnome Village**: hire gnomes, house them and give them jobs. They gather water, fertilizer and Crystalis, defend against aphids and wasps, and find raw materials.
+- **Mushrooms** feed the gnomes. Gather them by clicking or with **Foragers**; every gnome eats 0.2 a second, and each new hire costs Mushrooms too. If the pantry runs dry, gnomes get unhappy at once and, after 30 seconds, start leaving (idle ones first). Baskets and Root Cellars add storage. Grow eight real North American mushroom kinds (Oyster to King Bolete): each boosts Foragers and adds a perk, and appears in the **Mushroom Garden**.
 - **Materials**: every mine click has a small chance to turn up a raw good (Geodes, Worm Castings or Clay), and gnomes can collect them once you learn how. Each workshop is unlocked by its own craft upgrade (Gem Cutting, Soil Mixing, Pottery) and turns raw goods into Prisms, Rich Loam and Clay Pots. From the Garden band on, species need these as **habitat** before you can unlock them, and they pay for bigger homes, extra storage and the later upgrades.
 - **Storage**: caps grow in small steps while each storage building costs more than the last, so storage stays a choice all game.
 - **Species upgrades**: six per species, each doubling its income, unlocked as you release more groups. The last three also need refined goods.

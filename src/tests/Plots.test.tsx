@@ -142,3 +142,21 @@ describe('game loop', () => {
     expect(screen.getByText(/Caterpillars: [1-9]/)).toBeInTheDocument();
   });
 });
+
+describe('plot water use', () => {
+  test('each card shows what its plants drink', () => {
+    renderGame({
+      plots: {
+        cabbage: { unlocked: true, plants: 5 },
+        clover: { unlocked: true, plants: 0 },
+      },
+    });
+    expect(screen.getByTestId('plot-water-cabbage')).toHaveTextContent(
+      '💧 0.4/s (0.08 each)'
+    );
+    // Rarer plants drink more, even before any are planted.
+    expect(screen.getByTestId('plot-water-clover')).toHaveTextContent(
+      '💧 0/s (0.09 each)'
+    );
+  });
+});

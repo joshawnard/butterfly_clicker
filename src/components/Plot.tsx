@@ -2,7 +2,13 @@ import React from 'react';
 
 import { useGame } from '../useGame';
 import { BANDS, PLOTS, PlotId } from '../game/config';
-import { canAfford, caterpillarCap, seedCost } from '../game/selectors';
+import {
+  canAfford,
+  caterpillarCap,
+  plotWaterUse,
+  seedCost,
+  waterPerPlant,
+} from '../game/selectors';
 import BuyPlotButton from './BuyPlotButton';
 import ButterflySprite from './ButterflySprite';
 import PlantSprite from './PlantSprite';
@@ -80,8 +86,16 @@ const Plot = ({ plot }: { plot: PlotId }) => {
 
       <PlantSeedButton plotName={plot} />
 
-      <div className="plot-stat">
+      <div className="plot-stat plot-stat-row">
         <span>Plants: {plants}</span>
+        <span
+          className="plot-water"
+          data-testid={`plot-water-${plot}`}
+          title={`Each ${host} plant drinks ${waterPerPlant(state, plot).toFixed(2)} water/s`}
+        >
+          💧 {plotWaterUse(state, plot).toFixed(plants > 0 ? 1 : 0)}/s
+          <small> ({waterPerPlant(state, plot).toFixed(2)} each)</small>
+        </span>
       </div>
 
       {plants > 0 && (

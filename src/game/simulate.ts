@@ -9,6 +9,7 @@ import {
   BuildingId,
   Cost,
   JOB_IDS,
+  JOBS,
   JobId,
   PLOTS,
   PLOT_IDS,
@@ -24,14 +25,17 @@ import {
   availableBuildings,
   availableUpgrades,
   buildingCost,
+  buildingProduction,
   canAfford,
   gardenIncome,
   hasUpgrade,
   hatchRate,
+  gnomeUpkeep,
   hireCost,
   housing,
   isJobAvailable,
   isPlotPurchasable,
+  jobEfficiency,
   jobSlots,
   plantCost,
   plantWaterUse,
@@ -81,7 +85,12 @@ export interface SimulateOptions {
 }
 
 const DAY = 24 * 60 * 60;
-const CLICKS_PER_SEC = { crystalis: 3, fertilizer: 1, water: 1 } as const;
+const CLICKS_PER_SEC = {
+  crystalis: 3,
+  fertilizer: 1,
+  water: 1,
+  mushrooms: 1,
+} as const;
 
 const act = (state: GameState, action: GameAction) =>
   gameReducer(state, action);
@@ -172,11 +181,38 @@ const desiredJobs = (state: GameState): Record<JobId, number> => {
     jobs[job] += k;
     left -= k;
   };
+  // Feed everyone first, with 15% to spare (one more if the pantry is low).
+  const perForager =
+    JOBS.forager.produces!.rate * jobEfficiency(state, 'forager');
+  const lowPantry =
+    state.resources.mushrooms < resourceCap(state, 'mushrooms') * 0.25;
+  take(
+    'forager',
+    Math.ceil((gnomeUpkeep(state) * 1.15) / Math.max(1e-9, perForager)) +
+      (lowPantry ? 1 : 0)
+  );
   for (const job of ['gemCutter', 'soilMixer', 'potter'] as JobId[]) {
     take(job, Math.floor(state.population / 6) + 1);
   }
-  take('waterCarrier', Math.ceil((plantWaterUse(state) * 1.5) / 0.5) + 1);
-  take('composter', Math.ceil(left * 0.4));
+  // Enough water with 30% to spare, at what a carrier really brings in.
+  const perCarrier =
+    JOBS.waterCarrier.produces!.rate * jobEfficiency(state, 'waterCarrier');
+  take(
+    'waterCarrier',
+    Math.ceil(
+      Math.max(
+        0,
+        plantWaterUse(state) * 1.3 - buildingProduction(state, 'water')
+      ) / Math.max(1e-9, perCarrier)
+    ) + 1
+  );
+  // Seeds waiting for fertilizer: compost harder until they're planted.
+  const fertilizerShort = PLOT_IDS.some(
+    (id) =>
+      state.plots[id].seeds > 0 &&
+      plantCost(state, id).fertilizer! > state.resources.fertilizer
+  );
+  take('composter', Math.ceil(left * (fertilizerShort ? 0.6 : 0.4)));
   take('crystalMiner', Math.ceil(left * 0.6));
   take('gardener', left);
   return jobs;
@@ -263,12 +299,14 @@ const shop = (start: GameState): GameState => {
       ) {
         state = act(state, { type: 'RELEASE', plot });
       }
-      if (
-        state.plots[plot].seeds > 0 &&
-        canAfford(state, plantCost(state, plot))
-      ) {
-        state = act(state, { type: 'PLANT', plot });
-      }
+    }
+    // Plant the newest species with seeds waiting, saving fertilizer for it
+    // rather than spending it on older, cheaper plants.
+    const planting = [...PLOT_IDS]
+      .reverse()
+      .find((id) => state.plots[id].seeds > 0);
+    if (planting && canAfford(state, plantCost(state, planting))) {
+      state = act(state, { type: 'PLANT', plot: planting });
     }
 
     const locked = nextLockedPlot(state);
@@ -304,6 +342,25 @@ const shop = (start: GameState): GameState => {
     const short = storageShortfall(state);
     if (short.some((id) => RESOURCES[id].kind !== 'base')) {
       state = tryBuild(state, 'materialShed');
+    }
+    if (
+      short.includes('mushrooms') ||
+      hireCost(state).mushrooms! > resourceCap(state, 'mushrooms') * 0.8
+    ) {
+      state = buildCheapest(state, ['mushroomBasket', 'rootCellar']);
+    }
+
+    // Spring Wells water the garden without tying up gnomes, but never
+    // with Clay Pots the next species' habitat needs.
+    const nextPlot = nextLockedPlot(state);
+    const potsKept = nextPlot ? (PLOTS[nextPlot].habitatCost.clayPots ?? 0) : 0;
+    if (
+      plantWaterUse(state) > 0 &&
+      state.resources.clayPots -
+        (buildingCost(state, 'springWell').clayPots ?? 0) >=
+        potsKept
+    ) {
+      state = tryBuild(state, 'springWell');
     }
 
     // Gnomes: workshops, housing, hiring and jobs.

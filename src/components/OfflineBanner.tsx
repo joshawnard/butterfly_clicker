@@ -27,6 +27,12 @@ const OfflineBanner = () => {
         {summary.butterfliesHatched >= 1 && (
           <li>🦋 {fmt(summary.butterfliesHatched)} butterflies hatched</li>
         )}
+        {(summary.gnomesLeft ?? 0) > 0 && (
+          <li className="warn">
+            🍄 {summary.gnomesLeft} hungry{' '}
+            {summary.gnomesLeft === 1 ? 'gnome' : 'gnomes'} left the village
+          </li>
+        )}
         {gained.length === 0 && summary.butterfliesHatched < 1 && (
           <li>Nothing much happened.</li>
         )}

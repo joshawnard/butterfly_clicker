@@ -4,6 +4,7 @@ import Achievements from './components/Achievements';
 import Buildings from './components/Buildings';
 import FlowerGarden from './components/FlowerGarden';
 import Gnomes from './components/Gnomes';
+import MushroomGarden from './components/MushroomGarden';
 import Journal, { Toast } from './components/Journal';
 import MaterialsPanel from './components/MaterialsPanel';
 import OfflineBanner from './components/OfflineBanner';
@@ -156,10 +157,13 @@ const Game = () => {
           >
             {active === 'garden' && <Plots />}
             {active === 'village' && (
-              <div className="two-col">
-                <Gnomes />
-                <Buildings />
-              </div>
+              <>
+                <MushroomGarden />
+                <div className="two-col">
+                  <Gnomes />
+                  <Buildings />
+                </div>
+              </>
             )}
             {active === 'upgrades' && <Store />}
             {active === 'progress' && <Achievements />}

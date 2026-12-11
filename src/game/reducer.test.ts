@@ -1,4 +1,4 @@
-import { PLOTS, POLLINATOR_BONUS } from './config';
+import { GNOMES, PLOTS, POLLINATOR_BONUS } from './config';
 import { gameReducer, normalizeJobs } from './reducer';
 import {
   buildingCost,
@@ -188,7 +188,7 @@ describe('RELEASE', () => {
 
 describe('gnomes', () => {
   const village = makeState({
-    resources: { crystalis: 10_000 },
+    resources: { crystalis: 10_000, mushrooms: 200 },
     upgrades: ['gnomeVillage'],
     buildings: { gnomeHut: 1 },
   });
@@ -207,6 +207,11 @@ describe('gnomes', () => {
     expect(s.population).toBe(1);
     expect(s.resources.crystalis).toBe(9500);
     expect(hireCost(s).crystalis).toBe(575);
+    // Each gnome also needs Mushrooms: 15 × growth^n.
+    expect(s.resources.mushrooms).toBe(185);
+    expect(hireCost(s).mushrooms).toBe(
+      Math.ceil(15 * GNOMES.hireMushroomGrowth)
+    );
   });
 
   test('housing limits population', () => {
@@ -286,7 +291,7 @@ describe('BUILD', () => {
 describe('BUY_UPGRADE', () => {
   test('buys once, needs its prerequisites', () => {
     let s = makeState({
-      resources: { crystalis: 5000 },
+      resources: { crystalis: 5000, mushrooms: 100 },
       plots: { cabbage: { unlocked: true } },
     });
     s = run(s, { type: 'BUY_UPGRADE', upgrade: 'ironPickaxes' });

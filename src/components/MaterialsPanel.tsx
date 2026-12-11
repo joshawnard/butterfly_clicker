@@ -44,7 +44,7 @@ const MaterialRow = ({ id }: { id: ResourceId }) => {
 };
 
 /**
- * Raw goods turn up from mine clicks from the start; gnomes can collect them
+ * Raw goods turn up from gathering by hand from the start; gnomes can collect them
  * once their discovery is bought. Each raw good sits with the refined good
  * its workshop makes, which appears once that workshop's craft is learned.
  */
@@ -73,8 +73,8 @@ const MaterialsPanel = () => {
         ))}
       </ul>
       <p className="hint">
-        Mine clicks sometimes turn up raw goods. Gnomes can collect them too,
-        and workshops refine them.
+        Gathering by hand sometimes turns up raw goods. Gnomes can collect them
+        too, and workshops refine them.
       </p>
     </section>
   );

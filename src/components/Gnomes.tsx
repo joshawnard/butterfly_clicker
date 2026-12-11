@@ -1,7 +1,7 @@
 import React from 'react';
 
 import { useGame } from '../useGame';
-import { BUILDINGS, JOBS, JobId } from '../game/config';
+import { BUILDINGS, GNOME_UPKEEP, JOBS, JobId } from '../game/config';
 import {
   availableJobs,
   canAfford,
@@ -10,10 +10,12 @@ import {
   hireCost,
   housing,
   jobSlots,
+  mushroomBalance,
   settlementTitle,
   unemployed,
   workMultiplier,
 } from '../game/selectors';
+import { formatRate } from '../game/format';
 import CostLabel from './CostLabel';
 
 const JobRow = ({ job }: { job: JobId }) => {
@@ -64,6 +66,7 @@ const Gnomes = () => {
   const gatherers = jobs.filter((j) => !JOBS[j].building);
   const specialists = jobs.filter((j) => JOBS[j].building);
   const mood = happiness(state);
+  const food = mushroomBalance(state);
 
   return (
     <section className="card" data-testid="gnomes">
@@ -79,6 +82,21 @@ const Gnomes = () => {
         Happiness: {Math.round(mood)}% ({workMultiplier(state).toFixed(2)}×
         work)
       </div>
+      <div
+        data-testid="food-balance"
+        title="Each gnome eats Mushrooms. Foragers gather them."
+      >
+        Food:{' '}
+        <span className={food < 0 ? 'rate down' : 'rate up'}>
+          {formatRate(food)} 🍄/s
+        </span>
+      </div>
+      {state.hunger.starving && state.population > 0 && (
+        <div className="warn" role="status" data-testid="hunger-warning">
+          Your gnomes are hungry! Gnomes start leaving after{' '}
+          {Math.ceil(GNOME_UPKEEP.graceSec)}s without food.
+        </div>
+      )}
       <button
         disabled={state.population >= room || !canAfford(state, cost)}
         onClick={() => dispatch({ type: 'HIRE_GNOME' })}
