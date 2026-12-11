@@ -1080,7 +1080,7 @@ textarea {
     display: none;
   }
 
-  /* Gather becomes a compact strip of three tiles. */
+  /* Gather becomes a compact 2×2 grid of tiles. */
   .gather {
     padding: 0.75rem;
   }
@@ -1091,7 +1091,7 @@ textarea {
   }
 
   .resource-list {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0.5rem;
   }
 
@@ -1111,8 +1111,17 @@ textarea {
     font-size: 1rem;
   }
 
+  /* Storage on the left, the rate on the right, on one line. */
+  .resource-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 0.35rem;
+    white-space: nowrap;
+  }
+
   .resource-meta .rate {
-    display: none;
+    font-weight: 600;
   }
 
   .mine-gain {

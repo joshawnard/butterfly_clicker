@@ -79,7 +79,10 @@ const ResourceCard = ({ id }: { id: BaseResourceId }) => {
           {Number.isFinite(cap) ? `/ ${fmt(cap)}` : 'no limit'}
           {full && ' full'}
         </span>
-        <span className={rate > 0 ? 'rate up' : 'rate'}>
+        <span
+          className={rate > 0 ? 'rate up' : rate < 0 ? 'rate down' : 'rate'}
+          data-testid={`rate-${id}`}
+        >
           {formatRate(rate)}/s
         </span>
       </div>
