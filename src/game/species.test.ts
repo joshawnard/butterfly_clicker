@@ -154,11 +154,11 @@ describe('species upgrades', () => {
     expect([...steps].sort((a, b) => a - b)).toEqual(steps);
   });
 
-  test('the last three steps also need refined goods from the village', () => {
+  test('the last three steps also need goods from the village', () => {
     expect(Object.keys(UPGRADES['cabbage.rearingTent'].cost)).toEqual([
       'crystalis',
     ]);
-    expect(UPGRADES['cabbage.waystation'].cost.richLoam).toBeGreaterThan(0);
+    expect(UPGRADES['cabbage.waystation'].cost.wormCastings).toBeGreaterThan(0);
     expect(UPGRADES['cabbage.citizenScience'].cost.prisms).toBeGreaterThan(0);
     // Habitat Restoration uses the species' own habitat goods.
     expect(UPGRADES['coontie.habitatRestoration'].cost.prisms).toBeGreaterThan(

@@ -65,7 +65,7 @@ describe('the Shrine tab', () => {
     expect(within(wonder).getByTestId('job-builder')).toHaveTextContent('1');
     expect(screen.getByTestId('wonder-eta')).toHaveTextContent(/labor\/s/);
     expect(screen.getByTestId('wonder-material-prisms')).toHaveTextContent(
-      '0 / 2,000 Prisms'
+      '0 / 2,000 Amber'
     );
     expect(screen.getByTestId('wonder-sprite-sun')).toHaveAttribute(
       'data-built',
