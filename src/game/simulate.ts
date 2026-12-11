@@ -7,11 +7,13 @@
 import {
   BUILDINGS,
   BuildingId,
+  Cost,
   JOB_IDS,
   JobId,
   PLOTS,
   PLOT_IDS,
   PlotId,
+  RESOURCES,
   ResourceId,
   TIMING,
   UPGRADES,
@@ -52,7 +54,10 @@ export type Milestone =
   | 'gnomeVillage'
   | 'firstGnome'
   | 'firstRelease'
-  | 'firstSighting';
+  | 'firstSighting'
+  /** Crystalis in hand first reached 1e12 (trillions) or 1e15 (quadrillions). */
+  | 'bank:1e12'
+  | 'bank:1e15';
 
 export interface SimulationResult {
   state: GameState;
@@ -145,7 +150,8 @@ const candidates = (state: GameState): Candidate[] => {
     list.push({
       cost: buildingCost(state, 'crystalVault').crystalis!,
       value:
-        (gardenIncome(state) / Math.max(1e-9, gardenMultiplier(state))) * 0.02,
+        (gardenIncome(state) / Math.max(1e-9, gardenMultiplier(state))) *
+        BUILDINGS.crystalVault.gardenIncome!,
       buy: (s) => act(s, { type: 'BUILD', building: 'crystalVault' }),
     });
   }
@@ -214,13 +220,35 @@ const tryUpgrade = (state: GameState, upgrade: UpgradeId): GameState => {
   return act(state, { type: 'BUY_UPGRADE', upgrade });
 };
 
-/** Habitat goods the next plot needs that storage can't hold yet. */
-const habitatShortfall = (state: GameState): ResourceId[] => {
+/**
+ * Goods that the next plot, or any upgrade on offer, needs more of than
+ * storage can hold: the bot builds storage until they fit.
+ */
+const storageShortfall = (state: GameState): ResourceId[] => {
   const plot = nextLockedPlot(state);
-  if (!plot) return [];
-  return (Object.entries(PLOTS[plot].habitatCost) as [ResourceId, number][])
-    .filter(([id, n]) => n > resourceCap(state, id))
-    .map(([id]) => id);
+  const wanted: Cost[] = availableUpgrades(state).map(
+    (id) => UPGRADES[id].cost
+  );
+  if (plot) wanted.push(PLOTS[plot].habitatCost);
+  const short = new Set<ResourceId>();
+  for (const cost of wanted) {
+    for (const [id, n] of Object.entries(cost) as [ResourceId, number][]) {
+      if (n > resourceCap(state, id)) short.add(id);
+    }
+  }
+  return [...short];
+};
+
+/** Builds whichever of `options` is affordable and cheapest in Crystalis. */
+const buildCheapest = (state: GameState, options: BuildingId[]) => {
+  const open = options
+    .filter((b) => availableBuildings(state).includes(b))
+    .filter((b) => canAfford(state, buildingCost(state, b)))
+    .sort(
+      (a, b) =>
+        buildingCost(state, a).crystalis! - buildingCost(state, b).crystalis!
+    );
+  return open.length > 0 ? tryBuild(state, open[0]) : state;
 };
 
 const shop = (start: GameState): GameState => {
@@ -271,9 +299,10 @@ const shop = (start: GameState): GameState => {
       )
     );
     if (fertNeed > resourceCap(state, 'fertilizer') * 0.8) {
-      state = tryBuild(state, 'compostBin');
+      state = buildCheapest(state, ['compostBin', 'leafSilo']);
     }
-    if (habitatShortfall(state).length > 0) {
+    const short = storageShortfall(state);
+    if (short.some((id) => RESOURCES[id].kind !== 'base')) {
       state = tryBuild(state, 'materialShed');
     }
 
@@ -285,8 +314,10 @@ const shop = (start: GameState): GameState => {
         }
       }
       if (state.population >= housing(state)) {
+        // Best value per gnome among the homes it can pay for right now.
         const homes = availableBuildings(state).filter(
-          (b) => BUILDINGS[b].housing
+          (b) =>
+            BUILDINGS[b].housing && canAfford(state, buildingCost(state, b))
         );
         const cheapest = homes.sort(
           (a, b) =>
@@ -328,6 +359,8 @@ const recordMilestones = (
     PLOT_IDS.some((id) => state.plots[id].kaleidoscopes > 0)
   );
   mark('firstSighting', state.stats.sightingsClicked > 0);
+  mark('bank:1e12', state.resources.crystalis >= 1e12);
+  mark('bank:1e15', state.resources.crystalis >= 1e15);
 };
 
 /** One active step: clicks, a tick, a sighting click and shopping. */

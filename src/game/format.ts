@@ -16,11 +16,13 @@ const SUFFIXES = [
 
 /**
  * Rounds down for display. 'short' abbreviates from 10,000 up (12.3K, 4.56M);
- * 'full' always shows the whole number with separators.
+ * 'full' always shows the whole number with separators. `precise` keeps one
+ * more significant digit (12.34K) so small changes to big rates still show.
  */
 export const formatNumber = (
   value: number,
-  style: 'short' | 'full' = 'short'
+  style: 'short' | 'full' = 'short',
+  precise = false
 ): string => {
   if (!Number.isFinite(value)) return '∞';
   const sign = value < 0 ? '-' : '';
@@ -36,7 +38,7 @@ export const formatNumber = (
     return `${sign}${mantissa}e${exponent}`;
   }
   const scaled = abs / 1000 ** tier;
-  const digits = scaled >= 100 ? 0 : scaled >= 10 ? 1 : 2;
+  const digits = (scaled >= 100 ? 0 : scaled >= 10 ? 1 : 2) + (precise ? 1 : 0);
   const factor = 10 ** digits;
   const rounded = Math.floor(scaled * factor) / factor;
   return `${sign}${rounded.toFixed(digits)}${SUFFIXES[tier]}`;

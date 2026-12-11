@@ -70,7 +70,7 @@ describe('<Store /> upgrades', () => {
 
   test('buying an upgrade changes the displayed rate and removes it', async () => {
     const { user } = renderGame({
-      resources: { crystalis: 100 },
+      resources: { crystalis: 400 },
       plots: { cabbage: { unlocked: true } },
     });
     expect(

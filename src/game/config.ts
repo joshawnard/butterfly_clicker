@@ -35,7 +35,7 @@ export interface ResourceDef {
   kind: 'base' | 'raw' | 'refined';
   /** Infinity for Crystalis, which is never capped (like cookies). */
   baseCap: number;
-  /** Raw and refined goods stay hidden until this upgrade is owned. */
+  /** Refined goods stay hidden until their workshop's craft is owned. */
   discoveredBy?: UpgradeId;
 }
 
@@ -69,7 +69,6 @@ export const RESOURCES: Record<ResourceId, ResourceDef> = {
     icon: '🪨',
     kind: 'raw',
     baseCap: 200,
-    discoveredBy: 'geodeSifting',
   },
   wormCastings: {
     id: 'wormCastings',
@@ -77,7 +76,6 @@ export const RESOURCES: Record<ResourceId, ResourceDef> = {
     icon: '🪱',
     kind: 'raw',
     baseCap: 200,
-    discoveredBy: 'wormFarming',
   },
   clay: {
     id: 'clay',
@@ -85,7 +83,6 @@ export const RESOURCES: Record<ResourceId, ResourceDef> = {
     icon: '🟤',
     kind: 'raw',
     baseCap: 200,
-    discoveredBy: 'riverbankDigging',
   },
   prisms: {
     id: 'prisms',
@@ -93,7 +90,7 @@ export const RESOURCES: Record<ResourceId, ResourceDef> = {
     icon: '💎',
     kind: 'refined',
     baseCap: 100,
-    discoveredBy: 'geodeSifting',
+    discoveredBy: 'gemCutting',
   },
   richLoam: {
     id: 'richLoam',
@@ -101,7 +98,7 @@ export const RESOURCES: Record<ResourceId, ResourceDef> = {
     icon: '🟫',
     kind: 'refined',
     baseCap: 100,
-    discoveredBy: 'wormFarming',
+    discoveredBy: 'soilMixing',
   },
   clayPots: {
     id: 'clayPots',
@@ -109,14 +106,14 @@ export const RESOURCES: Record<ResourceId, ResourceDef> = {
     icon: '🏺',
     kind: 'refined',
     baseCap: 100,
-    discoveredBy: 'riverbankDigging',
+    discoveredBy: 'pottery',
   },
 };
 
 export const STARTING_RESOURCES: Record<ResourceId, number> = {
   crystalis: 0,
   fertilizer: 0,
-  water: 100,
+  water: 10,
   geodes: 0,
   wormCastings: 0,
   clay: 0,
@@ -143,7 +140,7 @@ export interface PlotDef {
   habitatCost: Cost;
   /** Crystalis for the first seed; each seed or plant after costs ×COST_GROWTH. */
   seedCost: number;
-  /** Fertilizer for the first plant; each later plant costs ×COST_GROWTH. */
+  /** Fertilizer for the first plant; each later plant costs ×PLANT_GROWTH. */
   plantFertilizerBase: number;
   /** Butterflies for the first release; release k costs base × RELEASE_GROWTH^k. */
   releaseBase: number;
@@ -157,21 +154,33 @@ export interface PlotDef {
  * take days, not minutes.
  */
 export const TIER_CURVE = {
-  unlockBase: 30,
-  unlockGrowth: 14,
-  unlockAccel: 1.01,
+  unlockBase: 50,
+  unlockGrowth: 5.5,
+  unlockAccel: 0.985,
   incomeBase: 1,
-  incomeGrowth: 8,
+  incomeGrowth: 1.9,
   incomeAccel: 1,
   seedShare: 1 / 5,
-  fertilizerBase: 10,
-  fertilizerGrowth: 1.45,
+  fertilizerBase: 15,
+  fertilizerGrowth: 1.5,
   releaseBase: 10,
   releaseGrowth: 1.25,
   /** Refined goods for the first species that needs habitat. */
-  habitatBase: 25,
-  habitatGrowth: 1.5,
+  habitatBase: 20,
+  habitatGrowth: 1.4,
+  /** Refined goods for a species' 4th–6th upgrades, ×STEP_GOODS each. */
+  speciesGoodsBase: 10,
+  speciesGoodsGrowth: 1.25,
 };
+
+/** Each extra plant in a plot needs this much more fertilizer. */
+export const PLANT_GROWTH = 1.2;
+
+/**
+ * Every released group, of any species, adds this share to garden income,
+ * so even the commonest butterflies keep nudging the total up.
+ */
+export const POLLINATOR_BONUS = 0.002;
 
 export const RELEASE_GROWTH = 1.12;
 
@@ -194,26 +203,34 @@ export const roundPrice = (n: number): number => {
 const curve = (base: number, growth: number, accel: number, i: number) =>
   base * growth ** i * accel ** ((i * (i - 1)) / 2);
 
-const FIRST_HABITAT_TIER = SPECIES.findIndex((s) => s.band === 'iconic');
+const FIRST_HABITAT_TIER = SPECIES.findIndex((s) => s.band === 'garden');
 
-/** Refined goods a species' habitat needs, by band and habitat type. */
-const habitatFor = (i: number): Cost => {
-  const species = SPECIES[i];
-  if (i < FIRST_HABITAT_TIER) return {};
-  const amount = roundPrice(
-    TIER_CURVE.habitatBase *
-      TIER_CURVE.habitatGrowth ** (i - FIRST_HABITAT_TIER)
-  );
-  if (species.band === 'iconic') return { richLoam: amount };
-  switch (species.habitat) {
+/** The refined goods that rebuild a species' kind of habitat. */
+const habitatGoods = (i: number): ResourceId[] => {
+  switch (SPECIES[i].habitat) {
     case 'wetland':
-      return { clayPots: amount };
+      return ['clayPots'];
     case 'subtropical':
-      return { prisms: amount };
+      return ['prisms'];
+    case 'prairie':
+      return ['richLoam', 'clayPots'];
     default:
-      return { richLoam: amount, clayPots: amount };
+      return ['richLoam'];
   }
 };
+
+const goods = (ids: ResourceId[], amount: number): Cost =>
+  Object.fromEntries(ids.map((id) => [id, roundPrice(amount)]));
+
+/** Refined goods to unlock a species, from the Garden band on. */
+const habitatFor = (i: number): Cost =>
+  i < FIRST_HABITAT_TIER
+    ? {}
+    : goods(
+        habitatGoods(i),
+        TIER_CURVE.habitatBase *
+          TIER_CURVE.habitatGrowth ** (i - FIRST_HABITAT_TIER)
+      );
 
 export const PLOTS = Object.fromEntries(
   SPECIES.map((species, i) => {
@@ -269,18 +286,40 @@ export const GROWTH = {
   caterpillarCapPerPlant: 10,
   /** Fraction of caterpillars that become butterflies per second. */
   hatchRate: 0.02,
-  /** Water each plant drinks per second. */
-  plantWaterUse: 0.02,
+  /** Water each plant drinks per second: enough that water runs short. */
+  plantWaterUse: 0.06,
   /** ± random variation applied to caterpillar spawning each tick. */
   jitter: 0.1,
 };
 
-/** Clicking "Mine Crystalis" gives clickFlat + clickPctOfIncome × income/s. */
-export const CLICK = { flat: 1, pctOfIncome: 0.05 };
+/**
+ * Clicking "Mine Crystalis" gives clickFlat + clickPctOfIncome × income/s.
+ * Every mine click also has a `rawChance` of turning up one raw good.
+ */
+export const CLICK = { flat: 1, pctOfIncome: 0.05, rawChance: 0.02 };
+
+/** Which raw good each mine button can turn up. */
+export const CLICK_RAW: Record<BaseResourceId, ResourceId> = {
+  crystalis: 'geodes',
+  fertilizer: 'wormCastings',
+  water: 'clay',
+};
+
+/** Raw goods, what their workshop refines them into, and the craft for it. */
+export const MATERIAL_PAIRS = [
+  { raw: 'geodes', refined: 'prisms', craft: 'gemCutting' },
+  { raw: 'wormCastings', refined: 'richLoam', craft: 'soilMixing' },
+  { raw: 'clay', refined: 'clayPots', craft: 'pottery' },
+] as const satisfies readonly {
+  raw: ResourceId;
+  refined: ResourceId;
+  craft: UpgradeId;
+}[];
 
 // ------------------------------------------------------------------ gnomes
 
-export const GNOMES = { hireBaseCost: 100 };
+/** The nth gnome costs hireBaseCost × hireGrowth^n Crystalis. */
+export const GNOMES = { hireBaseCost: 500, hireGrowth: 1.15 };
 
 export const HAPPINESS = {
   base: 60,
@@ -487,6 +526,7 @@ export const BUILDING_IDS = [
   'burrowHouse',
   'crystalVault',
   'compostBin',
+  'leafSilo',
   'waterTrough',
   'rainBarrel',
   'materialShed',
@@ -502,14 +542,26 @@ export interface BuildingDef {
   description: string;
   category: 'housing' | 'garden' | 'storage' | 'workshop';
   baseCost: Cost;
+  /** Each one built raises the next one's price by this factor. */
+  costGrowth?: number;
   requires: Requirement;
   housing?: number;
-  /** Share of the base cap each one adds, compounding: 0.5 is ×1.5 each. */
+  /** Share of the cap each one adds, compounding: 0.2 is ×1.2 each. */
   storage?: Partial<Record<ResourceId, number>>;
   /** Garden income each one adds: 0.02 is +2%. */
   gardenIncome?: number;
   workerSlots?: number;
 }
+
+/**
+ * Homes and storage get pricier fast, so they stay a choice all game.
+ * Bigger homes are cheaper per gnome and their price grows more slowly
+ * (tent ×1.35, hut ×1.3, cottage and burrow ×1.25), so they stay the
+ * better deal however many you have; their catch is refined goods.
+ */
+const STORAGE_GROWTH = 1.3;
+/** Sheds grow slower than their goods' caps, so you can always build one. */
+const SHED_GROWTH = 1.25;
 
 export const BUILDINGS: Record<BuildingId, BuildingDef> = {
   leafTent: {
@@ -517,88 +569,108 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
     label: 'Leaf Tent',
     description: 'Houses 2 gnomes.',
     category: 'housing',
-    baseCost: { crystalis: 50 },
+    baseCost: { crystalis: 60 },
+    costGrowth: 1.35,
     requires: VILLAGE,
     housing: 2,
   },
   gnomeHut: {
     id: 'gnomeHut',
     label: 'Gnome Hut',
-    description: 'Houses 3 gnomes.',
+    description: 'Houses 4 gnomes.',
     category: 'housing',
-    baseCost: { crystalis: 200 },
+    baseCost: { crystalis: 100 },
+    costGrowth: 1.3,
     requires: VILLAGE,
-    housing: 3,
+    housing: 4,
   },
   toadstoolCottage: {
     id: 'toadstoolCottage',
     label: 'Toadstool Cottage',
-    description: 'Houses 6 gnomes.',
+    description: 'Houses 8 gnomes.',
     category: 'housing',
-    baseCost: { crystalis: 600, clayPots: 10, richLoam: 10 },
+    baseCost: { crystalis: 160, clayPots: 8, richLoam: 8 },
+    costGrowth: 1.25,
     requires: { upgrades: ['wormFarming', 'riverbankDigging'] },
-    housing: 6,
+    housing: 8,
   },
   burrowHouse: {
     id: 'burrowHouse',
     label: 'Burrow House',
-    description: 'Houses 12 gnomes.',
+    description: 'Houses 16 gnomes.',
     category: 'housing',
-    baseCost: { crystalis: 900, prisms: 10, clayPots: 20 },
+    baseCost: { crystalis: 240, prisms: 8, clayPots: 16 },
+    costGrowth: 1.25,
     requires: { upgrades: ['geodeSifting', 'riverbankDigging'] },
-    housing: 12,
+    housing: 16,
   },
   // The id predates the Lens: old saves' vaults carry over as Lenses.
   crystalVault: {
     id: 'crystalVault',
     label: 'Crystal Lens',
-    description: 'Focuses sunlight on the garden: +2% garden income each.',
+    description: 'Focuses sunlight on the garden: +1.5% garden income each.',
     category: 'garden',
     baseCost: { crystalis: 400 },
     requires: { plotsUnlocked: 1 },
-    gardenIncome: 0.02,
+    gardenIncome: 0.015,
   },
   compostBin: {
     id: 'compostBin',
     label: 'Compost Bin',
-    description: 'Fertilizer storage ×1.5 each.',
+    description: 'Fertilizer storage ×1.2 each.',
     category: 'storage',
     baseCost: { crystalis: 150, fertilizer: 100 },
+    costGrowth: STORAGE_GROWTH,
     requires: { plotsUnlocked: 1 },
-    storage: { fertilizer: 0.5 },
+    storage: { fertilizer: 0.2 },
+  },
+  leafSilo: {
+    id: 'leafSilo',
+    label: 'Leaf-Litter Silo',
+    description: 'Fertilizer storage ×1.25 each.',
+    category: 'storage',
+    baseCost: { crystalis: 1000, richLoam: 10 },
+    costGrowth: STORAGE_GROWTH,
+    requires: { upgrades: ['wormFarming'] },
+    storage: { fertilizer: 0.25 },
   },
   waterTrough: {
     id: 'waterTrough',
     label: 'Water Trough',
-    description: 'Water storage ×1.5 each.',
+    description: 'Water storage ×1.2 each.',
     category: 'storage',
     baseCost: { crystalis: 150, water: 100 },
+    costGrowth: STORAGE_GROWTH,
     requires: { plotsUnlocked: 1 },
-    storage: { water: 0.5 },
+    storage: { water: 0.2 },
   },
   rainBarrel: {
     id: 'rainBarrel',
     label: 'Rain Barrel',
-    description: 'Water storage ×2 each.',
+    description: 'Water storage ×1.25 each.',
     category: 'storage',
     baseCost: { crystalis: 200, clayPots: 5 },
+    costGrowth: STORAGE_GROWTH,
     requires: { upgrades: ['riverbankDigging'] },
-    storage: { water: 1 },
+    storage: { water: 0.25 },
   },
   materialShed: {
     id: 'materialShed',
     label: 'Material Shed',
-    description: 'Raw and refined goods storage ×1.5 each.',
+    description: 'Raw and refined goods storage ×1.2 each.',
     category: 'storage',
-    baseCost: { crystalis: 800 },
-    requires: { plotsUnlocked: 3 },
+    baseCost: { crystalis: 800, geodes: 15, wormCastings: 15, clay: 15 },
+    costGrowth: SHED_GROWTH,
+    requires: {
+      upgrades: ['geodeSifting', 'wormFarming', 'riverbankDigging'],
+    },
     storage: {
-      geodes: 0.5,
-      wormCastings: 0.5,
-      clay: 0.5,
-      prisms: 0.5,
-      richLoam: 0.5,
-      clayPots: 0.5,
+      geodes: 0.2,
+      wormCastings: 0.2,
+      clay: 0.2,
+      prisms: 0.2,
+      richLoam: 0.2,
+      clayPots: 0.2,
     },
   },
   gemWorkshop: {
@@ -607,7 +679,7 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
     description: '2 Gem Cutter slots: Geodes → Prisms.',
     category: 'workshop',
     baseCost: { crystalis: 800, water: 200 },
-    requires: { upgrades: ['geodeSifting'] },
+    requires: { upgrades: ['gemCutting'] },
     workerSlots: 2,
   },
   pottingShed: {
@@ -616,7 +688,7 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
     description: '2 Soil Mixer slots: Worm Castings → Rich Loam.',
     category: 'workshop',
     baseCost: { crystalis: 600, fertilizer: 300 },
-    requires: { upgrades: ['wormFarming'] },
+    requires: { upgrades: ['soilMixing'] },
     workerSlots: 2,
   },
   potteryKiln: {
@@ -625,7 +697,7 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
     description: '2 Potter slots: Clay → Clay Pots.',
     category: 'workshop',
     baseCost: { crystalis: 600, water: 300 },
-    requires: { upgrades: ['riverbankDigging'] },
+    requires: { upgrades: ['pottery'] },
     workerSlots: 2,
   },
 };
@@ -643,6 +715,9 @@ export const BASE_UPGRADE_IDS = [
   'geodeSifting',
   'wormFarming',
   'riverbankDigging',
+  'gemCutting',
+  'soilMixing',
+  'pottery',
   'facetingWheel',
   'compostSieve',
   'glazedKiln',
@@ -662,28 +737,78 @@ export const BASE_UPGRADE_IDS = [
 ] as const;
 export type BaseUpgradeId = (typeof BASE_UPGRADE_IDS)[number];
 
-/** Six upgrades per species, each doubling that species' garden income. */
+/**
+ * Six upgrades per species, each doubling that species' garden income.
+ * Each costs what unlocking a species `tiersAhead` tiers further on would,
+ * so prices follow the tier curve. The last three also need refined goods
+ * from the village: `goods` is which ('habitat' means the species' own
+ * habitat goods) and `goodsMult` how many.
+ */
 export const SPECIES_UPGRADE_STEPS = [
-  { step: 'hostPatch', label: 'Host Patch', groups: 1, costMult: 10 },
-  { step: 'nectarBorder', label: 'Nectar Border', groups: 5, costMult: 50 },
-  { step: 'rearingTent', label: 'Rearing Tent', groups: 15, costMult: 500 },
-  { step: 'waystation', label: 'Waystation', groups: 25, costMult: 5e3 },
+  { step: 'hostPatch', label: 'Host Patch', groups: 1, tiersAhead: 1 },
+  { step: 'nectarBorder', label: 'Nectar Border', groups: 5, tiersAhead: 1.5 },
+  { step: 'rearingTent', label: 'Rearing Tent', groups: 15, tiersAhead: 2.25 },
+  {
+    step: 'waystation',
+    label: 'Waystation',
+    groups: 25,
+    tiersAhead: 3,
+    goods: 'richLoam',
+    goodsMult: 1,
+  },
   {
     step: 'citizenScience',
     label: 'Citizen Science',
     groups: 50,
-    costMult: 5e4,
+    tiersAhead: 4,
+    goods: 'prisms',
+    goodsMult: 3,
   },
   {
     step: 'habitatRestoration',
     label: 'Habitat Restoration',
     groups: 100,
-    costMult: 5e5,
+    tiersAhead: 5,
+    goods: 'habitat',
+    goodsMult: 9,
   },
 ] as const;
 export type SpeciesUpgradeStep = (typeof SPECIES_UPGRADE_STEPS)[number]['step'];
 export type SpeciesUpgradeId = `${PlotId}.${SpeciesUpgradeStep}`;
-export type UpgradeId = BaseUpgradeId | SpeciesUpgradeId;
+
+/**
+ * Village upgrades that come back stronger: levels II–IV repeat the base
+ * upgrade's effect for steeply more refined goods, later in the game.
+ */
+export const TIERED_LINES = [
+  { base: 'ironPickaxes', goods: { richLoam: 20 } },
+  { base: 'crystalDrills', goods: { prisms: 20 } },
+  { base: 'sturdyBuckets', goods: { clayPots: 20 } },
+  { base: 'facetingWheel', goods: { prisms: 15 } },
+  { base: 'compostSieve', goods: { richLoam: 15 } },
+  { base: 'glazedKiln', goods: { clayPots: 20 } },
+  { base: 'gardenPaths', goods: { richLoam: 15, clayPots: 15 } },
+  { base: 'prismLanterns', goods: { prisms: 25 } },
+  { base: 'hostPlantNursery', goods: { richLoam: 30 } },
+  { base: 'puddlingDishes', goods: { clayPots: 30 } },
+  { base: 'loamMulch', goods: { richLoam: 20 } },
+] as const satisfies readonly { base: BaseUpgradeId; goods: Cost }[];
+
+/** Level, its numeral, plots needed to see it, and its goods multiplier. */
+export const TIER_LEVELS = [
+  { level: 2, numeral: 'II', plots: 7, goodsMult: 4 },
+  { level: 3, numeral: 'III', plots: 11, goodsMult: 16 },
+  { level: 4, numeral: 'IV', plots: 15, goodsMult: 64 },
+] as const;
+
+type TieredBase = (typeof TIERED_LINES)[number]['base'];
+export type TieredUpgradeId =
+  `${TieredBase}${(typeof TIER_LEVELS)[number]['level']}`;
+export type UpgradeId = BaseUpgradeId | TieredUpgradeId | SpeciesUpgradeId;
+
+export const TIERED_UPGRADE_IDS: TieredUpgradeId[] = TIERED_LINES.flatMap(
+  ({ base }) => TIER_LEVELS.map(({ level }) => `${base}${level}` as const)
+);
 
 export const SPECIES_UPGRADE_IDS: SpeciesUpgradeId[] = PLOT_IDS.flatMap(
   (plot) => SPECIES_UPGRADE_STEPS.map(({ step }) => `${plot}.${step}` as const)
@@ -691,6 +816,7 @@ export const SPECIES_UPGRADE_IDS: SpeciesUpgradeId[] = PLOT_IDS.flatMap(
 
 export const UPGRADE_IDS: UpgradeId[] = [
   ...BASE_UPGRADE_IDS,
+  ...TIERED_UPGRADE_IDS,
   ...SPECIES_UPGRADE_IDS,
 ];
 
@@ -729,7 +855,7 @@ const BASE_UPGRADES: Record<BaseUpgradeId, UpgradeDef> = {
     id: 'sturdyGloves',
     label: 'Sturdy Gloves',
     description: `+1 ${CURRENCY_NAME} per click.`,
-    cost: { crystalis: 100 },
+    cost: { crystalis: 400 },
     requires: { plotsUnlocked: 1 },
     effects: [add('clickFlat', 1)],
   },
@@ -737,7 +863,7 @@ const BASE_UPGRADES: Record<BaseUpgradeId, UpgradeDef> = {
     id: 'ironPickaxes',
     label: 'Iron Pickaxes',
     description: 'Composters work 25% faster.',
-    cost: { crystalis: 1000 },
+    cost: { crystalis: 15_000 },
     requires: VILLAGE,
     effects: [mult('job.composter', 0.25)],
   },
@@ -745,7 +871,7 @@ const BASE_UPGRADES: Record<BaseUpgradeId, UpgradeDef> = {
     id: 'crystalDrills',
     label: 'Crystal Drills',
     description: 'Crystal Miners work 25% faster.',
-    cost: { crystalis: 1500 },
+    cost: { crystalis: 20_000 },
     requires: VILLAGE,
     effects: [mult('job.crystalMiner', 0.25)],
   },
@@ -753,7 +879,7 @@ const BASE_UPGRADES: Record<BaseUpgradeId, UpgradeDef> = {
     id: 'sturdyBuckets',
     label: 'Sturdy Buckets',
     description: 'Water Carriers work 25% faster.',
-    cost: { crystalis: 800, water: 200 },
+    cost: { crystalis: 10_000, water: 300 },
     requires: VILLAGE,
     effects: [mult('job.waterCarrier', 0.25)],
   },
@@ -761,7 +887,7 @@ const BASE_UPGRADES: Record<BaseUpgradeId, UpgradeDef> = {
     id: 'gardenPaths',
     label: 'Garden Paths',
     description: 'Visitors linger: garden income +25%.',
-    cost: { crystalis: 2500 },
+    cost: { crystalis: 10_000 },
     requires: { plotsUnlocked: 2 },
     effects: [mult('gardenIncome', 0.25)],
   },
@@ -769,7 +895,7 @@ const BASE_UPGRADES: Record<BaseUpgradeId, UpgradeDef> = {
     id: 'waspWatch',
     label: 'Wasp Watch',
     description: 'Unlocks the Guardian job to defend against wasp raids.',
-    cost: { crystalis: 1200 },
+    cost: { crystalis: 3_000 },
     requires: VILLAGE,
     effects: [],
   },
@@ -797,11 +923,39 @@ const BASE_UPGRADES: Record<BaseUpgradeId, UpgradeDef> = {
     requires: VILLAGE,
     effects: [],
   },
+  // Workshops: each needs its own craft, learned once raw goods turn up.
+  gemCutting: {
+    id: 'gemCutting',
+    label: 'Gem Cutting',
+    description:
+      'Unlocks the Gem Workshop, where Gem Cutters turn Geodes into Prisms.',
+    cost: { geodes: 10, crystalis: 1_500 },
+    requires: VILLAGE,
+    effects: [],
+  },
+  soilMixing: {
+    id: 'soilMixing',
+    label: 'Soil Mixing',
+    description:
+      'Unlocks the Potting Shed, where Soil Mixers turn Worm Castings into Rich Loam.',
+    cost: { wormCastings: 10, crystalis: 1_500 },
+    requires: VILLAGE,
+    effects: [],
+  },
+  pottery: {
+    id: 'pottery',
+    label: 'Pottery',
+    description:
+      'Unlocks the Pottery Kiln, where Potters fire Clay into Clay Pots.',
+    cost: { clay: 10, crystalis: 1_500 },
+    requires: VILLAGE,
+    effects: [],
+  },
   facetingWheel: {
     id: 'facetingWheel',
     label: 'Faceting Wheel',
     description: 'Gem Cutters work 50% faster.',
-    cost: { prisms: 15, crystalis: 500 },
+    cost: { prisms: 30, crystalis: 20_000 },
     requires: { buildings: { gemWorkshop: 1 } },
     effects: [mult('job.gemCutter', 0.5)],
   },
@@ -809,7 +963,7 @@ const BASE_UPGRADES: Record<BaseUpgradeId, UpgradeDef> = {
     id: 'compostSieve',
     label: 'Compost Sieve',
     description: 'Soil Mixers work 50% faster.',
-    cost: { richLoam: 15, crystalis: 500 },
+    cost: { richLoam: 30, crystalis: 20_000 },
     requires: { buildings: { pottingShed: 1 } },
     effects: [mult('job.soilMixer', 0.5)],
   },
@@ -817,7 +971,7 @@ const BASE_UPGRADES: Record<BaseUpgradeId, UpgradeDef> = {
     id: 'glazedKiln',
     label: 'Glazed Kiln',
     description: 'Potters work twice as fast.',
-    cost: { clayPots: 20, crystalis: 500 },
+    cost: { clayPots: 40, crystalis: 25_000 },
     requires: { buildings: { potteryKiln: 1 } },
     effects: [mult('job.potter', 1)],
   },
@@ -825,7 +979,7 @@ const BASE_UPGRADES: Record<BaseUpgradeId, UpgradeDef> = {
     id: 'prismLanterns',
     label: 'Prism Lanterns',
     description: 'Scattered light draws admirers: garden income +25%.',
-    cost: { prisms: 25, crystalis: 800 },
+    cost: { prisms: 40, crystalis: 50_000 },
     requires: { upgrades: ['geodeSifting'] },
     effects: [mult('gardenIncome', 0.25)],
   },
@@ -833,7 +987,7 @@ const BASE_UPGRADES: Record<BaseUpgradeId, UpgradeDef> = {
     id: 'sunCatchers',
     label: 'Sun Catchers',
     description: 'The light attracts butterflies: releasing costs 15% less.',
-    cost: { prisms: 40 },
+    cost: { prisms: 60, crystalis: 30_000 },
     requires: { upgrades: ['geodeSifting'] },
     effects: [mult('releaseCost', -0.15)],
   },
@@ -841,7 +995,7 @@ const BASE_UPGRADES: Record<BaseUpgradeId, UpgradeDef> = {
     id: 'crystalPickaxes',
     label: 'Crystal Pickaxes',
     description: 'Clicks gain +2% of your Crystalis per second.',
-    cost: { prisms: 15, crystalis: 900 },
+    cost: { prisms: 25, crystalis: 20_000 },
     requires: { upgrades: ['geodeSifting'] },
     effects: [add('clickPctOfIncome', 0.02)],
   },
@@ -850,7 +1004,7 @@ const BASE_UPGRADES: Record<BaseUpgradeId, UpgradeDef> = {
     id: 'gemLinedVault',
     label: 'Gem Display',
     description: 'Visitors come to see the gems: garden income +15%.',
-    cost: { prisms: 60 },
+    cost: { prisms: 80, crystalis: 100_000 },
     requires: { upgrades: ['geodeSifting'] },
     effects: [mult('gardenIncome', 0.15)],
   },
@@ -858,7 +1012,7 @@ const BASE_UPGRADES: Record<BaseUpgradeId, UpgradeDef> = {
     id: 'raisedBeds',
     label: 'Raised Beds',
     description: 'Each plant supports 15 caterpillars instead of 10.',
-    cost: { richLoam: 30 },
+    cost: { richLoam: 60, crystalis: 100_000 },
     requires: { upgrades: ['wormFarming'] },
     effects: [add('caterpillarCapPerPlant', 5)],
   },
@@ -866,7 +1020,7 @@ const BASE_UPGRADES: Record<BaseUpgradeId, UpgradeDef> = {
     id: 'loamMulch',
     label: 'Loam Mulch',
     description: 'Planting costs 25% less Fertilizer.',
-    cost: { richLoam: 20 },
+    cost: { richLoam: 40, crystalis: 20_000 },
     requires: { upgrades: ['wormFarming'] },
     effects: [mult('plantFertilizerCost', -0.25)],
   },
@@ -874,7 +1028,7 @@ const BASE_UPGRADES: Record<BaseUpgradeId, UpgradeDef> = {
     id: 'hostPlantNursery',
     label: 'Host Plant Nursery',
     description: 'Caterpillars spawn 20% faster.',
-    cost: { richLoam: 40, crystalis: 900 },
+    cost: { richLoam: 60, crystalis: 50_000 },
     requires: { upgrades: ['wormFarming'] },
     effects: [mult('caterpillarSpawn', 0.2)],
   },
@@ -882,7 +1036,7 @@ const BASE_UPGRADES: Record<BaseUpgradeId, UpgradeDef> = {
     id: 'seedlingPots',
     label: 'Seedling Pots',
     description: 'Fewer seeds fail: seeds cost 25% less.',
-    cost: { clayPots: 15 },
+    cost: { clayPots: 30, crystalis: 10_000 },
     requires: { upgrades: ['riverbankDigging'] },
     effects: [mult('seedCost', -0.25)],
   },
@@ -891,7 +1045,7 @@ const BASE_UPGRADES: Record<BaseUpgradeId, UpgradeDef> = {
     label: 'Puddling Dishes',
     description:
       'Butterflies sip minerals from wet clay: hatching is 20% faster.',
-    cost: { clayPots: 30 },
+    cost: { clayPots: 50, crystalis: 50_000 },
     requires: { upgrades: ['riverbankDigging'] },
     effects: [mult('hatchRate', 0.2)],
   },
@@ -899,7 +1053,7 @@ const BASE_UPGRADES: Record<BaseUpgradeId, UpgradeDef> = {
     id: 'clayIrrigation',
     label: 'Clay Irrigation',
     description: 'Plants use 30% less water.',
-    cost: { clayPots: 25 },
+    cost: { clayPots: 40, crystalis: 20_000 },
     requires: { upgrades: ['riverbankDigging'] },
     effects: [mult('plantWaterUse', -0.3)],
   },
@@ -907,7 +1061,7 @@ const BASE_UPGRADES: Record<BaseUpgradeId, UpgradeDef> = {
     id: 'prismGreenhouse',
     label: 'Prism Greenhouse',
     description: 'Caterpillars spawn 30% faster in every plot.',
-    cost: { prisms: 50, clayPots: 50 },
+    cost: { prisms: 80, clayPots: 80, crystalis: 200_000 },
     requires: { upgrades: ['geodeSifting', 'riverbankDigging'] },
     effects: [mult('caterpillarSpawn', 0.3)],
   },
@@ -929,15 +1083,36 @@ const BASE_UPGRADES: Record<BaseUpgradeId, UpgradeDef> = {
   },
 };
 
+/** Refined goods for one species upgrade step (none for the first three). */
+const speciesStepGoods = (
+  tier: number,
+  stepDef: (typeof SPECIES_UPGRADE_STEPS)[number]
+): Cost => {
+  if (!('goods' in stepDef)) return {};
+  const amount =
+    TIER_CURVE.speciesGoodsBase *
+    TIER_CURVE.speciesGoodsGrowth ** tier *
+    stepDef.goodsMult;
+  const ids =
+    stepDef.goods === 'habitat' ? habitatGoods(tier) : [stepDef.goods];
+  return goods(ids, amount);
+};
+
 const SPECIES_UPGRADES = Object.fromEntries(
-  PLOT_IDS.flatMap((plot) =>
-    SPECIES_UPGRADE_STEPS.map(({ step, label, groups, costMult }) => {
+  PLOT_IDS.flatMap((plot, tier) =>
+    SPECIES_UPGRADE_STEPS.map((stepDef) => {
+      const { step, label, groups, tiersAhead } = stepDef;
       const id: SpeciesUpgradeId = `${plot}.${step}`;
       const def: UpgradeDef = {
         id,
         label: `${PLOTS[plot].butterfly}: ${label}`,
         description: `${PLOTS[plot].butterfly} income ×2.`,
-        cost: { crystalis: roundPrice(PLOTS[plot].unlockCost * costMult) },
+        cost: {
+          crystalis: roundPrice(
+            PLOTS[plot].unlockCost * TIER_CURVE.unlockGrowth ** tiersAhead
+          ),
+          ...speciesStepGoods(tier, stepDef),
+        },
         requires: { kaleidoscopes: { [plot]: groups } },
         effects: [mult(`income.${plot}`, 1)],
         species: plot,
@@ -947,8 +1122,33 @@ const SPECIES_UPGRADES = Object.fromEntries(
   )
 ) as Record<SpeciesUpgradeId, UpgradeDef>;
 
+const TIERED_UPGRADES = Object.fromEntries(
+  TIERED_LINES.flatMap(({ base, goods: lineGoods }) =>
+    TIER_LEVELS.map(({ level, numeral, plots, goodsMult }) => {
+      const id: TieredUpgradeId = `${base}${level}`;
+      const previous = (
+        level === 2 ? base : `${base}${level - 1}`
+      ) as UpgradeId;
+      const def: UpgradeDef = {
+        ...BASE_UPGRADES[base],
+        id,
+        label: `${BASE_UPGRADES[base].label} ${numeral}`,
+        cost: {
+          ...Object.fromEntries(
+            Object.entries(lineGoods).map(([r, n]) => [r, n * goodsMult])
+          ),
+          crystalis: PLOTS[PLOT_IDS[plots - 1]].unlockCost,
+        },
+        requires: { upgrades: [previous], plotsUnlocked: plots },
+      };
+      return [id, def];
+    })
+  )
+) as Record<TieredUpgradeId, UpgradeDef>;
+
 export const UPGRADES: Record<UpgradeId, UpgradeDef> = {
   ...BASE_UPGRADES,
+  ...TIERED_UPGRADES,
   ...SPECIES_UPGRADES,
 };
 

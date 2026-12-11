@@ -18,6 +18,14 @@ describe('formatNumber', () => {
     expect(formatNumber(value)).toBe(expected);
   });
 
+  test('precise keeps one more digit, so small gains on big rates show', () => {
+    expect(formatNumber(500_000_000_000, 'short')).toBe('500B');
+    expect(formatNumber(500_500_000_000, 'short')).toBe('500B');
+    expect(formatNumber(500_500_000_000, 'short', true)).toBe('500.5B');
+    expect(formatNumber(12_345, 'short', true)).toBe('12.34K');
+    expect(formatNumber(1_234_567, 'short', true)).toBe('1.234M');
+  });
+
   test("'full' style never abbreviates", () => {
     expect(formatNumber(4_567_000, 'full')).toBe('4,567,000');
   });

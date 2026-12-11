@@ -1,6 +1,8 @@
 import {
   BUILDINGS,
   BaseResourceId,
+  CLICK,
+  CLICK_RAW,
   BuildingId,
   Cost,
   JOBS,
@@ -33,6 +35,7 @@ import {
   seedCost,
   unemployed,
 } from './selectors';
+import { nextRandom } from './rng';
 import { clickSighting } from './sightings';
 import { addCapped, advanceBy } from './tick';
 import { GameState, createInitialState } from './state';
@@ -123,6 +126,16 @@ const mine = (state: GameState, resource: BaseResourceId): GameState => {
   const amount = resource === 'crystalis' ? clickPower(state) : 1;
   const added = addCapped(next, resource, amount);
   if (resource === 'crystalis') next.stats.crystalisEarned += added;
+
+  // A small chance to turn up a raw good, from the very first click.
+  const [roll, rngSeed] = nextRandom(state.rngSeed);
+  next.rngSeed = rngSeed;
+  if (roll < CLICK.rawChance) {
+    const raw = CLICK_RAW[resource];
+    if (addCapped(next, raw, 1) > 0) {
+      next.lastFind = { from: resource, resource: raw, seq: next.stats.clicks };
+    }
+  }
   return next;
 };
 

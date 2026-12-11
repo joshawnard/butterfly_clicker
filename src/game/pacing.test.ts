@@ -18,9 +18,12 @@ const ACTIVE_WINDOWS: Record<number, [number, number]> = {
 /** A daily player: 2 active hours plus 8 hours of offline progress. */
 const DAILY_WINDOWS: Record<number, [number, number]> = {
   12: [12 * HOUR, 3 * DAY],
-  16: [3 * DAY, 7 * DAY],
-  20: [14 * DAY, 35 * DAY],
+  16: [36 * HOUR, 7 * DAY],
+  20: [12 * DAY, 35 * DAY],
 };
+
+/** Big numbers should feel earned: trillions after a couple of days. */
+const TRILLION_WINDOW: [number, number] = [36 * HOUR, 5 * DAY];
 
 const expectWithin = (t: number | undefined, [min, max]: [number, number]) => {
   expect(t).toBeDefined();
@@ -50,6 +53,17 @@ describe('a daily player over five weeks', () => {
 
   test.each(Object.entries(DAILY_WINDOWS))('tier %s', (tier, window) => {
     expectWithin(milestones[`tier:${Number(tier)}`], window);
+  });
+
+  test('the first trillion Crystalis takes a couple of days', () => {
+    expectWithin(milestones['bank:1e12'], TRILLION_WINDOW);
+  });
+
+  test('quadrillions only arrive at the very end', () => {
+    expect(PLOTS.nickerbean.unlockCost).toBeGreaterThanOrEqual(1e14);
+    expect(milestones['bank:1e15'] ?? Infinity).toBeGreaterThan(
+      milestones['tier:19']!
+    );
   });
 
   test('species unlock in order', () => {

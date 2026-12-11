@@ -10,6 +10,7 @@ import {
   saveGame,
   serialize,
 } from './save';
+import { POLLINATOR_BONUS } from './config';
 import { SAVE_VERSION, createInitialState, makeState } from './state';
 
 const memoryStorage = (entries: Record<string, string> = {}) => {
@@ -262,8 +263,19 @@ describe('round trips', () => {
   });
 });
 
+test('saves that already built a workshop get its craft upgrade', () => {
+  const old = makeState({
+    upgrades: ['gnomeVillage', 'wormFarming'],
+    buildings: { pottingShed: 1 },
+  });
+  const loaded = deserialize(serialize(old, 0), 0);
+  expect(loaded.upgrades).toContain('soilMixing');
+  expect(loaded.upgrades).not.toContain('gemCutting');
+});
+
 describe('offline progress', () => {
-  // 1 cabbage group × 2/s × 1.02 (one achievement) = 2.04/s
+  // 1 cabbage group: 1/s × 1.03 (two achievements) × the pollinator bonus
+  const PER_SEC = 1.03 * (1 + POLLINATOR_BONUS);
   const earning = makeState({
     plots: { cabbage: { unlocked: true, kaleidoscopes: 1 } },
     achievements: ['firstRelease', 'released.cabbage.1'],
@@ -272,9 +284,9 @@ describe('offline progress', () => {
 
   test('catches up the time away and reports it', () => {
     const s = applyOfflineProgress(earning, 120_000);
-    expect(s.resources.crystalis).toBeCloseTo(123.6);
+    expect(s.resources.crystalis).toBeCloseTo(120 * PER_SEC);
     expect(s.offlineSummary?.seconds).toBe(120);
-    expect(s.offlineSummary?.gained.crystalis).toBeCloseTo(123.6);
+    expect(s.offlineSummary?.gained.crystalis).toBeCloseTo(120 * PER_SEC);
   });
 
   test('matches playing the same time in one-second ticks', () => {
@@ -308,7 +320,9 @@ describe('offline progress', () => {
 
   test('loadGame applies offline progress', () => {
     const storage = memoryStorage({ [SAVE_KEY]: serialize(earning, 0) });
-    expect(loadGame(storage, 60_000).resources.crystalis).toBeCloseTo(61.8);
+    expect(loadGame(storage, 60_000).resources.crystalis).toBeCloseTo(
+      60 * PER_SEC
+    );
   });
 
   test('random events are skipped while away', () => {

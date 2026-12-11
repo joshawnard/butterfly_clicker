@@ -18,7 +18,9 @@ import {
   JOBS,
   JOB_IDS,
   JobId,
+  PLANT_GROWTH,
   PLOTS,
+  POLLINATOR_BONUS,
   PLOT_IDS,
   PlotId,
   RESOURCES,
@@ -224,7 +226,11 @@ export const jobEfficiency = (state: GameState, job: JobId): number =>
   modified(state, `job.${job}`, 1) * workMultiplier(state);
 
 export const hireCost = (state: GameState): Cost => ({
-  crystalis: scaledCost(GNOMES.hireBaseCost, state.population),
+  crystalis: scaledCost(
+    GNOMES.hireBaseCost,
+    state.population,
+    GNOMES.hireGrowth
+  ),
 });
 
 export const settlementTitle = (state: GameState): string =>
@@ -265,7 +271,11 @@ export const plantCost = (state: GameState, plot: PlotId): Cost => ({
     modified(
       state,
       'plantFertilizerCost',
-      scaledCost(PLOTS[plot].plantFertilizerBase, state.plots[plot].plants)
+      scaledCost(
+        PLOTS[plot].plantFertilizerBase,
+        state.plots[plot].plants,
+        PLANT_GROWTH
+      )
     )
   ),
 });
@@ -311,9 +321,16 @@ export const plantWaterUse = (state: GameState): number =>
 export const speciesIncomePerGroup = (state: GameState, plot: PlotId) =>
   modified(state, `income.${plot}`, PLOTS[plot].incomePerKaleidoscope);
 
-/** Multiplier every species shares: upgrades, achievements, Lenses, buffs. */
+/** +POLLINATOR_BONUS of garden income for every released group. */
+export const pollinatorMultiplier = (state: GameState): number =>
+  1 + POLLINATOR_BONUS * totalKaleidoscopes(state);
+
+/**
+ * Multiplier every species shares: upgrades, achievements, Lenses, buffs
+ * and the pollinator bonus.
+ */
 export const gardenMultiplier = (state: GameState): number =>
-  modified(state, 'gardenIncome', 1);
+  modified(state, 'gardenIncome', 1) * pollinatorMultiplier(state);
 
 export const speciesIncome = (state: GameState, plot: PlotId): number =>
   state.plots[plot].kaleidoscopes *
@@ -321,14 +338,11 @@ export const speciesIncome = (state: GameState, plot: PlotId): number =>
   gardenMultiplier(state);
 
 export const gardenIncome = (state: GameState): number =>
-  modified(
-    state,
-    'gardenIncome',
-    PLOT_IDS.reduce(
-      (sum, id) =>
-        sum + state.plots[id].kaleidoscopes * speciesIncomePerGroup(state, id),
-      0
-    )
+  gardenMultiplier(state) *
+  PLOT_IDS.reduce(
+    (sum, id) =>
+      sum + state.plots[id].kaleidoscopes * speciesIncomePerGroup(state, id),
+    0
   );
 
 export const clickPower = (state: GameState): number =>
@@ -389,7 +403,12 @@ export const resourceRates = (state: GameState): Record<ResourceId, number> => {
 // -------------------------------------------------------- shop listings
 
 export const buildingCost = (state: GameState, id: BuildingId): Cost =>
-  scaleCost(BUILDINGS[id].baseCost, state.buildings[id]);
+  scaleCost(
+    BUILDINGS[id].baseCost,
+    state.buildings[id],
+    1,
+    BUILDINGS[id].costGrowth
+  );
 
 export const availableBuildings = (state: GameState): BuildingId[] =>
   BUILDING_IDS.filter((id) => meetsRequirement(state, BUILDINGS[id].requires));

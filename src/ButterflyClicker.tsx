@@ -89,7 +89,7 @@ const useTabs = (): Tab[] => {
 };
 
 const TopBar = () => {
-  const { state, fmt } = useGame();
+  const { state, fmtRate } = useGame();
   return (
     <header className="topbar">
       <div className="brand">
@@ -101,7 +101,7 @@ const TopBar = () => {
           <span className="chip">{settlementTitle(state)}</span>
         )}
         <span className="chip chip-income" title="Garden income">
-          🦋 {fmt(gardenIncome(state))}/s
+          🦋 {fmtRate(gardenIncome(state))}/s
         </span>
       </div>
     </header>

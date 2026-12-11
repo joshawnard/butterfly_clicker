@@ -1,7 +1,8 @@
 // Phase 4: raw by-products, specialist buildings and refining.
-import { UpgradeId } from './config';
+import { UPGRADES, UpgradeId } from './config';
 import { gameReducer } from './reducer';
 import {
+  availableUpgrades,
   availableBuildings,
   availableJobs,
   canAfford,
@@ -24,10 +25,31 @@ const miners = (upgrades: UpgradeId[] = []) =>
   });
 
 describe('raw drops', () => {
-  test('nothing drops before the discovery upgrade', () => {
+  test('raw goods show from the start, but gnomes need the discovery', () => {
     const s = advanceBy(miners(), 60, noEvents);
     expect(s.resources.geodes).toBe(0);
-    expect(discoveredMaterials(s)).toEqual([]);
+    expect(discoveredMaterials(s)).toEqual(['geodes', 'wormCastings', 'clay']);
+  });
+
+  test('mine clicks sometimes turn up a raw good, from the first click', () => {
+    let s = makeState({}, 1);
+    for (let i = 0; i < 1000; i++) {
+      s = gameReducer(s, { type: 'MINE', resource: 'crystalis' });
+    }
+    // 2% of 1000 clicks, give or take.
+    expect(s.resources.geodes).toBeGreaterThan(5);
+    expect(s.resources.geodes).toBeLessThan(40);
+    expect(s.resources.wormCastings).toBe(0);
+    expect(s.lastFind).toMatchObject({ from: 'crystalis', resource: 'geodes' });
+  });
+
+  test('each mine button finds its own raw good', () => {
+    let s = makeState({}, 3);
+    for (let i = 0; i < 500; i++) {
+      s = gameReducer(s, { type: 'MINE', resource: 'water' });
+    }
+    expect(s.resources.clay).toBeGreaterThan(0);
+    expect(s.resources.geodes).toBe(0);
   });
 
   test('after discovery, drops match production × 5%', () => {
@@ -38,7 +60,8 @@ describe('raw drops', () => {
     expect(advanceBy(s0, 100, noEvents).resources.geodes).toBeCloseTo(
       perSec * 100
     );
-    expect(discoveredMaterials(s0)).toEqual(['geodes', 'prisms']);
+    // Prisms only show once Gem Cutting is learned.
+    expect(discoveredMaterials(s0)).not.toContain('prisms');
   });
 
   test('each base job has its own by-product', () => {
@@ -57,16 +80,23 @@ describe('raw drops', () => {
 describe('specialist buildings', () => {
   const discovered = makeState({
     resources: { crystalis: 5000, water: 500, geodes: 50 },
-    upgrades: ['gnomeVillage', 'geodeSifting'],
+    upgrades: ['gnomeVillage', 'geodeSifting', 'gemCutting'],
     population: 4,
     plots: { cabbage: { unlocked: true } },
   });
 
-  test('the workshop appears only after its discovery', () => {
-    expect(
-      availableBuildings(makeState({ upgrades: ['gnomeVillage'] }))
-    ).not.toContain('gemWorkshop');
+  test('each workshop needs its own craft upgrade', () => {
+    const village = makeState({ upgrades: ['gnomeVillage'] });
+    expect(availableBuildings(village)).not.toContain('gemWorkshop');
+    expect(availableUpgrades(village)).toEqual(
+      expect.arrayContaining(['gemCutting', 'soilMixing', 'pottery'])
+    );
+    expect(availableUpgrades(makeState())).not.toContain('gemCutting');
     expect(availableBuildings(discovered)).toContain('gemWorkshop');
+    expect(UPGRADES.gemCutting.cost.geodes).toBeGreaterThan(0);
+    // Learning the craft reveals what the workshop makes.
+    expect(discoveredMaterials(discovered)).toContain('prisms');
+    expect(discoveredMaterials(discovered)).not.toContain('richLoam');
   });
 
   test('each workshop adds 2 slots; the role appears with the first one', () => {
@@ -150,10 +180,10 @@ describe('specialist buildings', () => {
     );
   });
 
-  test('Material Sheds multiply raw and refined caps ×1.5 each', () => {
+  test('Material Sheds multiply raw and refined caps ×1.2 each', () => {
     const s = makeState({ buildings: { materialShed: 2 } });
-    expect(resourceCap(s, 'geodes')).toBe(200 * 1.5 ** 2);
-    expect(resourceCap(s, 'prisms')).toBe(100 * 1.5 ** 2);
+    expect(resourceCap(s, 'geodes')).toBeCloseTo(200 * 1.2 ** 2);
+    expect(resourceCap(s, 'prisms')).toBeCloseTo(100 * 1.2 ** 2);
   });
 });
 

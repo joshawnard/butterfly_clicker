@@ -1429,3 +1429,62 @@ textarea {
   margin: 0;
   font-size: 0.85rem;
 }
+
+.owned-upgrades {
+  margin-top: 0.75rem;
+  border-top: 1px solid var(--border);
+  padding-top: 0.5rem;
+}
+
+.owned-upgrades summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.owned-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.25rem;
+}
+
+.owned-list li {
+  font-size: 0.85em;
+  line-height: 1.3;
+}
+
+.owned-list .upgrade-name {
+  font-weight: 600;
+}
+
+.owned-list .upgrade-desc {
+  display: inline;
+  color: var(--muted);
+}
+
+.pop.pop-find {
+  font-size: 1.15em;
+  left: 15%;
+}
+
+/* Each raw good sits with the refined good its workshop makes. */
+.material-pair {
+  display: grid;
+  gap: 0.3rem;
+  padding: 0.35rem 0.45rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.material-pair .material + .material {
+  padding-left: 0.6rem;
+  border-left: 2px solid var(--accent);
+}
+
+.material-locked {
+  margin: 0;
+  padding-left: 0.6rem;
+  font-size: 0.85em;
+  color: var(--muted);
+}

@@ -37,7 +37,7 @@ const Sighting = () => {
 };
 
 const FlowerGarden = () => {
-  const { state, fmt } = useGame();
+  const { state, fmt, fmtRate } = useGame();
   const groups = PLOT_IDS.filter((id) => state.plots[id].kaleidoscopes > 0);
   const sprites = allocateSprites(
     groups.map((id) => [id, state.plots[id].kaleidoscopes])
@@ -50,7 +50,7 @@ const FlowerGarden = () => {
           <div>
             <h2>Flower Garden</h2>
             <div className="garden-income">
-              Garden income <strong>{fmt(gardenIncome(state))}</strong>{' '}
+              Garden income <strong>{fmtRate(gardenIncome(state))}</strong>{' '}
               Crystalis/s
             </div>
           </div>

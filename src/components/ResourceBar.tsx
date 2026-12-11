@@ -14,9 +14,16 @@ const TONES: Record<BaseResourceId, string> = {
 
 let popSeq = 0;
 
+interface Pop {
+  key: number;
+  text: string;
+}
+
 const ResourceCard = ({ id }: { id: BaseResourceId }) => {
   const { state, dispatch, fmt } = useGame();
-  const [pops, setPops] = useState<number[]>([]);
+  const [pops, setPops] = useState<Pop[]>([]);
+  const addPop = (pop: Omit<Pop, 'key'>) =>
+    setPops((p) => [...p.slice(-4), { ...pop, key: ++popSeq }]);
   const { label, icon } = RESOURCES[id];
   const amount = state.resources[id];
   const cap = resourceCap(state, id);
@@ -26,8 +33,14 @@ const ResourceCard = ({ id }: { id: BaseResourceId }) => {
 
   const mine = () => {
     dispatch({ type: 'MINE', resource: id });
-    setPops((p) => [...p.slice(-4), ++popSeq]);
+    addPop({ text: `+${fmt(perClick)}` });
   };
+
+  // A lucky click turned up a raw good: show it rising from this button
+  // until its animation ends.
+  const find = state.lastFind;
+  const [shownFind, setShownFind] = useState(find?.seq);
+  const showFind = find && find.from === id && find.seq !== shownFind;
 
   return (
     <div
@@ -68,14 +81,27 @@ const ResourceCard = ({ id }: { id: BaseResourceId }) => {
         type="button"
       >
         Mine <span className="mine-gain">+{fmt(perClick)}</span>
-        {pops.map((key) => (
+        {showFind && (
+          <span
+            key={`find-${find.seq}`}
+            className="pop pop-find"
+            data-testid={`find-${id}`}
+            aria-hidden
+            onAnimationEnd={() => setShownFind(find.seq)}
+          >
+            +1 {RESOURCES[find.resource].icon}
+          </span>
+        )}
+        {pops.map(({ key, text }) => (
           <span
             key={key}
             className="pop"
             aria-hidden
-            onAnimationEnd={() => setPops((p) => p.filter((k) => k !== key))}
+            onAnimationEnd={() =>
+              setPops((p) => p.filter((pop) => pop.key !== key))
+            }
           >
-            +{fmt(perClick)}
+            {text}
           </span>
         ))}
       </button>

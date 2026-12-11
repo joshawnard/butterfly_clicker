@@ -1,4 +1,5 @@
 import {
+  BaseResourceId,
   AchievementId,
   BUILDING_IDS,
   BuffId,
@@ -99,6 +100,8 @@ export interface GameState {
   log: LogEntry[];
   logSeq: number;
   rngSeed: number;
+  /** The last raw good a mine click turned up; `seq` changes per find. */
+  lastFind: { from: BaseResourceId; resource: ResourceId; seq: number } | null;
   /** True while plots are short of water, so the warning is logged once. */
   dry: boolean;
   settings: Settings;
@@ -132,6 +135,7 @@ export const createInitialState = (seed = Date.now()): GameState => ({
   buildings: zeroed(BUILDING_IDS),
   upgrades: [],
   achievements: [],
+  lastFind: null,
   stats: {
     clicks: 0,
     butterfliesHatched: 0,
