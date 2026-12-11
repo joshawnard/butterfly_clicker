@@ -17,14 +17,14 @@ const run = (
 const lastLog = (state: GameState) => state.log[state.log.length - 1]?.text;
 
 describe('MINE', () => {
-  test('a click gives 1 Crystalis with no income', () => {
+  test('a click gives 1 Nectar with no income', () => {
     const s = run(makeState(), { type: 'MINE', resource: 'crystalis' });
     expect(s.resources.crystalis).toBe(1);
     expect(s.stats.clicks).toBe(1);
     expect(s.stats.crystalisEarned).toBe(1);
   });
 
-  test('clicks scale with income (5% of Crystalis per second)', () => {
+  test('clicks scale with income (5% of Nectar per second)', () => {
     const s = makeState({
       plots: { cabbage: { unlocked: true, kaleidoscopes: 10 } },
     });
@@ -45,7 +45,7 @@ describe('MINE', () => {
     expect(s.resources.water).toBe(11);
   });
 
-  test('Crystalis has no cap, but fertilizer mining stops at its cap', () => {
+  test('Nectar has no cap, but fertilizer mining stops at its cap', () => {
     const rich = run(makeState({ resources: { crystalis: 1e9 } }), {
       type: 'MINE',
       resource: 'crystalis',
@@ -93,7 +93,7 @@ describe('seeds and planting', () => {
     plots: { cabbage: { unlocked: true } },
   });
 
-  test('BUY_SEED spends Crystalis for one seed', () => {
+  test('BUY_SEED spends Nectar for one seed', () => {
     const s = run(unlocked, { type: 'BUY_SEED', plot: 'cabbage' });
     expect(s.plots.cabbage.seeds).toBe(1);
     expect(s.resources.crystalis).toBe(100 - PLOTS.cabbage.seedCost);

@@ -116,7 +116,7 @@ export const clickSighting = (state: GameState): GameState => {
     pushLog(
       next,
       'event',
-      `✨ Rare sighting! Lucky Find: +${formatNumber(amount)} Crystalis.`
+      `✨ Rare sighting! Lucky Find: +${formatNumber(amount)} Nectar.`
     );
   } else {
     addBuff(next, outcome);

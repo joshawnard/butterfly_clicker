@@ -64,7 +64,7 @@ const renameKeys = (value: unknown): unknown => {
 /**
  * v1 → v2: four plots became twenty species. Plots keep their host plant;
  * cottonwood moves to black cherry. Species added in between start locked
- * but can still be bought in order. Crystal Vaults become Crystal Lenses
+ * but can still be bought in order. Crystal Vaults become Nectar Feeders
  * under the same id, so nothing else changes.
  */
 export const migrateV1 = (data: Json): Json => ({

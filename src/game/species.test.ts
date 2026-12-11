@@ -63,7 +63,7 @@ describe('the species roster', () => {
 });
 
 describe('habitat', () => {
-  test('backyard species cost only Crystalis', () => {
+  test('backyard species cost only Nectar', () => {
     expect(plotUnlockCost('cabbage')).toEqual({ crystalis: 50 });
     expect(PLOTS.nettle.habitatCost).toEqual({});
   });

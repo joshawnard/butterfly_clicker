@@ -279,10 +279,10 @@ describe('random events', () => {
     ).toBe(500);
   });
 
-  test('a crystal vein gives 30s of income, at least 50', () => {
+  test('a nectar flow gives 30s of income, at least 50', () => {
     expect(fire(makeState(), 'crystalVein').resources.crystalis).toBe(50);
     const rich = busy({ plots: { cabbage: { kaleidoscopes: 20 } } });
-    // 20 groups earn 20/s (+ pollinator bonus) × 30s; Crystalis has no cap
+    // 20 groups earn 20/s (+ pollinator bonus) × 30s; Nectar has no cap
     expect(fire(rich, 'crystalVein').resources.crystalis).toBeCloseTo(
       20 * (1 + 20 * POLLINATOR_BONUS) * 30
     );

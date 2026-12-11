@@ -96,7 +96,7 @@ describe('village upgrade prices', () => {
     expect(cheap).toEqual([]);
   });
 
-  test('gnomes start at 500 Crystalis each', () => {
+  test('gnomes start at 500 Nectar each', () => {
     expect(hireCost(makeState()).crystalis).toBe(500);
     expect(hireCost(makeState({ population: 10 })).crystalis).toBe(
       Math.ceil(500 * 1.15 ** 10)

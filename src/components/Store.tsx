@@ -52,7 +52,7 @@ const groupHeading = (id: UpgradeGroup) =>
       : id === 'mushroomKinds'
         ? `${RESOURCES.mushrooms.icon} Mushroom kinds`
         : id === 'crystalis'
-          ? `${RESOURCES.crystalis.icon} Crystalis upgrades`
+          ? `${RESOURCES.crystalis.icon} Nectar upgrades`
           : `${RESOURCES[id as ResourceId].icon} ${RESOURCES[id as ResourceId].label} upgrades`;
 
 /** A wonder's gift, species, mushroom kinds, then the rest in shop order. */
@@ -94,7 +94,7 @@ const OwnedUpgrades = () => {
   );
 };
 
-/** Crystalis price, for sorting cheapest first. */
+/** Nectar price, for sorting cheapest first. */
 const price = (id: UpgradeId) => UPGRADES[id].cost.crystalis ?? 0;
 
 /**

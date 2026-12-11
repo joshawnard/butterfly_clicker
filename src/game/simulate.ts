@@ -63,7 +63,7 @@ export type Milestone =
   | 'firstGnome'
   | 'firstRelease'
   | 'firstSighting'
-  /** Crystalis in hand first reached 1e12 (trillions) or 1e15 (quadrillions). */
+  /** Nectar in hand first reached 1e12 (trillions) or 1e15 (quadrillions). */
   | 'bank:1e12'
   | 'bank:1e15'
   | 'shrine'
@@ -111,7 +111,7 @@ const act = (state: GameState, action: GameAction) =>
 const nextLockedPlot = (state: GameState): PlotId | undefined =>
   PLOT_IDS.find((id) => !state.plots[id].unlocked);
 
-/** Crystalis the bot keeps in reserve for the next plot. */
+/** Nectar the bot keeps in reserve for the next plot. */
 const reserve = (state: GameState): number => {
   const plot = nextLockedPlot(state);
   return plot ? PLOTS[plot].unlockCost * 0.5 : 0;
@@ -125,7 +125,7 @@ const canSpend = (state: GameState, cost: number) =>
 
 // ------------------------------------------------------------- valuation
 
-/** Crystalis per second one more plant in `plot` is worth, roughly. */
+/** Nectar per second one more plant in `plot` is worth, roughly. */
 const plantValue = (state: GameState, plot: PlotId): number => {
   const perPlant =
     (caterpillarCap(state, plot) / Math.max(1, state.plots[plot].plants)) *
@@ -317,7 +317,7 @@ const storageShortfall = (state: GameState): ResourceId[] => {
   return [...short];
 };
 
-/** Builds whichever of `options` is affordable and cheapest in Crystalis. */
+/** Builds whichever of `options` is affordable and cheapest in Nectar. */
 const buildCheapest = (state: GameState, options: BuildingId[]) => {
   const open = options
     .filter((b) => availableBuildings(state).includes(b))

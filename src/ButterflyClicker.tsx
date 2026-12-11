@@ -15,7 +15,12 @@ import Settings from './components/Settings';
 import Store from './components/Store';
 import { GameProvider } from './GameContext';
 import { useGame } from './useGame';
-import { ACHIEVEMENT_IDS, UPGRADES, wonderUpgradeId } from './game/config';
+import {
+  ACHIEVEMENT_IDS,
+  RESOURCES,
+  UPGRADES,
+  wonderUpgradeId,
+} from './game/config';
 import { DeepPartial, GameState, TextSize } from './game/state';
 import {
   availableBuildings,
@@ -117,7 +122,7 @@ const TopBar = () => {
           <span className="chip">{settlementTitle(state)}</span>
         )}
         <span className="chip chip-income" title="Garden income">
-          🦋 {fmtRate(gardenIncome(state))}/s
+          {RESOURCES.crystalis.icon} {fmtRate(gardenIncome(state))}/s
         </span>
       </div>
     </header>

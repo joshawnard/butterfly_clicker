@@ -15,7 +15,7 @@ describe('seeds', () => {
 
     await clickTimes(
       user,
-      screen.getByRole('button', { name: 'Mine Crystalis' }),
+      screen.getByRole('button', { name: 'Gather Nectar' }),
       PLOTS.cabbage.seedCost
     );
     expect(amountOf('crystalis')).toHaveTextContent(
@@ -61,7 +61,7 @@ describe('<Store /> upgrades', () => {
     });
     await openTab(user, 'Upgrades');
     expect(screen.getByTestId('upgrade-group-crystalis')).toHaveTextContent(
-      'Iron Pickaxes'
+      'Iron Pitchforks'
     );
     expect(screen.getByTestId('upgrade-group-prisms')).toHaveTextContent(
       'Prism Lanterns'
@@ -73,9 +73,7 @@ describe('<Store /> upgrades', () => {
       resources: { crystalis: 400 },
       plots: { cabbage: { unlocked: true } },
     });
-    expect(
-      screen.getByText(/Each click mines 1 Crystalis/)
-    ).toBeInTheDocument();
+    expect(screen.getByText(/Each click gathers 1 Nectar/)).toBeInTheDocument();
 
     await openTab(user, 'Upgrades');
     expect(screen.getByTestId('upgrade-sturdyGloves')).toHaveClass(
@@ -83,9 +81,7 @@ describe('<Store /> upgrades', () => {
     );
     await user.click(screen.getByRole('button', { name: 'Buy Sturdy Gloves' }));
 
-    expect(
-      screen.getByText(/Each click mines 2 Crystalis/)
-    ).toBeInTheDocument();
+    expect(screen.getByText(/Each click gathers 2 Nectar/)).toBeInTheDocument();
     expect(
       screen.queryByTestId('upgrade-sturdyGloves')
     ).not.toBeInTheDocument();

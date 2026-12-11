@@ -51,7 +51,7 @@ const FlowerGarden = () => {
             <h2>Flower Garden</h2>
             <div className="garden-income">
               Garden income <strong>{fmtRate(gardenIncome(state))}</strong>{' '}
-              Crystalis/s
+              Nectar/s
             </div>
           </div>
           <div className="garden-events">
@@ -90,12 +90,12 @@ const FlowerGarden = () => {
 
       {groups.length === 0 ? (
         <p className="hint garden-empty">
-          Raise butterflies in a plot, then release them here to earn Crystalis.
+          Raise butterflies in a plot, then release them here to earn Nectar.
         </p>
       ) : (
         <ul className="garden-species">
           {groups.map((id) => (
-            <li key={id} title={`${fmt(speciesIncome(state, id))} Crystalis/s`}>
+            <li key={id} title={`${fmt(speciesIncome(state, id))} Nectar/s`}>
               <ButterflySprite id={id} pixel={1} />
               <span className="species-name">{PLOTS[id].butterfly}</span>
               <span className="species-count">

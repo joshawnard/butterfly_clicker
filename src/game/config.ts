@@ -37,19 +37,19 @@ export interface ResourceDef {
   label: string;
   icon: string;
   kind: 'base' | 'raw' | 'refined';
-  /** Infinity for Crystalis, which is never capped (like cookies). */
+  /** Infinity for Nectar, which is never capped (like cookies). */
   baseCap: number;
   /** Refined goods stay hidden until their workshop's craft is owned. */
   discoveredBy?: UpgradeId;
 }
 
-export const CURRENCY_NAME = 'Crystalis';
+export const CURRENCY_NAME = 'Nectar';
 
 export const RESOURCES: Record<ResourceId, ResourceDef> = {
   crystalis: {
     id: 'crystalis',
     label: CURRENCY_NAME,
-    icon: '🔮',
+    icon: '🍯',
     kind: 'base',
     baseCap: Infinity,
   },
@@ -147,10 +147,10 @@ export interface PlotDef {
   band: BandId;
   /** Spawn and hatch speed relative to a common species (1). */
   rarity: number;
-  /** Crystalis to unlock, plus refined goods for rarer species' habitat. */
+  /** Nectar to unlock, plus refined goods for rarer species' habitat. */
   unlockCost: number;
   habitatCost: Cost;
-  /** Crystalis for the first seed; each seed or plant after costs ×COST_GROWTH. */
+  /** Nectar for the first seed; each seed or plant after costs ×COST_GROWTH. */
   seedCost: number;
   /** Fertilizer for the first plant; each later plant costs ×PLANT_GROWTH. */
   plantFertilizerBase: number;
@@ -158,7 +158,7 @@ export interface PlotDef {
   waterMult: number;
   /** Butterflies for the first release; release k costs base × RELEASE_GROWTH^k. */
   releaseBase: number;
-  /** Crystalis per second for each butterfly group in the garden. */
+  /** Nectar per second for each butterfly group in the garden. */
   incomePerKaleidoscope: number;
 }
 
@@ -318,7 +318,7 @@ export const GROWTH = {
 };
 
 /**
- * Clicking "Mine Crystalis" gives clickFlat + clickPctOfIncome × income/s.
+ * Clicking "Gather Nectar" gives clickFlat + clickPctOfIncome × income/s.
  * Every mine click also has a `rawChance` of turning up one raw good.
  */
 export const CLICK = { flat: 1, pctOfIncome: 0.05, rawChance: 0.02 };
@@ -344,7 +344,7 @@ export const MATERIAL_PAIRS = [
 // ------------------------------------------------------------------ gnomes
 
 /**
- * The nth gnome costs hireBaseCost × hireGrowth^n Crystalis, plus
+ * The nth gnome costs hireBaseCost × hireGrowth^n Nectar, plus
  * hireMushroomBase × hireMushroomGrowth^n Mushrooms to feed them on arrival.
  */
 export const GNOMES = {
@@ -502,8 +502,8 @@ export const JOBS: Record<JobId, JobDef> = {
   },
   crystalMiner: {
     id: 'crystalMiner',
-    label: 'Crystal Miner',
-    description: 'Digs Crystalis from the hillside.',
+    label: 'Nectar Gatherer',
+    description: 'Gathers Nectar from the wildflowers.',
     requires: VILLAGE,
     produces: { resource: 'crystalis', rate: 0.5 },
     rawDrop: {
@@ -669,8 +669,9 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
   // The id predates the Lens: old saves' vaults carry over as Lenses.
   crystalVault: {
     id: 'crystalVault',
-    label: 'Crystal Lens',
-    description: 'Focuses sunlight on the garden: +1.5% garden income each.',
+    label: 'Nectar Feeder',
+    description:
+      'A dish of sugar water draws butterflies in: +1.5% garden income each.',
     category: 'garden',
     baseCost: { crystalis: 400 },
     requires: { plotsUnlocked: 1 },
@@ -992,7 +993,7 @@ const BASE_UPGRADES: Record<BaseUpgradeId, UpgradeDef> = {
   },
   ironPickaxes: {
     id: 'ironPickaxes',
-    label: 'Iron Pickaxes',
+    label: 'Iron Pitchforks',
     description: 'Composters work 25% faster.',
     cost: { crystalis: 15_000, mushrooms: 60 },
     requires: VILLAGE,
@@ -1000,8 +1001,8 @@ const BASE_UPGRADES: Record<BaseUpgradeId, UpgradeDef> = {
   },
   crystalDrills: {
     id: 'crystalDrills',
-    label: 'Crystal Drills',
-    description: 'Crystal Miners work 25% faster.',
+    label: 'Honey Dippers',
+    description: 'Nectar Gatherers work 25% faster.',
     cost: { crystalis: 20_000 },
     requires: VILLAGE,
     effects: [mult('job.crystalMiner', 0.25)],
@@ -1033,7 +1034,7 @@ const BASE_UPGRADES: Record<BaseUpgradeId, UpgradeDef> = {
   geodeSifting: {
     id: 'geodeSifting',
     label: 'Geode Sifting',
-    description: 'Crystal Miners sometimes find Geodes.',
+    description: 'Nectar Gatherers sometimes turn up Geodes among the stones.',
     cost: { crystalis: 600 },
     requires: VILLAGE,
     effects: [],
@@ -1124,13 +1125,13 @@ const BASE_UPGRADES: Record<BaseUpgradeId, UpgradeDef> = {
   },
   crystalPickaxes: {
     id: 'crystalPickaxes',
-    label: 'Crystal Pickaxes',
-    description: 'Clicks gain +2% of your Crystalis per second.',
+    label: 'Golden Spoons',
+    description: 'Clicks gain +2% of your Nectar per second.',
     cost: { prisms: 25, crystalis: 20_000 },
     requires: { upgrades: ['geodeSifting'] },
     effects: [add('clickPctOfIncome', 0.02)],
   },
-  // The id is from when Crystalis had a cap; old saves keep the purchase.
+  // The id is from when Nectar had a cap; old saves keep the purchase.
   gemLinedVault: {
     id: 'gemLinedVault',
     label: 'Gem Display',
@@ -1405,7 +1406,7 @@ const MUSHROOM_UPGRADES = Object.fromEntries(
 /** Labor a wonder needs: gnome-seconds of building at 100% efficiency. */
 export const WONDER = {
   labor: 400_000,
-  /** Renouncing costs this × the shrine's Crystalis, doubling each time. */
+  /** Renouncing costs this × the shrine's Nectar, doubling each time. */
   renounceMult: 5,
 };
 
@@ -1423,7 +1424,7 @@ export interface DeityKind {
 
 export const DEITY_KINDS: Record<DeityId, DeityKind> = {
   sun: {
-    blessing: 'Crystal Miners +50%, garden income +5%.',
+    blessing: 'Nectar Gatherers +50%, garden income +5%.',
     blessingEffects: [
       mult('job.crystalMiner', 0.5),
       mult('gardenIncome', 0.05),
@@ -1432,7 +1433,7 @@ export const DEITY_KINDS: Record<DeityId, DeityKind> = {
       crystalis: roundPrice(PLOTS[PLOT_IDS[13]].unlockCost * 2),
       prisms: 2_000,
     },
-    gift: 'Garden income +20%, Crystal Miners ×2.',
+    gift: 'Garden income +20%, Nectar Gatherers ×2.',
     giftCost: { crystalis: PLOTS[PLOT_IDS[12]].unlockCost },
     giftEffects: [mult('gardenIncome', 0.2), mult('job.crystalMiner', 1)],
   },
@@ -1639,12 +1640,12 @@ const HATCH_TIERS: [number, string][] = [
 ];
 
 const EARN_TIERS: [number, string][] = [
-  [1e6, 'Crystal Baron'],
-  [1e9, 'Gem Magnate'],
-  [1e12, 'Geode Tycoon'],
-  [1e15, 'Prism Mogul'],
-  [1e18, 'Crystal Empire'],
-  [1e21, 'Mountain of Light'],
+  [1e6, 'Nectar Baron'],
+  [1e9, 'Honey Magnate'],
+  [1e12, 'Golden Hive'],
+  [1e15, 'Amber Mogul'],
+  [1e18, 'Nectar Empire'],
+  [1e21, 'River of Gold'],
 ];
 
 const SIGHTING_TIERS: [number, string][] = [
@@ -1858,7 +1859,7 @@ export const EVENTS: Record<EventId, EventDef> = {
   },
   crystalVein: {
     id: 'crystalVein',
-    label: 'Crystal vein',
+    label: 'Nectar flow',
     weight: 2,
     cooldownSec: 300,
   },

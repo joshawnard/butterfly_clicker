@@ -20,7 +20,7 @@ const Achievements = () => {
     ['Time played', formatDuration(state.stats.timePlayed)],
     ['Clicks', fmt(state.stats.clicks)],
     ['Butterflies hatched', fmt(state.stats.butterfliesHatched)],
-    ['Crystalis earned', fmt(state.stats.crystalisEarned)],
+    ['Nectar earned', fmt(state.stats.crystalisEarned)],
     ['Rare sightings', fmt(state.stats.sightingsClicked)],
     ['Events seen', fmt(state.stats.eventsSeen)],
   ];
