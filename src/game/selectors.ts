@@ -14,6 +14,8 @@ import {
   EffectTarget,
   EVENTS,
   GNOMES,
+  GNOME_UPKEEP,
+  mushroomUpgradeId,
   GROWTH,
   JOBS,
   JOB_IDS,
@@ -43,6 +45,7 @@ import {
   scaleCost,
   scaledCost,
 } from './formulas';
+import { MUSHROOM_IDS, MushroomId } from './mushrooms';
 import { GameState } from './state';
 
 // ----------------------------------------------------------------- effects
@@ -216,6 +219,7 @@ export const happiness = (state: GameState): number =>
     population: state.population,
     unemployed: unemployed(state),
     bonus: modifier(state, 'happiness').add,
+    hungry: state.hunger.starving && state.population > 0,
   });
 
 export const workMultiplier = (state: GameState): number =>
@@ -231,7 +235,43 @@ export const hireCost = (state: GameState): Cost => ({
     state.population,
     GNOMES.hireGrowth
   ),
+  mushrooms: Math.ceil(
+    modified(
+      state,
+      'hireMushrooms',
+      GNOMES.hireMushroomBase * GNOMES.hireMushroomGrowth ** state.population
+    )
+  ),
 });
+
+/** Mushrooms the whole village eats per second. */
+export const gnomeUpkeep = (state: GameState): number =>
+  state.population *
+  modified(state, 'gnomeUpkeep', GNOME_UPKEEP.perGnomePerSec);
+
+/** Mushroom kinds grown so far, in the order they unlock. */
+export const ownedMushrooms = (state: GameState): MushroomId[] =>
+  MUSHROOM_IDS.filter((kind) => hasUpgrade(state, mushroomUpgradeId(kind)));
+
+/** Most mushroom clusters the Mushroom Garden draws. */
+export const MAX_CLUSTERS = 24;
+
+/**
+ * Clusters to draw: one of each kind grown, plus one per Forager, shared
+ * out in turn, up to MAX_CLUSTERS.
+ */
+export const clusterLayout = (
+  kinds: readonly MushroomId[],
+  foragers: number
+): MushroomId[] => {
+  if (kinds.length === 0) return [];
+  const count = Math.min(MAX_CLUSTERS, kinds.length + Math.max(0, foragers));
+  return Array.from({ length: count }, (_, i) => kinds[i % kinds.length]);
+};
+
+/** Mushrooms gathered minus eaten, per second. */
+export const mushroomBalance = (state: GameState): number =>
+  jobProduction(state, 'forager') - gnomeUpkeep(state);
 
 export const settlementTitle = (state: GameState): string =>
   [...SETTLEMENT_TITLES]
@@ -387,6 +427,7 @@ export const resourceRates = (state: GameState): Record<ResourceId, number> => {
   >;
   rates.crystalis += gardenIncome(state);
   rates.water -= plantWaterUse(state);
+  rates.mushrooms -= gnomeUpkeep(state);
   for (const job of JOB_IDS) {
     const def = JOBS[job];
     if (def.produces) rates[def.produces.resource] += jobProduction(state, job);
@@ -419,11 +460,12 @@ export const availableUpgrades = (state: GameState): UpgradeId[] =>
       !hasUpgrade(state, id) && meetsRequirement(state, UPGRADES[id].requires)
   );
 
-export type UpgradeGroup = ResourceId | 'species';
+export type UpgradeGroup = ResourceId | 'species' | 'mushroomKinds';
 
 /** Store heading: Species, or the first non-base resource it costs. */
 export const upgradeGroup = (id: UpgradeId): UpgradeGroup => {
   if (UPGRADES[id].species) return 'species';
+  if (UPGRADES[id].mushroom) return 'mushroomKinds';
   const ids = Object.keys(UPGRADES[id].cost) as ResourceId[];
   return ids.find((r) => RESOURCES[r].kind !== 'base') ?? 'crystalis';
 };

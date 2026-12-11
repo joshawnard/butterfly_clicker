@@ -15,7 +15,7 @@ import {
   UpgradeId,
 } from './config';
 
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 
 export interface PlotState {
   unlocked: boolean;
@@ -35,7 +35,24 @@ export interface Stats {
   timePlayed: number;
   eventsSeen: number;
   sightingsClicked: number;
+  mushroomsForaged: number;
+  gnomesLeft: number;
 }
+
+export interface HungerState {
+  /** True while the pantry can't feed every gnome. */
+  starving: boolean;
+  /** Seconds spent starving so far. */
+  seconds: number;
+  /** Counts toward the next gnome leaving, once the grace period is over. */
+  leaveTimer: number;
+}
+
+export const fedHunger = (): HungerState => ({
+  starving: false,
+  seconds: 0,
+  leaveTimer: 0,
+});
 
 export interface ActiveEvent {
   id: EventId;
@@ -73,6 +90,8 @@ export interface OfflineSummary {
   seconds: number;
   gained: Partial<Record<ResourceId, number>>;
   butterfliesHatched: number;
+  /** Gnomes that left hungry while you were away. */
+  gnomesLeft?: number;
 }
 
 /** Interface text sizes, smallest first. `compact` is the default. */
@@ -104,6 +123,7 @@ export interface GameState {
   lastFind: { from: BaseResourceId; resource: ResourceId; seq: number } | null;
   /** True while plots are short of water, so the warning is logged once. */
   dry: boolean;
+  hunger: HungerState;
   settings: Settings;
   /** ms timestamp of the last save; used for offline progress. */
   lastSaved: number | null;
@@ -143,6 +163,8 @@ export const createInitialState = (seed = Date.now()): GameState => ({
     timePlayed: 0,
     eventsSeen: 0,
     sightingsClicked: 0,
+    mushroomsForaged: 0,
+    gnomesLeft: 0,
   },
   events: { timer: 0, active: [], cooldowns: {} },
   sighting: { timer: SIGHTING.maxDelaySec, active: null },
@@ -151,6 +173,7 @@ export const createInitialState = (seed = Date.now()): GameState => ({
   logSeq: 0,
   rngSeed: seed >>> 0,
   dry: false,
+  hunger: fedHunger(),
   settings: { numberFormat: 'short', textSize: 'compact' },
   lastSaved: null,
   offlineSummary: null,

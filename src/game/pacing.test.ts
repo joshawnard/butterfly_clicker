@@ -32,7 +32,7 @@ const expectWithin = (t: number | undefined, [min, max]: [number, number]) => {
 };
 
 describe.each([1, 2, 3])('active play, seed %d', (seed) => {
-  const { milestones } = simulate(2 * HOUR, { seed });
+  const { milestones, state } = simulate(2 * HOUR, { seed });
 
   test.each(Object.entries(ACTIVE_WINDOWS))('tier %s', (tier, window) => {
     expectWithin(milestones[`tier:${Number(tier)}`], window);
@@ -41,6 +41,11 @@ describe.each([1, 2, 3])('active play, seed %d', (seed) => {
   test('the first sighting and gnome come early', () => {
     expect(milestones.firstSighting).toBeLessThan(15 * MINUTE);
     expect(milestones.firstGnome).toBeLessThan(30 * MINUTE);
+  });
+
+  test('a careful player keeps every gnome fed', () => {
+    expect(state.population).toBeGreaterThan(0);
+    expect(state.stats.gnomesLeft).toBe(0);
   });
 });
 

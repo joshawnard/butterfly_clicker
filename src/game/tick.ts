@@ -18,6 +18,7 @@ import { Rng } from './rng';
 import {
   caterpillarSpawnPerPlant,
   gardenIncome,
+  gnomeUpkeep,
   hatchRate,
   jobProduction,
   jobRawDrop,
@@ -25,8 +26,9 @@ import {
   plantWaterUse,
   refineCapacity,
   resourceCap,
+  unemployed,
 } from './selectors';
-import { GameState } from './state';
+import { GameState, fedHunger } from './state';
 
 export interface AdvanceOptions {
   /** Random events and rare sightings are skipped during offline catch-up. */
@@ -59,14 +61,61 @@ export const addCapped = (
 };
 
 /**
- * Placeholder for gnome upkeep (see GNOME_UPKEEP in config.ts). Gnomes cost
- * nothing to keep for now.
+ * One hungry gnome leaves: an idle one if there is one, else a worker from
+ * the busiest job. The last Forager always stays.
+ */
+const gnomeLeaves = (state: GameState): boolean => {
+  if (state.population <= 0) return false;
+  if (unemployed(state) === 0) {
+    const job = [...JOB_IDS]
+      .filter((j) => state.jobs[j] > (j === 'forager' ? 1 : 0))
+      .sort((a, b) => state.jobs[b] - state.jobs[a])[0];
+    if (!job) return false;
+    state.jobs = { ...state.jobs, [job]: state.jobs[job] - 1 };
+  }
+  state.population -= 1;
+  state.stats.gnomesLeft += 1;
+  pushLog(state, 'warning', 'A hungry gnome packed up and left the village.');
+  return true;
+};
+
+/**
+ * Gnomes eat Mushrooms (see GNOME_UPKEEP). When the pantry runs short they
+ * get unhappy at once, and after the grace period start leaving.
  */
 export const applyGnomeUpkeep = (state: GameState, dt: number) => {
-  if (!GNOME_UPKEEP.enabled || state.population === 0 || dt <= 0) return;
-  // FUTURE: subtract population × perGnomePerSec × dt of GNOME_UPKEEP.resource
-  // here, then handle running out (happiness drop, gnomes leaving after
-  // graceSec).
+  if (dt <= 0) return;
+  const need = gnomeUpkeep(state) * dt;
+  const eaten = Math.min(need, state.resources[GNOME_UPKEEP.resource]);
+  state.resources[GNOME_UPKEEP.resource] -= eaten;
+
+  if (need <= 0 || eaten >= need - 1e-9) {
+    if (state.hunger.starving) {
+      pushLog(state, 'info', 'Your gnomes are fed again.');
+    }
+    if (state.hunger.starving || state.hunger.seconds > 0) {
+      state.hunger = fedHunger();
+    }
+    return;
+  }
+
+  if (!state.hunger.starving) {
+    pushLog(
+      state,
+      'warning',
+      'Your gnomes are hungry! Gather mushrooms or assign Foragers.'
+    );
+  }
+  const seconds = state.hunger.seconds + dt;
+  let leaveTimer = state.hunger.leaveTimer;
+  if (seconds > GNOME_UPKEEP.graceSec) {
+    leaveTimer += Math.min(dt, seconds - GNOME_UPKEEP.graceSec);
+    while (leaveTimer >= GNOME_UPKEEP.leaveEverySec) {
+      leaveTimer -= GNOME_UPKEEP.leaveEverySec;
+      if (!gnomeLeaves(state)) break;
+    }
+  }
+  state.hunger = { starving: true, seconds, leaveTimer };
 };
 
 const runJobs = (state: GameState, dt: number) => {
@@ -81,6 +130,9 @@ const runJobs = (state: GameState, dt: number) => {
       );
       if (def.produces.resource === 'crystalis') {
         state.stats.crystalisEarned += made;
+      }
+      if (def.produces.resource === 'mushrooms') {
+        state.stats.mushroomsForaged += made;
       }
     }
     if (def.rawDrop) {

@@ -5,6 +5,7 @@ import { openTab, renderGame } from './renderGame';
 
 const village = {
   upgrades: ['gnomeVillage' as const],
+  resources: { mushrooms: 200 },
   plots: { cabbage: { unlocked: true } },
 };
 
@@ -26,7 +27,7 @@ describe('<Gnomes />', () => {
   test('hiring needs housing', async () => {
     const { user } = await renderVillage({
       ...village,
-      resources: { crystalis: 2000 },
+      resources: { crystalis: 2000, mushrooms: 200 },
     });
     const panel = screen.getByTestId('gnomes');
     const hire = within(panel).getByRole('button', { name: 'Hire Gnome' });

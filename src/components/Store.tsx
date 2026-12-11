@@ -47,12 +47,19 @@ const UpgradeCard = ({ id }: { id: UpgradeId }) => {
 const groupHeading = (id: UpgradeGroup) =>
   id === 'species'
     ? '🦋 Species upgrades'
-    : id === 'crystalis'
-      ? `${RESOURCES.crystalis.icon} Crystalis upgrades`
-      : `${RESOURCES[id as ResourceId].icon} ${RESOURCES[id as ResourceId].label} upgrades`;
+    : id === 'mushroomKinds'
+      ? `${RESOURCES.mushrooms.icon} Mushroom kinds`
+      : id === 'crystalis'
+        ? `${RESOURCES.crystalis.icon} Crystalis upgrades`
+        : `${RESOURCES[id as ResourceId].icon} ${RESOURCES[id as ResourceId].label} upgrades`;
 
+/** Species first, then mushroom kinds, then the rest in shop order. */
+const GROUP_RANK: Partial<Record<UpgradeGroup, number>> = {
+  species: 2,
+  mushroomKinds: 1,
+};
 const groupOrder = (a: UpgradeGroup, b: UpgradeGroup) =>
-  Number(b === 'species') - Number(a === 'species');
+  (GROUP_RANK[b] ?? 0) - (GROUP_RANK[a] ?? 0);
 
 /** Everything bought so far, grouped like the shop, collapsed by default. */
 const OwnedUpgrades = () => {

@@ -7,14 +7,18 @@ import {
   AchievementId,
   BUFF_IDS,
   BUILDING_IDS,
+  GNOME_UPKEEP,
+  JOBS,
   JOB_IDS,
   PLOT_IDS,
+  RESOURCES,
   RESOURCE_IDS,
   TIMING,
   UPGRADE_IDS,
   BuildingId,
   UpgradeId,
 } from './config';
+import { withLog } from './log';
 import { normalizeJobs } from './reducer';
 import {
   GameState,
@@ -188,6 +192,50 @@ export const sanitize = (state: GameState): GameState => {
 };
 
 /**
+ * v2 → v3: gnomes now eat Mushrooms. Older villages start with a full
+ * pantry, and enough gnomes become Foragers (idle ones first, then from the
+ * busiest jobs) to keep everyone fed.
+ */
+export const migrateV2 = (data: Json): Json => {
+  const population = Math.floor(num(data.population));
+  const jobs: Record<string, number> = Object.fromEntries(
+    JOB_IDS.map((job) => [
+      job,
+      Math.floor(num(isObject(data.jobs) ? data.jobs[job] : 0)),
+    ])
+  );
+  const want = Math.min(
+    population,
+    Math.ceil(
+      (population * GNOME_UPKEEP.perGnomePerSec) / JOBS.forager.produces!.rate
+    ) + (population > 0 ? 1 : 0)
+  );
+  const idle = Math.max(
+    0,
+    population - Object.values(jobs).reduce((a, b) => a + b, 0)
+  );
+  let foragers = Math.min(want, idle);
+  while (foragers < want) {
+    const busiest = JOB_IDS.filter((j) => j !== 'forager' && jobs[j] > 0).sort(
+      (a, b) => jobs[b] - jobs[a]
+    )[0];
+    if (!busiest) break;
+    jobs[busiest] -= 1;
+    foragers += 1;
+  }
+  jobs.forager = foragers;
+  return {
+    ...data,
+    jobs,
+    resources: {
+      ...(isObject(data.resources) ? data.resources : {}),
+      mushrooms: RESOURCES.mushrooms.baseCap,
+    },
+    version: 3,
+  };
+};
+
+/**
  * Workshops used to unlock with their raw-goods discovery. Saves that built
  * one before the craft upgrades existed get the craft for free.
  */
@@ -212,10 +260,18 @@ export const migrate = (data: unknown, seed = Date.now()): GameState => {
   if (typeof data.version !== 'number') return sanitize(migrateV0(data, seed));
   let json = data;
   if ((json.version as number) < 2) json = migrateV1(json);
-  // Future: if (json.version < 3) json = migrateV2(json); …
-  return sanitize(
+  const fed = (json.version as number) < 3 && num(json.population) > 0;
+  if ((json.version as number) < 3) json = migrateV2(json);
+  const state = sanitize(
     mergeDeep(createInitialState(seed), json as Partial<GameState>)
   );
+  return fed
+    ? withLog(
+        state,
+        'event',
+        `Gnomes now eat Mushrooms! ${state.jobs.forager} became Foragers to keep the village fed.`
+      )
+    : state;
 };
 
 export const serialize = (state: GameState, now = Date.now()): string => {
@@ -252,6 +308,7 @@ export const applyOfflineProgress = (
       gained,
       butterfliesHatched:
         after.stats.butterfliesHatched - state.stats.butterfliesHatched,
+      gnomesLeft: after.stats.gnomesLeft - state.stats.gnomesLeft,
     },
   };
 };

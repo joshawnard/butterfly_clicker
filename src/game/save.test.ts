@@ -188,7 +188,9 @@ describe('sanitize', () => {
     expect('bogus' in s.resources).toBe(false);
     expect(s.upgrades).toEqual(['gnomeVillage']);
     expect(s.achievements).toEqual(['clicker']);
-    expect(s.jobs.composter).toBe(2);
+    // v1 saves pass through v2 → v3, which turns some gnomes into Foragers.
+    expect(s.jobs.composter + s.jobs.forager).toBe(2);
+    expect(s.jobs.forager).toBeGreaterThan(0);
   });
 
   test('settings: missing or invalid values fall back to defaults', () => {

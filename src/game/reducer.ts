@@ -126,13 +126,14 @@ const mine = (state: GameState, resource: BaseResourceId): GameState => {
   const amount = resource === 'crystalis' ? clickPower(state) : 1;
   const added = addCapped(next, resource, amount);
   if (resource === 'crystalis') next.stats.crystalisEarned += added;
+  if (resource === 'mushrooms') next.stats.mushroomsForaged += added;
 
   // A small chance to turn up a raw good, from the very first click.
   const [roll, rngSeed] = nextRandom(state.rngSeed);
   next.rngSeed = rngSeed;
   if (roll < CLICK.rawChance) {
     const raw = CLICK_RAW[resource];
-    if (addCapped(next, raw, 1) > 0) {
+    if (raw && addCapped(next, raw, 1) > 0) {
       next.lastFind = { from: resource, resource: raw, seq: next.stats.clicks };
     }
   }

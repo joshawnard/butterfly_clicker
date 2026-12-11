@@ -22,6 +22,8 @@ const miners = (upgrades: UpgradeId[] = []) =>
     upgrades: ['gnomeVillage', ...upgrades],
     population: 10,
     jobs: { crystalMiner: 10 },
+    // Enough food for the tests' runs, so nobody is hungry.
+    resources: { mushrooms: 200 },
   });
 
 describe('raw drops', () => {
@@ -31,7 +33,7 @@ describe('raw drops', () => {
     expect(discoveredMaterials(s)).toEqual(['geodes', 'wormCastings', 'clay']);
   });
 
-  test('mine clicks sometimes turn up a raw good, from the first click', () => {
+  test('gathering by hand sometimes turns up a raw good, from the first click', () => {
     let s = makeState({}, 1);
     for (let i = 0; i < 1000; i++) {
       s = gameReducer(s, { type: 'MINE', resource: 'crystalis' });
@@ -52,11 +54,11 @@ describe('raw drops', () => {
     expect(s.resources.geodes).toBe(0);
   });
 
-  test('after discovery, drops match production × 5%', () => {
+  test('after discovery, drops match production × 15%', () => {
     const s0 = miners(['geodeSifting']);
     const perSec = jobRawDrop(s0, 'crystalMiner');
-    // happiness 60 → 0.95× ; 10 miners × 0.5/s × 0.95 × 0.05
-    expect(perSec).toBeCloseTo(10 * 0.5 * 0.95 * 0.05);
+    // happiness 60 → 0.95× ; 10 miners × 0.5/s × 0.95 × 0.15
+    expect(perSec).toBeCloseTo(10 * 0.5 * 0.95 * 0.15);
     expect(advanceBy(s0, 100, noEvents).resources.geodes).toBeCloseTo(
       perSec * 100
     );
@@ -127,9 +129,9 @@ describe('specialist buildings', () => {
       buildings: { gemWorkshop: 1 },
     });
     const s = advanceBy(staffed, 10, noEvents);
-    // 2 cutters × 0.1/s × 0.95 happiness × 10s = 1.9 geodes used
-    expect(50 - s.resources.geodes).toBeCloseTo(1.9);
-    expect(s.resources.prisms).toBeCloseTo(0.95);
+    // 2 cutters × 0.2/s × 0.95 happiness × 10s = 3.8 geodes used
+    expect(50 - s.resources.geodes).toBeCloseTo(3.8);
+    expect(s.resources.prisms).toBeCloseTo(1.9);
   });
 
   test('refining never makes raw stock negative', () => {

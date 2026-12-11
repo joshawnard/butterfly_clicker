@@ -1,4 +1,4 @@
-import { GNOME_UPKEEP, GROWTH, PLOTS, POLLINATOR_BONUS } from './config';
+import { GROWTH, PLOTS, POLLINATOR_BONUS } from './config';
 import { gameReducer } from './reducer';
 import {
   caterpillarCap,
@@ -223,18 +223,6 @@ describe('gnome jobs', () => {
     const grow = (s: typeof base) =>
       advance({ ...s, rngSeed: 5 }, 1, noEvents).plots.cabbage.caterpillars;
     expect(grow(tended) / grow(base)).toBeCloseTo(1.1);
-  });
-
-  test('gnome upkeep is off: resources are untouched by population', () => {
-    expect(GNOME_UPKEEP.enabled).toBe(false);
-    const idle = makeState({
-      upgrades: ['gnomeVillage'],
-      population: 10,
-      resources: { water: 100 },
-    });
-    const s = advanceBy(idle, 30, noEvents);
-    expect(s.resources.water).toBe(100);
-    expect(s.population).toBe(10);
   });
 });
 

@@ -72,11 +72,13 @@ export const happinessValue = ({
   population,
   unemployed,
   bonus,
+  hungry = false,
 }: {
   kaleidoscopes: number;
   population: number;
   unemployed: number;
   bonus: number;
+  hungry?: boolean;
 }): number => {
   const garden = Math.min(
     HAPPINESS.maxGardenBonus,
@@ -86,7 +88,11 @@ export const happinessValue = ({
     population > 0
       ? (unemployed / population) * HAPPINESS.unemploymentPenalty
       : 0;
-  return Math.max(0, Math.min(100, HAPPINESS.base + garden - idle + bonus));
+  const hunger = hungry ? HAPPINESS.hungerPenalty : 0;
+  return Math.max(
+    0,
+    Math.min(100, HAPPINESS.base + garden - idle - hunger + bonus)
+  );
 };
 
 /** 0% → 0.5×, 100% → 1.25×. */

@@ -1,6 +1,7 @@
 // All game data and tuning numbers live here. Adding a resource, plot,
 // building, job, upgrade, event or achievement should only need a new entry.
 
+import { MUSHROOMS, MUSHROOM_IDS, MushroomId } from './mushrooms';
 import { BANDS, BandId, SPECIES, SpeciesId } from './species';
 
 // ---------------------------------------------------------------- resources
@@ -9,6 +10,7 @@ export const RESOURCE_IDS = [
   'crystalis',
   'fertilizer',
   'water',
+  'mushrooms',
   // raw by-products (Phase 4)
   'geodes',
   'wormCastings',
@@ -19,11 +21,12 @@ export const RESOURCE_IDS = [
   'clayPots',
 ] as const;
 export type ResourceId = (typeof RESOURCE_IDS)[number];
-export type BaseResourceId = 'crystalis' | 'fertilizer' | 'water';
+export type BaseResourceId = 'crystalis' | 'fertilizer' | 'water' | 'mushrooms';
 export const BASE_RESOURCE_IDS: BaseResourceId[] = [
   'crystalis',
   'fertilizer',
   'water',
+  'mushrooms',
 ];
 
 export type Cost = Partial<Record<ResourceId, number>>;
@@ -62,6 +65,13 @@ export const RESOURCES: Record<ResourceId, ResourceDef> = {
     icon: '💧',
     kind: 'base',
     baseCap: 500,
+  },
+  mushrooms: {
+    id: 'mushrooms',
+    label: 'Mushrooms',
+    icon: '🍄',
+    kind: 'base',
+    baseCap: 200,
   },
   geodes: {
     id: 'geodes',
@@ -114,6 +124,7 @@ export const STARTING_RESOURCES: Record<ResourceId, number> = {
   crystalis: 0,
   fertilizer: 0,
   water: 10,
+  mushrooms: 10,
   geodes: 0,
   wormCastings: 0,
   clay: 0,
@@ -167,7 +178,7 @@ export const TIER_CURVE = {
   releaseGrowth: 1.25,
   /** Refined goods for the first species that needs habitat. */
   habitatBase: 20,
-  habitatGrowth: 1.4,
+  habitatGrowth: 1.55,
   /** Refined goods for a species' 4th–6th upgrades, ×STEP_GOODS each. */
   speciesGoodsBase: 10,
   speciesGoodsGrowth: 1.25,
@@ -287,7 +298,7 @@ export const GROWTH = {
   /** Fraction of caterpillars that become butterflies per second. */
   hatchRate: 0.02,
   /** Water each plant drinks per second: enough that water runs short. */
-  plantWaterUse: 0.06,
+  plantWaterUse: 0.08,
   /** ± random variation applied to caterpillar spawning each tick. */
   jitter: 0.1,
 };
@@ -298,8 +309,8 @@ export const GROWTH = {
  */
 export const CLICK = { flat: 1, pctOfIncome: 0.05, rawChance: 0.02 };
 
-/** Which raw good each mine button can turn up. */
-export const CLICK_RAW: Record<BaseResourceId, ResourceId> = {
+/** Which raw good each mine button can turn up (mushrooms find none). */
+export const CLICK_RAW: Partial<Record<BaseResourceId, ResourceId>> = {
   crystalis: 'geodes',
   fertilizer: 'wormCastings',
   water: 'clay',
@@ -318,8 +329,16 @@ export const MATERIAL_PAIRS = [
 
 // ------------------------------------------------------------------ gnomes
 
-/** The nth gnome costs hireBaseCost × hireGrowth^n Crystalis. */
-export const GNOMES = { hireBaseCost: 500, hireGrowth: 1.15 };
+/**
+ * The nth gnome costs hireBaseCost × hireGrowth^n Crystalis, plus
+ * hireMushroomBase × hireMushroomGrowth^n Mushrooms to feed them on arrival.
+ */
+export const GNOMES = {
+  hireBaseCost: 500,
+  hireGrowth: 1.15,
+  hireMushroomBase: 15,
+  hireMushroomGrowth: 1.03,
+};
 
 export const HAPPINESS = {
   base: 60,
@@ -327,21 +346,23 @@ export const HAPPINESS = {
   maxGardenBonus: 30,
   /** Lost when every gnome is unemployed; scales with the unemployed share. */
   unemploymentPenalty: 20,
+  /** Lost while the gnomes can't all eat. */
+  hungerPenalty: 30,
   minMult: 0.5,
   maxMult: 1.25,
 };
 
-// FUTURE: gnome upkeep (CivClicker-style "citizens eat food").
-// Each gnome would consume `perGnomePerSec` of `resource` ('water' or a new
-// 'mushrooms' resource gathered by a Forager job) every second. When the
-// resource hits 0: happiness falls, then after `graceSec` unemployed gnomes
-// leave first, then workers. Disabled while `enabled` is false; the hook in
-// tick.ts (`applyGnomeUpkeep`) is a no-op until then.
+/**
+ * Gnome upkeep (CivClicker's "citizens eat food"): each gnome eats
+ * `perGnomePerSec` Mushrooms. When the pantry can't cover them, happiness
+ * drops at once; after `graceSec` one gnome leaves every `leaveEverySec`,
+ * idle gnomes first, until the rest can eat.
+ */
 export const GNOME_UPKEEP = {
-  enabled: false,
-  resource: 'water' as 'water' | 'mushrooms',
-  perGnomePerSec: 0.1,
+  resource: 'mushrooms' as const,
+  perGnomePerSec: 0.2,
   graceSec: 30,
+  leaveEverySec: 5,
 };
 
 export const SETTLEMENT_TITLES: { minPopulation: number; title: string }[] = [
@@ -367,6 +388,8 @@ export type EffectTarget =
   | 'caterpillarCapPerPlant'
   | 'hatchRate'
   | 'happiness'
+  | 'gnomeUpkeep'
+  | 'hireMushrooms'
   | 'clickPower'
   | 'sightingDelay'
   | 'sightingDuration'
@@ -392,6 +415,7 @@ export interface Requirement {
 // -------------------------------------------------------------------- jobs
 
 export const JOB_IDS = [
+  'forager',
   'waterCarrier',
   'composter',
   'crystalMiner',
@@ -421,11 +445,18 @@ export interface JobDef {
 }
 
 const VILLAGE: Requirement = { upgrades: ['gnomeVillage'] };
-const RAW_DROP_CHANCE = 0.05;
-const REFINE_RATE = 0.1;
+const RAW_DROP_CHANCE = 0.15;
+const REFINE_RATE = 0.2;
 const REFINE_RATIO = 2;
 
 export const JOBS: Record<JobId, JobDef> = {
+  forager: {
+    id: 'forager',
+    label: 'Forager',
+    description: 'Gathers mushrooms to feed the village.',
+    requires: VILLAGE,
+    produces: { resource: 'mushrooms', rate: 0.4 },
+  },
   waterCarrier: {
     id: 'waterCarrier',
     label: 'Water Carrier',
@@ -529,6 +560,8 @@ export const BUILDING_IDS = [
   'leafSilo',
   'waterTrough',
   'rainBarrel',
+  'mushroomBasket',
+  'rootCellar',
   'materialShed',
   'gemWorkshop',
   'pottingShed',
@@ -653,6 +686,26 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
     costGrowth: STORAGE_GROWTH,
     requires: { upgrades: ['riverbankDigging'] },
     storage: { water: 0.25 },
+  },
+  mushroomBasket: {
+    id: 'mushroomBasket',
+    label: 'Mushroom Basket',
+    description: 'Mushroom storage ×1.2 each.',
+    category: 'storage',
+    baseCost: { crystalis: 150, mushrooms: 50 },
+    costGrowth: STORAGE_GROWTH,
+    requires: VILLAGE,
+    storage: { mushrooms: 0.2 },
+  },
+  rootCellar: {
+    id: 'rootCellar',
+    label: 'Root Cellar',
+    description: 'Mushroom storage ×1.25 each.',
+    category: 'storage',
+    baseCost: { crystalis: 1_000, clayPots: 10 },
+    costGrowth: STORAGE_GROWTH,
+    requires: { upgrades: ['pottery'] },
+    storage: { mushrooms: 0.25 },
   },
   materialShed: {
     id: 'materialShed',
@@ -781,11 +834,11 @@ export type SpeciesUpgradeId = `${PlotId}.${SpeciesUpgradeStep}`;
  * upgrade's effect for steeply more refined goods, later in the game.
  */
 export const TIERED_LINES = [
-  { base: 'ironPickaxes', goods: { richLoam: 20 } },
+  { base: 'ironPickaxes', goods: { richLoam: 20, mushrooms: 20 } },
   { base: 'crystalDrills', goods: { prisms: 20 } },
-  { base: 'sturdyBuckets', goods: { clayPots: 20 } },
+  { base: 'sturdyBuckets', goods: { clayPots: 20, mushrooms: 20 } },
   { base: 'facetingWheel', goods: { prisms: 15 } },
-  { base: 'compostSieve', goods: { richLoam: 15 } },
+  { base: 'compostSieve', goods: { richLoam: 15, mushrooms: 25 } },
   { base: 'glazedKiln', goods: { clayPots: 20 } },
   { base: 'gardenPaths', goods: { richLoam: 15, clayPots: 15 } },
   { base: 'prismLanterns', goods: { prisms: 25 } },
@@ -804,7 +857,14 @@ export const TIER_LEVELS = [
 type TieredBase = (typeof TIERED_LINES)[number]['base'];
 export type TieredUpgradeId =
   `${TieredBase}${(typeof TIER_LEVELS)[number]['level']}`;
-export type UpgradeId = BaseUpgradeId | TieredUpgradeId | SpeciesUpgradeId;
+export type MushroomUpgradeId = `mushroom.${MushroomId}`;
+export type UpgradeId =
+  BaseUpgradeId | TieredUpgradeId | SpeciesUpgradeId | MushroomUpgradeId;
+
+export const mushroomUpgradeId = (id: MushroomId): MushroomUpgradeId =>
+  `mushroom.${id}`;
+export const MUSHROOM_UPGRADE_IDS: MushroomUpgradeId[] =
+  MUSHROOM_IDS.map(mushroomUpgradeId);
 
 export const TIERED_UPGRADE_IDS: TieredUpgradeId[] = TIERED_LINES.flatMap(
   ({ base }) => TIER_LEVELS.map(({ level }) => `${base}${level}` as const)
@@ -817,6 +877,7 @@ export const SPECIES_UPGRADE_IDS: SpeciesUpgradeId[] = PLOT_IDS.flatMap(
 export const UPGRADE_IDS: UpgradeId[] = [
   ...BASE_UPGRADE_IDS,
   ...TIERED_UPGRADE_IDS,
+  ...MUSHROOM_UPGRADE_IDS,
   ...SPECIES_UPGRADE_IDS,
 ];
 
@@ -829,6 +890,8 @@ export interface UpgradeDef {
   effects: Effect[];
   /** Species upgrades are grouped together in the store. */
   species?: PlotId;
+  /** Mushroom kinds are grouped together and grow in the Mushroom Garden. */
+  mushroom?: MushroomId;
 }
 
 const mult = (target: EffectTarget, value: number): Effect => ({
@@ -847,7 +910,7 @@ const BASE_UPGRADES: Record<BaseUpgradeId, UpgradeDef> = {
     id: 'gnomeVillage',
     label: 'Gnome Village',
     description: 'Gnomes move in. Hire them, house them, give them jobs.',
-    cost: { crystalis: 500 },
+    cost: { crystalis: 500, mushrooms: 30 },
     requires: { plotsUnlocked: 1 },
     effects: [],
   },
@@ -863,7 +926,7 @@ const BASE_UPGRADES: Record<BaseUpgradeId, UpgradeDef> = {
     id: 'ironPickaxes',
     label: 'Iron Pickaxes',
     description: 'Composters work 25% faster.',
-    cost: { crystalis: 15_000 },
+    cost: { crystalis: 15_000, mushrooms: 60 },
     requires: VILLAGE,
     effects: [mult('job.composter', 0.25)],
   },
@@ -879,7 +942,7 @@ const BASE_UPGRADES: Record<BaseUpgradeId, UpgradeDef> = {
     id: 'sturdyBuckets',
     label: 'Sturdy Buckets',
     description: 'Water Carriers work 25% faster.',
-    cost: { crystalis: 10_000, water: 300 },
+    cost: { crystalis: 10_000, water: 300, mushrooms: 60 },
     requires: VILLAGE,
     effects: [mult('job.waterCarrier', 0.25)],
   },
@@ -895,7 +958,7 @@ const BASE_UPGRADES: Record<BaseUpgradeId, UpgradeDef> = {
     id: 'waspWatch',
     label: 'Wasp Watch',
     description: 'Unlocks the Guardian job to defend against wasp raids.',
-    cost: { crystalis: 3_000 },
+    cost: { crystalis: 3_000, mushrooms: 40 },
     requires: VILLAGE,
     effects: [],
   },
@@ -963,7 +1026,7 @@ const BASE_UPGRADES: Record<BaseUpgradeId, UpgradeDef> = {
     id: 'compostSieve',
     label: 'Compost Sieve',
     description: 'Soil Mixers work 50% faster.',
-    cost: { richLoam: 30, crystalis: 20_000 },
+    cost: { richLoam: 30, crystalis: 20_000, mushrooms: 100 },
     requires: { buildings: { pottingShed: 1 } },
     effects: [mult('job.soilMixer', 0.5)],
   },
@@ -1146,9 +1209,116 @@ const TIERED_UPGRADES = Object.fromEntries(
   )
 ) as Record<TieredUpgradeId, UpgradeDef>;
 
+/** Every kind also feeds the village: Foragers ×1.15. */
+const MUSHROOM_FORAGE_BOOST = 0.15;
+const WORKSHOP_JOBS = ['gemCutter', 'soilMixer', 'potter'] as const;
+
+/** Plots needed, Mushrooms and extra goods, and the kind's own perk. */
+const MUSHROOM_KINDS: Record<
+  MushroomId,
+  {
+    plots: number;
+    mushrooms: number;
+    goods?: Cost;
+    perk: string;
+    effects: Effect[];
+  }
+> = {
+  oyster: {
+    plots: 0,
+    mushrooms: 50,
+    perk: 'Foragers +25%.',
+    effects: [mult('job.forager', 0.25 - MUSHROOM_FORAGE_BOOST)],
+  },
+  shaggyMane: {
+    plots: 6,
+    mushrooms: 80,
+    perk: 'Mushroom storage ×1.25.',
+    effects: [mult('cap.mushrooms', 0.25)],
+  },
+  chanterelle: {
+    plots: 7,
+    mushrooms: 120,
+    perk: '+5 happiness.',
+    effects: [add('happiness', 5)],
+  },
+  morel: {
+    plots: 8,
+    mushrooms: 160,
+    perk: 'Hiring takes 15% fewer Mushrooms.',
+    effects: [mult('hireMushrooms', -0.15)],
+  },
+  chickenOfTheWoods: {
+    plots: 9,
+    mushrooms: 200,
+    goods: { richLoam: 40 },
+    perk: 'Gnomes eat 15% less.',
+    effects: [mult('gnomeUpkeep', -0.15)],
+  },
+  lionsMane: {
+    plots: 10,
+    mushrooms: 260,
+    goods: { clayPots: 40 },
+    perk: 'Workshops refine 15% faster.',
+    effects: WORKSHOP_JOBS.map((job) => mult(`job.${job}`, 0.15)),
+  },
+  henOfTheWoods: {
+    plots: 12,
+    mushrooms: 320,
+    goods: { richLoam: 80 },
+    perk: 'Caterpillars spawn 10% faster.',
+    effects: [mult('caterpillarSpawn', 0.1)],
+  },
+  kingBolete: {
+    plots: 14,
+    mushrooms: 400,
+    goods: { prisms: 80, richLoam: 80 },
+    perk: 'Every gnome job +10%.',
+    effects: JOB_IDS.map((job) => mult(`job.${job}`, 0.1)),
+  },
+};
+
+const MUSHROOM_UPGRADES = Object.fromEntries(
+  MUSHROOM_IDS.map((kind, i) => {
+    const {
+      plots,
+      mushrooms,
+      goods: extra,
+      perk,
+      effects,
+    } = MUSHROOM_KINDS[kind];
+    const id = mushroomUpgradeId(kind);
+    const def: UpgradeDef = {
+      id,
+      label: `${MUSHROOMS[kind].name} Mushrooms`,
+      // The first kind's perk is its Forager boost, so it says only that.
+      description:
+        i === 0
+          ? `Grow ${MUSHROOMS[kind].name} mushrooms: ${perk}`
+          : `Grow ${MUSHROOMS[kind].name} mushrooms: Foragers +15%. ${perk}`,
+      cost: {
+        crystalis: plots ? PLOTS[PLOT_IDS[plots - 1]].unlockCost : 2_000,
+        mushrooms,
+        ...extra,
+      },
+      requires:
+        i === 0
+          ? VILLAGE
+          : {
+              upgrades: [mushroomUpgradeId(MUSHROOM_IDS[i - 1])],
+              plotsUnlocked: plots,
+            },
+      effects: [mult('job.forager', MUSHROOM_FORAGE_BOOST), ...effects],
+      mushroom: kind,
+    };
+    return [id, def];
+  })
+) as Record<MushroomUpgradeId, UpgradeDef>;
+
 export const UPGRADES: Record<UpgradeId, UpgradeDef> = {
   ...BASE_UPGRADES,
   ...TIERED_UPGRADES,
+  ...MUSHROOM_UPGRADES,
   ...SPECIES_UPGRADES,
 };
 
@@ -1173,7 +1343,13 @@ export type MilestoneAchievementId = (typeof MILESTONE_ACHIEVEMENT_IDS)[number];
 export type AchievementId = string;
 
 export type AchievementGroup =
-  'milestones' | 'species' | 'hatched' | 'earned' | 'bands' | 'sightings';
+  | 'milestones'
+  | 'species'
+  | 'hatched'
+  | 'earned'
+  | 'bands'
+  | 'sightings'
+  | 'mushrooms';
 
 export const ACHIEVEMENT_GROUPS: { id: AchievementGroup; label: string }[] = [
   { id: 'milestones', label: 'Milestones' },
@@ -1182,6 +1358,7 @@ export const ACHIEVEMENT_GROUPS: { id: AchievementGroup; label: string }[] = [
   { id: 'hatched', label: 'Hatching' },
   { id: 'earned', label: CURRENCY_NAME },
   { id: 'sightings', label: 'Rare sightings' },
+  { id: 'mushrooms', label: 'Mushrooms' },
 ];
 
 /** Generated achievements say what they check; milestones use code. */
@@ -1190,7 +1367,11 @@ export type AchievementTest =
   | { kind: 'hatched'; count: number }
   | { kind: 'earned'; count: number }
   | { kind: 'band'; band: BandId }
-  | { kind: 'sightings'; count: number };
+  | { kind: 'sightings'; count: number }
+  | { kind: 'foraged'; count: number }
+  | { kind: 'foragers'; count: number }
+  | { kind: 'mushroomKinds'; count: number }
+  | { kind: 'fullPantry' };
 
 export interface AchievementDef {
   id: AchievementId;
@@ -1340,6 +1521,41 @@ const GENERATED_ACHIEVEMENTS: AchievementDef[] = [
       'sightings',
       { kind: 'sightings', count }
     )
+  ),
+  minor(
+    'mushrooms.forager',
+    'First Forager',
+    'Send a gnome out foraging.',
+    'mushrooms',
+    { kind: 'foragers', count: 1 }
+  ),
+  minor(
+    'mushrooms.fullPantry',
+    'Full Pantry',
+    'Fill your mushroom storage.',
+    'mushrooms',
+    { kind: 'fullPantry' }
+  ),
+  ...(
+    [
+      [1_000, 'Basketful'],
+      [100_000, 'Fungal Feast'],
+    ] as const
+  ).map(([count, label]) =>
+    minor(
+      `mushrooms.foraged.${count}`,
+      label,
+      `Gather ${count.toLocaleString('en-US')} Mushrooms in total.`,
+      'mushrooms',
+      { kind: 'foraged', count }
+    )
+  ),
+  minor(
+    'mushrooms.allKinds',
+    'Mycologist',
+    `Grow all ${MUSHROOM_IDS.length} kinds of mushroom.`,
+    'mushrooms',
+    { kind: 'mushroomKinds', count: MUSHROOM_IDS.length }
   ),
 ];
 

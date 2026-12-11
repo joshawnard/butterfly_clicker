@@ -3,11 +3,13 @@ import {
   ACHIEVEMENT_IDS,
   AchievementTest,
   MilestoneAchievementId,
+  UPGRADES,
 } from './config';
 import { pushLog } from './log';
 import {
   bandComplete,
   plotsUnlocked,
+  resourceCap,
   totalKaleidoscopes,
   totalPlants,
 } from './selectors';
@@ -44,6 +46,17 @@ export const passesTest = (state: GameState, test: AchievementTest) => {
       return bandComplete(state, test.band);
     case 'sightings':
       return state.stats.sightingsClicked >= test.count;
+    case 'foraged':
+      return state.stats.mushroomsForaged >= test.count;
+    case 'foragers':
+      return state.jobs.forager >= test.count;
+    case 'mushroomKinds':
+      return (
+        state.upgrades.filter((id) => UPGRADES[id].mushroom).length >=
+        test.count
+      );
+    case 'fullPantry':
+      return state.resources.mushrooms >= resourceCap(state, 'mushrooms');
   }
 };
 

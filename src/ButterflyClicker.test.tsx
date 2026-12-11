@@ -26,8 +26,10 @@ describe('<ButterflyClicker />', () => {
 
     test('fertilizer and water have their own mine buttons', async () => {
       const { user } = renderGame();
-      await user.click(screen.getByRole('button', { name: 'Mine Fertilizer' }));
-      await user.click(screen.getByRole('button', { name: 'Mine Water' }));
+      await user.click(
+        screen.getByRole('button', { name: 'Compost Fertilizer' })
+      );
+      await user.click(screen.getByRole('button', { name: 'Fetch Water' }));
       expect(amountOf('fertilizer')).toHaveTextContent(/^1$/);
       expect(amountOf('water')).toHaveTextContent(/^11$/);
     });

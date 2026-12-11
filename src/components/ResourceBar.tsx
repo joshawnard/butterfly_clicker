@@ -10,6 +10,15 @@ const TONES: Record<BaseResourceId, string> = {
   crystalis: 'var(--crystalis)',
   fertilizer: 'var(--fertilizer)',
   water: 'var(--water)',
+  mushrooms: 'var(--mushrooms)',
+};
+
+/** What clicking each card's button does. */
+const VERBS: Record<BaseResourceId, string> = {
+  crystalis: 'Mine',
+  fertilizer: 'Compost',
+  water: 'Fetch',
+  mushrooms: 'Forage',
 };
 
 let popSeq = 0;
@@ -75,12 +84,12 @@ const ResourceCard = ({ id }: { id: BaseResourceId }) => {
         </span>
       </div>
       <button
-        aria-label={`Mine ${label}`}
+        aria-label={`${VERBS[id]} ${label}`}
         className="mine-btn"
         onClick={mine}
         type="button"
       >
-        Mine <span className="mine-gain">+{fmt(perClick)}</span>
+        {VERBS[id]} <span className="mine-gain">+{fmt(perClick)}</span>
         {showFind && (
           <span
             key={`find-${find.seq}`}
