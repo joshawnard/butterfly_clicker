@@ -110,7 +110,7 @@ describe('<MaterialsPanel />', () => {
     expect(within(clay).getByTestId('material-clay')).toHaveTextContent(
       'Clay (raw)'
     );
-    expect(clay).toHaveTextContent('Clay Pots: learn Pottery');
+    expect(clay).toHaveTextContent('Terra Cotta Pots: learn Pottery');
     expect(screen.queryByTestId('material-clayPots')).not.toBeInTheDocument();
   });
 

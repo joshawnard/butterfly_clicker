@@ -396,7 +396,7 @@ const shop = (start: GameState, deity: DeityId = 'sun'): GameState => {
     }
 
     // Spring Wells water the garden without tying up gnomes, but never
-    // with Clay Pots the next species' habitat needs.
+    // with Terra Cotta Pots the next species' habitat needs.
     const nextPlot = nextLockedPlot(state);
     const potsKept = nextPlot ? (PLOTS[nextPlot].habitatCost.clayPots ?? 0) : 0;
     if (

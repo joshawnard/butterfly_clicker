@@ -157,7 +157,7 @@ describe('building a wonder', () => {
     expect(next.devotion.progress).toBe(0);
     expect(next.devotion.stalled).toBe('clayPots');
     expect(next.log.map((l) => l.text)).toContain(
-      'Builders are waiting for Clay Pots.'
+      'Builders are waiting for Terra Cotta Pots.'
     );
     // Plenty of pots again: back to work, and the warning clears.
     const restocked = advance(

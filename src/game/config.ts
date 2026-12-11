@@ -113,7 +113,7 @@ export const RESOURCES: Record<ResourceId, ResourceDef> = {
   },
   clayPots: {
     id: 'clayPots',
-    label: 'Clay Pots',
+    label: 'Terra Cotta Pots',
     icon: '🏺',
     kind: 'refined',
     baseCap: 100,
@@ -556,7 +556,7 @@ export const JOBS: Record<JobId, JobDef> = {
   potter: {
     id: 'potter',
     label: 'Potter',
-    description: 'Fires Clay into Clay Pots at the Pottery Kiln.',
+    description: 'Fires Clay into Terra Cotta Pots at the Pottery Kiln.',
     requires: { buildings: { potteryKiln: 1 } },
     building: 'potteryKiln',
     refines: {
@@ -682,7 +682,7 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
     label: 'Spring Well',
     description: 'Draws 1 water/s from a hidden spring, with no gnomes.',
     category: 'garden',
-    // Clay Pots grow with each well too, which keeps their number in check.
+    // Terra Cotta Pots grow with each well too, which keeps their number in check.
     baseCost: {
       crystalis: roundPrice(PLOTS.milkweed.unlockCost / 5),
       clayPots: 10,
@@ -791,7 +791,7 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
   potteryKiln: {
     id: 'potteryKiln',
     label: 'Pottery Kiln',
-    description: '2 Potter slots: Clay → Clay Pots.',
+    description: '2 Potter slots: Clay → Terra Cotta Pots.',
     category: 'workshop',
     baseCost: { crystalis: 600, water: 300 },
     requires: { upgrades: ['pottery'] },
@@ -1078,7 +1078,7 @@ const BASE_UPGRADES: Record<BaseUpgradeId, UpgradeDef> = {
     id: 'pottery',
     label: 'Pottery',
     description:
-      'Unlocks the Pottery Kiln, where Potters fire Clay into Clay Pots.',
+      'Unlocks the Pottery Kiln, where Potters fire Clay into Terra Cotta Pots.',
     cost: { clay: 10, crystalis: 1_500 },
     requires: VILLAGE,
     effects: [],
