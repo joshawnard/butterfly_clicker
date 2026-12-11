@@ -352,8 +352,29 @@ export const hatchRate = (state: GameState, plot?: PlotId): number =>
 export const totalPlants = (state: GameState): number =>
   PLOT_IDS.reduce((sum, id) => sum + state.plots[id].plants, 0);
 
+/** What buildings like the Spring Well make on their own, per second. */
+export const buildingProduction = (
+  state: GameState,
+  resource: ResourceId
+): number =>
+  BUILDING_IDS.reduce((sum, b) => {
+    const made = BUILDINGS[b].produces;
+    return made?.resource === resource
+      ? sum + made.rate * state.buildings[b]
+      : sum;
+  }, 0);
+
+/** Water one of this species' plants drinks per second; rarer drink more. */
+export const waterPerPlant = (state: GameState, plot: PlotId): number =>
+  PLOTS[plot].waterMult *
+  modified(state, 'plantWaterUse', GROWTH.plantWaterUse);
+
+/** Water one plot's plants drink per second. */
+export const plotWaterUse = (state: GameState, plot: PlotId): number =>
+  state.plots[plot].plants * waterPerPlant(state, plot);
+
 export const plantWaterUse = (state: GameState): number =>
-  totalPlants(state) * modified(state, 'plantWaterUse', GROWTH.plantWaterUse);
+  PLOT_IDS.reduce((sum, plot) => sum + plotWaterUse(state, plot), 0);
 
 // ------------------------------------------------------------------ income
 
@@ -427,6 +448,7 @@ export const resourceRates = (state: GameState): Record<ResourceId, number> => {
   >;
   rates.crystalis += gardenIncome(state);
   rates.water -= plantWaterUse(state);
+  rates.water += buildingProduction(state, 'water');
   rates.mushrooms -= gnomeUpkeep(state);
   for (const job of JOB_IDS) {
     const def = JOBS[job];

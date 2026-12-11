@@ -7,7 +7,7 @@ An incremental game about raising real North American butterflies. Plant host pl
 ## How to play
 
 1. **Gather** by clicking: mine Crystalis, compost fertilizer, fetch water and forage mushrooms.
-2. **Unlock a plot** for a species' host plant, buy seeds and **plant** them with fertilizer. Plants drink water.
+2. **Unlock a plot** for a species' host plant, buy seeds and **plant** them with fertilizer. Plants drink water, and rarer plants drink more (each species ×1.1 the one before). Clay Irrigation I–IV and Spring Wells, which draw water with no gnomes, ease the late-game load.
 3. Plants spawn **caterpillars**, which hatch into **butterflies**.
 4. **Release** a group of butterflies into the Flower Garden. Each group earns Crystalis every second, and each release costs a little more than the last. Every group, even of the commonest species, also adds a small **pollinator bonus** to all garden income.
 5. Spend Crystalis on the next species, more plants, upgrades and buildings.

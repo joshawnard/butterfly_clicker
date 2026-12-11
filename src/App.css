@@ -1568,3 +1568,20 @@ textarea {
   margin: 0.25rem 0;
   font-weight: 600;
 }
+
+/* Plants and what they drink, side by side on a plot card. */
+.plot-stat-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+
+.plot-water {
+  color: var(--water);
+  white-space: nowrap;
+}
+
+.plot-water small {
+  color: var(--muted);
+}

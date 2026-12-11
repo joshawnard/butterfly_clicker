@@ -3,8 +3,11 @@
 import {
   BASE_UPGRADE_IDS,
   BUILDINGS,
+  GROWTH,
   PLANT_GROWTH,
   PLOTS,
+  PLOT_IDS,
+  TIER_CURVE,
   TIERED_LINES,
   TIERED_UPGRADE_IDS,
   TIER_LEVELS,
@@ -19,10 +22,16 @@ import {
   hireCost,
   modifier,
   plantCost,
+  buildingProduction,
+  plantWaterUse,
+  plotWaterUse,
+  resourceRates,
   resourceCap,
   upgradeGroup,
+  waterPerPlant,
 } from './selectors';
 import { makeState } from './state';
+import { advanceBy } from './tick';
 
 const unlocked = (n: number) =>
   Object.fromEntries(
@@ -194,5 +203,85 @@ describe('planting', () => {
     expect(PLOTS.nickerbean.plantFertilizerBase).toBeGreaterThan(
       PLOTS.cabbage.plantFertilizerBase * 1000
     );
+  });
+});
+
+describe('rarer plants drink more water', () => {
+  test('each species drinks ×1.1 what the one before does', () => {
+    const s = makeState();
+    expect(waterPerPlant(s, 'cabbage')).toBeCloseTo(GROWTH.plantWaterUse);
+    PLOT_IDS.slice(1).forEach((id, i) => {
+      expect(waterPerPlant(s, id) / waterPerPlant(s, PLOT_IDS[i])).toBeCloseTo(
+        TIER_CURVE.waterGrowth
+      );
+    });
+    // The 20th species' plants drink about 6× the first's.
+    expect(PLOTS.nickerbean.waterMult).toBeCloseTo(1.1 ** 19);
+  });
+
+  test('a plot drinks plants × its rate; the garden adds them up', () => {
+    const s = makeState({
+      plots: {
+        cabbage: { unlocked: true, plants: 10 },
+        milkweed: { unlocked: true, plants: 2 },
+      },
+    });
+    expect(plotWaterUse(s, 'cabbage')).toBeCloseTo(10 * 0.08);
+    expect(plotWaterUse(s, 'milkweed')).toBeCloseTo(2 * 0.08 * 1.1 ** 8);
+    expect(plantWaterUse(s)).toBeCloseTo(
+      plotWaterUse(s, 'cabbage') + plotWaterUse(s, 'milkweed')
+    );
+  });
+
+  test("Clay Irrigation still cuts every plant's water", () => {
+    const s = makeState({ upgrades: ['clayIrrigation'] });
+    expect(waterPerPlant(s, 'fennel')).toBeCloseTo(
+      GROWTH.plantWaterUse * PLOTS.fennel.waterMult * 0.7
+    );
+  });
+});
+
+describe('late-game water relief', () => {
+  test('Clay Irrigation II–IV each cut another 20%', () => {
+    const levels = [
+      'clayIrrigation',
+      'clayIrrigation2',
+      'clayIrrigation3',
+      'clayIrrigation4',
+    ] as const;
+    let expected = GROWTH.plantWaterUse * 0.7;
+    for (let i = 0; i < levels.length; i++) {
+      const s = makeState({ upgrades: levels.slice(0, i + 1) });
+      expect(waterPerPlant(s, 'cabbage')).toBeCloseTo(expected);
+      expected *= 0.8;
+    }
+    expect(UPGRADES.clayIrrigation3.description).toBe(
+      'Plants use another 20% less water.'
+    );
+    expect(UPGRADES.clayIrrigation4.cost.clayPots).toBe(30 * 64);
+    expect(UPGRADES.clayIrrigation4.requires).toEqual({
+      upgrades: ['clayIrrigation3'],
+      plotsUnlocked: 15,
+    });
+  });
+
+  test('Spring Wells make water with no gnomes', () => {
+    const s = makeState({
+      buildings: { springWell: 3 },
+      resources: { water: 0 },
+    });
+    expect(buildingProduction(s, 'water')).toBe(3);
+    expect(resourceRates(s).water).toBe(3);
+    expect(advanceBy(s, 10, { events: false }).resources.water).toBeCloseTo(30);
+  });
+
+  test('wells open with the Iconic band and cost more Clay Pots each', () => {
+    expect(BUILDINGS.springWell.requires).toEqual({ plotsUnlocked: 9 });
+    const fewer = buildingCost(makeState(), 'springWell');
+    const more = buildingCost(
+      makeState({ buildings: { springWell: 10 } }),
+      'springWell'
+    );
+    expect(more.clayPots! / fewer.clayPots!).toBeCloseTo(1.3 ** 10, 0);
   });
 });

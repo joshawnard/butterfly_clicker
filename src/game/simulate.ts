@@ -25,6 +25,7 @@ import {
   availableBuildings,
   availableUpgrades,
   buildingCost,
+  buildingProduction,
   canAfford,
   gardenIncome,
   hasUpgrade,
@@ -193,7 +194,18 @@ const desiredJobs = (state: GameState): Record<JobId, number> => {
   for (const job of ['gemCutter', 'soilMixer', 'potter'] as JobId[]) {
     take(job, Math.floor(state.population / 6) + 1);
   }
-  take('waterCarrier', Math.ceil((plantWaterUse(state) * 1.5) / 0.5) + 1);
+  // Enough water with 30% to spare, at what a carrier really brings in.
+  const perCarrier =
+    JOBS.waterCarrier.produces!.rate * jobEfficiency(state, 'waterCarrier');
+  take(
+    'waterCarrier',
+    Math.ceil(
+      Math.max(
+        0,
+        plantWaterUse(state) * 1.3 - buildingProduction(state, 'water')
+      ) / Math.max(1e-9, perCarrier)
+    ) + 1
+  );
   // Seeds waiting for fertilizer: compost harder until they're planted.
   const fertilizerShort = PLOT_IDS.some(
     (id) =>
@@ -336,6 +348,19 @@ const shop = (start: GameState): GameState => {
       hireCost(state).mushrooms! > resourceCap(state, 'mushrooms') * 0.8
     ) {
       state = buildCheapest(state, ['mushroomBasket', 'rootCellar']);
+    }
+
+    // Spring Wells water the garden without tying up gnomes, but never
+    // with Clay Pots the next species' habitat needs.
+    const nextPlot = nextLockedPlot(state);
+    const potsKept = nextPlot ? (PLOTS[nextPlot].habitatCost.clayPots ?? 0) : 0;
+    if (
+      plantWaterUse(state) > 0 &&
+      state.resources.clayPots -
+        (buildingCost(state, 'springWell').clayPots ?? 0) >=
+        potsKept
+    ) {
+      state = tryBuild(state, 'springWell');
     }
 
     // Gnomes: workshops, housing, hiring and jobs.

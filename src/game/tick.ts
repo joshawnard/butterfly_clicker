@@ -1,6 +1,7 @@
 // The one place time passes.
 
 import {
+  BASE_RESOURCE_IDS,
   GNOME_UPKEEP,
   GROWTH,
   JOBS,
@@ -16,6 +17,7 @@ import { growCaterpillars, hatched, refine } from './formulas';
 import { pushLog } from './log';
 import { Rng } from './rng';
 import {
+  buildingProduction,
   caterpillarSpawnPerPlant,
   gardenIncome,
   gnomeUpkeep,
@@ -118,6 +120,14 @@ export const applyGnomeUpkeep = (state: GameState, dt: number) => {
   state.hunger = { starving: true, seconds, leaveTimer };
 };
 
+/** Buildings that make resources on their own (Spring Wells). */
+const runBuildings = (state: GameState, dt: number) => {
+  for (const id of BASE_RESOURCE_IDS) {
+    const made = buildingProduction(state, id);
+    if (made > 0) addCapped(state, id, made * dt);
+  }
+};
+
 const runJobs = (state: GameState, dt: number) => {
   for (const job of JOB_IDS) {
     const def = JOBS[job];
@@ -216,6 +226,7 @@ export const advance = (
   const rng = new Rng(next.rngSeed);
 
   runJobs(next, dt);
+  runBuildings(next, dt);
   applyGnomeUpkeep(next, dt);
   growPlots(next, dt, waterPlants(next, dt), rng);
   next.stats.crystalisEarned += addCapped(

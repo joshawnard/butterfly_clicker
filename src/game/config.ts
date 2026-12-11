@@ -153,6 +153,8 @@ export interface PlotDef {
   seedCost: number;
   /** Fertilizer for the first plant; each later plant costs ×PLANT_GROWTH. */
   plantFertilizerBase: number;
+  /** Multiplies GROWTH.plantWaterUse for this species' plants. */
+  waterMult: number;
   /** Butterflies for the first release; release k costs base × RELEASE_GROWTH^k. */
   releaseBase: number;
   /** Crystalis per second for each butterfly group in the garden. */
@@ -167,7 +169,7 @@ export interface PlotDef {
 export const TIER_CURVE = {
   unlockBase: 50,
   unlockGrowth: 5.5,
-  unlockAccel: 0.985,
+  unlockAccel: 0.9875,
   incomeBase: 1,
   incomeGrowth: 1.9,
   incomeAccel: 1,
@@ -176,6 +178,8 @@ export const TIER_CURVE = {
   fertilizerGrowth: 1.5,
   releaseBase: 10,
   releaseGrowth: 1.25,
+  /** Each species' plants drink ×waterGrowth what the previous one's do. */
+  waterGrowth: 1.1,
   /** Refined goods for the first species that needs habitat. */
   habitatBase: 20,
   habitatGrowth: 1.55,
@@ -269,6 +273,7 @@ export const PLOTS = Object.fromEntries(
       releaseBase: roundPrice(
         TIER_CURVE.releaseBase * TIER_CURVE.releaseGrowth ** i
       ),
+      waterMult: TIER_CURVE.waterGrowth ** i,
       incomePerKaleidoscope: curve(
         TIER_CURVE.incomeBase,
         TIER_CURVE.incomeGrowth,
@@ -297,7 +302,10 @@ export const GROWTH = {
   caterpillarCapPerPlant: 10,
   /** Fraction of caterpillars that become butterflies per second. */
   hatchRate: 0.02,
-  /** Water each plant drinks per second: enough that water runs short. */
+  /**
+   * Water the first species' plants drink per second; later species drink
+   * ×TIER_CURVE.waterGrowth more per tier (see PLOTS[id].waterMult).
+   */
   plantWaterUse: 0.08,
   /** ± random variation applied to caterpillar spawning each tick. */
   jitter: 0.1,
@@ -556,6 +564,7 @@ export const BUILDING_IDS = [
   'toadstoolCottage',
   'burrowHouse',
   'crystalVault',
+  'springWell',
   'compostBin',
   'leafSilo',
   'waterTrough',
@@ -574,6 +583,8 @@ export interface BuildingDef {
   label: string;
   description: string;
   category: 'housing' | 'garden' | 'storage' | 'workshop';
+  /** Made by the building itself, no gnomes needed, per second each. */
+  produces?: { resource: BaseResourceId; rate: number };
   baseCost: Cost;
   /** Each one built raises the next one's price by this factor. */
   costGrowth?: number;
@@ -646,6 +657,20 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
     baseCost: { crystalis: 400 },
     requires: { plotsUnlocked: 1 },
     gardenIncome: 0.015,
+  },
+  springWell: {
+    id: 'springWell',
+    label: 'Spring Well',
+    description: 'Draws 1 water/s from a hidden spring, with no gnomes.',
+    category: 'garden',
+    // Clay Pots grow with each well too, which keeps their number in check.
+    baseCost: {
+      crystalis: roundPrice(PLOTS.milkweed.unlockCost / 5),
+      clayPots: 10,
+    },
+    costGrowth: STORAGE_GROWTH,
+    requires: { plotsUnlocked: 9 },
+    produces: { resource: 'water', rate: 1 },
   },
   compostBin: {
     id: 'compostBin',
@@ -845,7 +870,19 @@ export const TIERED_LINES = [
   { base: 'hostPlantNursery', goods: { richLoam: 30 } },
   { base: 'puddlingDishes', goods: { clayPots: 30 } },
   { base: 'loamMulch', goods: { richLoam: 20 } },
-] as const satisfies readonly { base: BaseUpgradeId; goods: Cost }[];
+  {
+    base: 'clayIrrigation',
+    goods: { clayPots: 30 },
+    description: 'Plants use another 20% less water.',
+    effects: [{ target: 'plantWaterUse', op: 'mult', value: -0.2 }],
+  },
+] as const satisfies readonly {
+  base: BaseUpgradeId;
+  goods: Cost;
+  /** Levels II–IV say and do this instead of repeating level I. */
+  description?: string;
+  effects?: readonly Effect[];
+}[];
 
 /** Level, its numeral, plots needed to see it, and its goods multiplier. */
 export const TIER_LEVELS = [
@@ -1186,8 +1223,9 @@ const SPECIES_UPGRADES = Object.fromEntries(
 ) as Record<SpeciesUpgradeId, UpgradeDef>;
 
 const TIERED_UPGRADES = Object.fromEntries(
-  TIERED_LINES.flatMap(({ base, goods: lineGoods }) =>
+  TIERED_LINES.flatMap((line) =>
     TIER_LEVELS.map(({ level, numeral, plots, goodsMult }) => {
+      const { base, goods: lineGoods } = line;
       const id: TieredUpgradeId = `${base}${level}`;
       const previous = (
         level === 2 ? base : `${base}${level - 1}`
@@ -1196,6 +1234,8 @@ const TIERED_UPGRADES = Object.fromEntries(
         ...BASE_UPGRADES[base],
         id,
         label: `${BASE_UPGRADES[base].label} ${numeral}`,
+        ...('description' in line && { description: line.description }),
+        ...('effects' in line && { effects: [...line.effects] }),
         cost: {
           ...Object.fromEntries(
             Object.entries(lineGoods).map(([r, n]) => [r, n * goodsMult])
