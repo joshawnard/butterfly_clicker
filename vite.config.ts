@@ -2,7 +2,9 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
-export default defineConfig({
+export default defineConfig(({ command, isPreview }) => ({
+  // GitHub Pages serves the build from /butterfly_clicker/.
+  base: command === 'build' || isPreview ? '/butterfly_clicker/' : '/',
   plugins: [react()],
   server: { port: 3000 },
   preview: { port: 3000 },
@@ -25,4 +27,4 @@ export default defineConfig({
       },
     },
   },
-});
+}));
