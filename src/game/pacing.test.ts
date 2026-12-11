@@ -61,7 +61,7 @@ describe('a daily player over five weeks', () => {
     expectWithin(milestones[`tier:${Number(tier)}`], window);
   });
 
-  test('the first trillion Crystalis takes a couple of days', () => {
+  test('the first trillion Nectar takes a couple of days', () => {
     expectWithin(milestones['bank:1e12'], TRILLION_WINDOW);
   });
 

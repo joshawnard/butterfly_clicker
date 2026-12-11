@@ -9,7 +9,7 @@ describe('<ButterflyClicker />', () => {
       screen.getByRole('heading', { name: 'Butterfly Garden Clicker' })
     ).toBeInTheDocument();
     expect(
-      screen.getByRole('button', { name: 'Mine Crystalis' })
+      screen.getByRole('button', { name: 'Gather Nectar' })
     ).toBeInTheDocument();
   });
 
@@ -18,7 +18,7 @@ describe('<ButterflyClicker />', () => {
       const { user } = renderGame();
       await clickTimes(
         user,
-        screen.getByRole('button', { name: 'Mine Crystalis' }),
+        screen.getByRole('button', { name: 'Gather Nectar' }),
         3
       );
       expect(amountOf('crystalis')).toHaveTextContent(/^3$/);
@@ -34,7 +34,7 @@ describe('<ButterflyClicker />', () => {
       expect(amountOf('water')).toHaveTextContent(/^11$/);
     });
 
-    test('Crystalis has no limit; other resources show a full cap', () => {
+    test('Nectar has no limit; other resources show a full cap', () => {
       renderGame({ resources: { crystalis: 1e6, water: 500 } });
       expect(screen.getByTestId('resource-crystalis')).toHaveTextContent(
         'no limit'
@@ -90,5 +90,15 @@ describe('<ButterflyClicker />', () => {
       renderGame({ plots: { cabbage: { unlocked: true, kaleidoscopes: 2 } } });
       expect(screen.getByTitle('Garden income')).toHaveTextContent('2/s');
     });
+  });
+});
+
+describe('the currency', () => {
+  test('is Nectar, and the top bar shows its icon with garden income', () => {
+    renderGame({ plots: { cabbage: { unlocked: true, kaleidoscopes: 2 } } });
+    expect(screen.getByTitle('Garden income')).toHaveTextContent(/^🍯 \d/);
+    expect(
+      screen.getByRole('button', { name: 'Gather Nectar' })
+    ).toBeInTheDocument();
   });
 });

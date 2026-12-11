@@ -201,7 +201,7 @@ describe('gnome jobs', () => {
     expect(rates.crystalis).toBeCloseTo(0.5 * mult);
   });
 
-  test('Iron Pickaxes speed up composters by 25%', () => {
+  test('Iron Pitchforks speed up composters by 25%', () => {
     const s = {
       ...village,
       upgrades: [...village.upgrades, 'ironPickaxes' as const],
@@ -228,7 +228,7 @@ describe('gnome jobs', () => {
 });
 
 describe('storage caps (B9)', () => {
-  test('production stops at the cap; Crystalis has none', () => {
+  test('production stops at the cap; Nectar has none', () => {
     const s = makeState({
       resources: { crystalis: 1e12, fertilizer: 495 },
       upgrades: ['gnomeVillage'],
@@ -257,7 +257,7 @@ describe('storage caps (B9)', () => {
     expect(resourceCap(s, 'water')).toBeCloseTo(500 * 1.25 * 1.2 ** 2);
   });
 
-  test('Crystal Lenses add 1.5% garden income each', () => {
+  test('Nectar Feeders add 1.5% garden income each', () => {
     const s = makeState({
       buildings: { crystalVault: 5 },
       plots: { cabbage: { unlocked: true, kaleidoscopes: 10 } },

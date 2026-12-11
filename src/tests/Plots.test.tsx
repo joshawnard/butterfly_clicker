@@ -116,7 +116,7 @@ describe('game loop', () => {
       },
       { autoTick: true }
     );
-    const mine = screen.getByRole('button', { name: 'Mine Crystalis' });
+    const mine = screen.getByRole('button', { name: 'Gather Nectar' });
     for (let i = 0; i < 8; i++) {
       fireEvent.click(mine);
       await act(async () => {

@@ -25,11 +25,11 @@ describe('<Buildings />', () => {
     );
 
     expect(row).toHaveTextContent('×1');
-    expect(row).toHaveTextContent('🔮 195');
+    expect(row).toHaveTextContent('🍯 195');
     expect(screen.getByTestId('resource-water')).toHaveTextContent('/ 600');
   });
 
-  test('Crystal Lenses boost garden income', async () => {
+  test('Nectar Feeders boost garden income', async () => {
     const { user } = renderGame({
       resources: { crystalis: 1000 },
       plots: { cabbage: { unlocked: true, kaleidoscopes: 50 } },
@@ -37,7 +37,7 @@ describe('<Buildings />', () => {
     await openTab(user, 'Village');
     const before = screen.getByTitle('Garden income').textContent;
     await user.click(
-      screen.getByRole('button', { name: 'Build Crystal Lens' })
+      screen.getByRole('button', { name: 'Build Nectar Feeder' })
     );
     expect(screen.getByTestId('building-crystalVault')).toHaveTextContent('×1');
     expect(screen.getByTitle('Garden income').textContent).not.toBe(before);
@@ -135,7 +135,7 @@ describe('<MaterialsPanel />', () => {
 
   test('a lucky click shows what it found on the button', async () => {
     const { user } = renderGame();
-    const button = screen.getByRole('button', { name: 'Mine Crystalis' });
+    const button = screen.getByRole('button', { name: 'Gather Nectar' });
     // 2% a click: 200 clicks find something with this seed.
     for (let i = 0; i < 200; i++) await user.click(button);
     expect(screen.getByTestId('find-crystalis')).toHaveTextContent('+1 🪨');

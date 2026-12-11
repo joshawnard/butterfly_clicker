@@ -26,7 +26,7 @@ export const DEITIES: Record<DeityId, DeityDef> = {
     name: 'Aurelia',
     title: 'the Sun Moth',
     domain: 'crystalis',
-    lore: 'Her wings catch the dawn and scatter it as crystal.',
+    lore: 'Her wings catch the dawn and pour it into every flower.',
     wonder: 'Sunstone Spire',
     gift: 'Crown of Noon',
   },

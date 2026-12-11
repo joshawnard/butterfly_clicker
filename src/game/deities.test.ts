@@ -235,7 +235,7 @@ describe('renouncing', () => {
       },
     });
 
-  test('costs Crystalis, loses the wonder and its gift, but not the record', () => {
+  test('costs Nectar, loses the wonder and its gift, but not the record', () => {
     const s = finished();
     const cost = renounceCost(s).crystalis!;
     expect(cost).toBe(UPGRADES.shrine.cost.crystalis! * WONDER.renounceMult);
@@ -261,7 +261,7 @@ describe('renouncing', () => {
     });
   });
 
-  test("can't be done without the Crystalis, or with no deity", () => {
+  test("can't be done without the Nectar, or with no deity", () => {
     const poor = finished();
     poor.resources.crystalis = 0;
     expect(gameReducer(poor, { type: 'RENOUNCE_DEITY' }).devotion.deity).toBe(

@@ -33,7 +33,7 @@ const MoveKaleidoscopeButton = ({ plot }: { plot: PlotId }) => {
       >
         Release {fmt(cost)} 🦋
       </button>
-      <small className="hint">Each group earns {fmt(income)} Crystalis/s</small>
+      <small className="hint">Each group earns {fmt(income)} Nectar/s</small>
     </div>
   );
 };

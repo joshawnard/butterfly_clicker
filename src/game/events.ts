@@ -207,7 +207,7 @@ export const applyEvent = (state: GameState, id: EventId, rng?: Rng) => {
       pushLog(
         state,
         'event',
-        `💎 Your gnomes struck a crystal vein: +${formatNumber(added)} Crystalis.`
+        `🍯 A nectar flow! Your gnomes gathered +${formatNumber(added)} Nectar.`
       );
       break;
     }

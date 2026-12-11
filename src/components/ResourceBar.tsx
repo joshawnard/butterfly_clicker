@@ -15,7 +15,7 @@ const TONES: Record<BaseResourceId, string> = {
 
 /** What clicking each card's button does. */
 const VERBS: Record<BaseResourceId, string> = {
-  crystalis: 'Mine',
+  crystalis: 'Gather',
   fertilizer: 'Compost',
   water: 'Fetch',
   mushrooms: 'Forage',
@@ -178,7 +178,7 @@ const ResourceBar = () => {
         ))}
       </div>
       <p className="hint click-hint">
-        Each click mines {fmt(clickPower(state))} {RESOURCES.crystalis.label}
+        Each click gathers {fmt(clickPower(state))} {RESOURCES.crystalis.label}
       </p>
       {import.meta.env.DEV && <DevTools />}
     </section>

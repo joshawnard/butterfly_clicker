@@ -121,7 +121,7 @@ describe('journal, toasts and offline summary', () => {
 
   test('achievements appear in the journal', async () => {
     const { user } = renderGame({ stats: { clicks: 99 } });
-    await user.click(screen.getByRole('button', { name: 'Mine Crystalis' }));
+    await user.click(screen.getByRole('button', { name: 'Gather Nectar' }));
     expect(screen.getByTestId('journal')).toHaveTextContent(
       'Achievement: Clicker'
     );
@@ -148,7 +148,7 @@ describe('journal, toasts and offline summary', () => {
     });
     const banner = screen.getByRole('dialog', { name: 'While you were away' });
     expect(banner).toHaveTextContent('2h 3m');
-    expect(banner).toHaveTextContent('+1,234 Crystalis');
+    expect(banner).toHaveTextContent('+1,234 Nectar');
     expect(banner).toHaveTextContent('56 butterflies hatched');
     await user.click(within(banner).getByRole('button', { name: 'Nice' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
