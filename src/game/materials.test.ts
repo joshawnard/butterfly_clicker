@@ -62,7 +62,7 @@ describe('raw drops', () => {
     expect(advanceBy(s0, 100, noEvents).resources.geodes).toBeCloseTo(
       perSec * 100
     );
-    // Prisms only show once Gem Cutting is learned.
+    // Amber only show once Amber Polishing is learned.
     expect(discoveredMaterials(s0)).not.toContain('prisms');
   });
 

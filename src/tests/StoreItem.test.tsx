@@ -64,7 +64,7 @@ describe('<Store /> upgrades', () => {
       'Iron Pitchforks'
     );
     expect(screen.getByTestId('upgrade-group-prisms')).toHaveTextContent(
-      'Prism Lanterns'
+      'Amber Lanterns'
     );
   });
 

@@ -138,9 +138,9 @@ describe('<MaterialsPanel />', () => {
     const button = screen.getByRole('button', { name: 'Gather Nectar' });
     // 2% a click: 200 clicks find something with this seed.
     for (let i = 0; i < 200; i++) await user.click(button);
-    expect(screen.getByTestId('find-crystalis')).toHaveTextContent('+1 🪨');
+    expect(screen.getByTestId('find-crystalis')).toHaveTextContent('+1 🌲');
     expect(screen.getByTestId('material-geodes')).not.toHaveTextContent(
-      /^🪨Geodes \(raw\)0 \//
+      /^🌲Resin \(raw\)0 \//
     );
   });
 });

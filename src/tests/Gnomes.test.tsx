@@ -86,7 +86,9 @@ describe('<Gnomes />', () => {
       population: 3,
       buildings: { gemWorkshop: 1 },
     });
-    expect(screen.getByTestId('job-gemCutter')).toHaveTextContent('Gem Cutter');
+    expect(screen.getByTestId('job-gemCutter')).toHaveTextContent(
+      'Amber Polisher'
+    );
     expect(screen.getByTestId('job-gemCutter')).toHaveTextContent('0 / 2');
   });
 

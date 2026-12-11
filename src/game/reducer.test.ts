@@ -254,7 +254,7 @@ describe('gnomes', () => {
       s = run(s, { type: 'ASSIGN_JOB', job: 'gemCutter', delta: 1 });
     }
     expect(s.jobs.gemCutter).toBe(2);
-    expect(lastLog(s)).toMatch(/Gem Workshop slot is full/);
+    expect(lastLog(s)).toMatch(/Amber Workshop slot is full/);
   });
 
   test('specialist jobs are hidden until their building exists', () => {

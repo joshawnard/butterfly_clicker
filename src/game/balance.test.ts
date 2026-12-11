@@ -7,6 +7,8 @@ import {
   PLANT_GROWTH,
   PLOTS,
   PLOT_IDS,
+  MATERIAL_PAIRS,
+  RESOURCES,
   TIER_CURVE,
   TIERED_LINES,
   TIERED_UPGRADE_IDS,
@@ -43,23 +45,100 @@ const unlocked = (n: number) =>
       .map((id) => [id, { unlocked: true }])
   );
 
+describe('raw goods are a currency too', () => {
+  const RAW: ResourceId[] = MATERIAL_PAIRS.map((p) => p.raw);
+  const REFINED: ResourceId[] = MATERIAL_PAIRS.map((p) => p.refined);
+  const goodsOf = (id: keyof typeof UPGRADES) =>
+    Object.keys(UPGRADES[id].cost) as ResourceId[];
+
+  test('tools and techniques cost raw goods, not refined ones', () => {
+    const work = [
+      'ironPickaxes2',
+      'crystalDrills3',
+      'sturdyBuckets4',
+      'facetingWheel',
+      'compostSieve',
+      'glazedKiln',
+      'crystalPickaxes',
+      'loamMulch',
+      'seedlingPots',
+      'cabbage.waystation',
+      'chickenOfTheWoods',
+      'lionsMane',
+    ] as const;
+    for (const id of work) {
+      const upgrade =
+        id === 'chickenOfTheWoods' || id === 'lionsMane'
+          ? (`mushroom.${id}` as const)
+          : id;
+      expect(goodsOf(upgrade).some((r) => RAW.includes(r))).toBe(true);
+      expect(goodsOf(upgrade).some((r) => REFINED.includes(r))).toBe(false);
+    }
+  });
+
+  test('garden upgrades still cost refined goods', () => {
+    for (const id of [
+      'prismLanterns',
+      'gemLinedVault',
+      'raisedBeds',
+      'puddlingDishes',
+      'clayIrrigation',
+      'gardenPaths2',
+      'cabbage.citizenScience',
+    ] as const) {
+      expect(goodsOf(id).some((r) => REFINED.includes(r))).toBe(true);
+    }
+  });
+
+  test('raw costs take no bigger share of storage than refined ones', () => {
+    for (const { level } of TIER_LEVELS) {
+      const share = (kinds: ResourceId[]) =>
+        Math.max(
+          ...TIERED_LINES.flatMap(({ base }) =>
+            Object.entries(UPGRADES[`${base}${level}`].cost)
+              .filter(([r]) => kinds.includes(r as ResourceId))
+              .map(([r, n]) => n / RESOURCES[r as ResourceId].baseCap)
+          )
+        );
+      expect(share(RAW)).toBeLessThanOrEqual(share(REFINED));
+    }
+  });
+
+  test("plenty of refined goods can't buy an upgrade priced in raw ones", () => {
+    const s = makeState({
+      plots: unlocked(3),
+      upgrades: ['gnomeVillage', 'wormFarming'],
+      resources: { crystalis: 1e6, richLoam: 100, wormCastings: 10 },
+    });
+    const after = gameReducer(s, { type: 'BUY_UPGRADE', upgrade: 'loamMulch' });
+    expect(after.upgrades).not.toContain('loamMulch');
+    const rich = { ...s, resources: { ...s.resources, wormCastings: 60 } };
+    const bought = gameReducer(rich, {
+      type: 'BUY_UPGRADE',
+      upgrade: 'loamMulch',
+    });
+    expect(bought.upgrades).toContain('loamMulch');
+    expect(bought.resources.wormCastings).toBe(0);
+  });
+});
+
 describe('tiered village upgrades', () => {
   test('every line has levels II–IV', () => {
     expect(TIERED_UPGRADE_IDS).toHaveLength(TIERED_LINES.length * 3);
-    expect(UPGRADES.prismLanterns2.label).toBe('Prism Lanterns II');
-    expect(UPGRADES.prismLanterns4.label).toBe('Prism Lanterns IV');
+    expect(UPGRADES.prismLanterns2.label).toBe('Amber Lanterns II');
+    expect(UPGRADES.prismLanterns4.label).toBe('Amber Lanterns IV');
   });
 
-  test('each level repeats the effect for far more refined goods', () => {
+  test('each level repeats the effect for far more goods', () => {
     const [two, three, four] = [2, 3, 4].map(
       (l) => UPGRADES[`compostSieve${l as 2 | 3 | 4}`]
     );
     expect(two.effects).toEqual(UPGRADES.compostSieve.effects);
-    expect(two.cost.richLoam).toBe(15 * TIER_LEVELS[0].goodsMult);
-    expect(three.cost.richLoam).toBe(two.cost.richLoam! * 4);
-    expect(four.cost.richLoam).toBe(three.cost.richLoam! * 4);
+    expect(two.cost.wormCastings).toBe(25 * TIER_LEVELS[0].goodsMult);
+    expect(three.cost.wormCastings).toBe(two.cost.wormCastings! * 4);
+    expect(four.cost.wormCastings).toBe(three.cost.wormCastings! * 4);
     expect(four.cost.crystalis).toBeGreaterThan(three.cost.crystalis!);
-    expect(upgradeGroup('compostSieve3')).toBe('richLoam');
+    expect(upgradeGroup('compostSieve3')).toBe('wormCastings');
   });
 
   test('a level appears after the one before it, once enough plots are open', () => {
