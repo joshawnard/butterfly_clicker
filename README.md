@@ -2,6 +2,8 @@
 
 An incremental game about raising real North American butterflies. Plant host plants, raise caterpillars, release butterflies into your Flower Garden and spend the Crystalis they bring in. It starts with backyard regulars like the Cabbage White and works up, over weeks, to some of the rarest insects on the continent.
 
+**Play it:** https://joshawnard.github.io/butterfly_clicker/
+
 ## How to play
 
 1. **Mine** Crystalis, fertilizer and water by clicking.
@@ -55,3 +57,7 @@ The Gather panel has **Dev tools** for testing: free resources, materials, and s
 ### Saves
 
 Saves carry a version (`SAVE_VERSION` in `src/game/state.ts`). When the format changes, add a migration step in `src/game/save.ts` and a test in `src/game/save.test.ts`. Version 1 saves (four plots) migrate by host plant: the old cottonwood plot becomes black cherry.
+
+## Deployment
+
+Every push to `master` runs `.github/workflows/deploy.yml`: it lints, tests, builds and publishes `dist` to GitHub Pages. You can also start it by hand from the Actions tab. Builds use the base path `/butterfly_clicker/` (see `vite.config.ts`); `npm run preview` serves the build at the same path.
