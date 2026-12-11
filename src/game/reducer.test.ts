@@ -1,4 +1,4 @@
-import { PLOTS } from './config';
+import { PLOTS, POLLINATOR_BONUS } from './config';
 import { gameReducer, normalizeJobs } from './reducer';
 import {
   buildingCost,
@@ -28,10 +28,11 @@ describe('MINE', () => {
     const s = makeState({
       plots: { cabbage: { unlocked: true, kaleidoscopes: 10 } },
     });
-    // 10 groups × 1/s = 10/s → 1 + 0.05 × 10 = 1.5
+    // 10 groups × 1/s × pollinator bonus → 1 + 5% of that
+    const income = 10 * (1 + 10 * POLLINATOR_BONUS);
     expect(
       run(s, { type: 'MINE', resource: 'crystalis' }).resources.crystalis
-    ).toBe(1.5);
+    ).toBeCloseTo(1 + 0.05 * income);
   });
 
   test('fertilizer and water clicks give 1', () => {
@@ -41,7 +42,7 @@ describe('MINE', () => {
       { type: 'MINE', resource: 'water' }
     );
     expect(s.resources.fertilizer).toBe(1);
-    expect(s.resources.water).toBe(101);
+    expect(s.resources.water).toBe(11);
   });
 
   test('Crystalis has no cap, but fertilizer mining stops at its cap', () => {
@@ -60,7 +61,7 @@ describe('MINE', () => {
 
 describe('UNLOCK_PLOT', () => {
   test('spends the price and unlocks', () => {
-    const s = run(makeState({ resources: { crystalis: 30 } }), {
+    const s = run(makeState({ resources: { crystalis: 50 } }), {
       type: 'UNLOCK_PLOT',
       plot: 'cabbage',
     });
@@ -187,7 +188,7 @@ describe('RELEASE', () => {
 
 describe('gnomes', () => {
   const village = makeState({
-    resources: { crystalis: 1000 },
+    resources: { crystalis: 10_000 },
     upgrades: ['gnomeVillage'],
     buildings: { gnomeHut: 1 },
   });
@@ -200,11 +201,12 @@ describe('gnomes', () => {
     expect(run(s, { type: 'HIRE_GNOME' })).toBe(s);
   });
 
-  test('hire cost scales ×1.15 per gnome', () => {
+  test('hire cost starts at 500 and scales ×1.15 per gnome', () => {
+    expect(hireCost(village).crystalis).toBe(500);
     const s = run(village, { type: 'HIRE_GNOME' });
     expect(s.population).toBe(1);
-    expect(s.resources.crystalis).toBe(900);
-    expect(hireCost(s).crystalis).toBe(115);
+    expect(s.resources.crystalis).toBe(9500);
+    expect(hireCost(s).crystalis).toBe(575);
   });
 
   test('housing limits population', () => {
@@ -213,9 +215,11 @@ describe('gnomes', () => {
       { type: 'HIRE_GNOME' },
       { type: 'HIRE_GNOME' },
       { type: 'HIRE_GNOME' },
+      { type: 'HIRE_GNOME' },
       { type: 'HIRE_GNOME' }
     );
-    expect(s.population).toBe(3);
+    // One Gnome Hut houses 4.
+    expect(s.population).toBe(4);
     expect(lastLog(s)).toMatch(/No room/);
   });
 
@@ -266,9 +270,10 @@ describe('BUILD', () => {
     s = run(s, { type: 'BUILD', building: 'compostBin' });
     expect(s.buildings.compostBin).toBe(1);
     expect(s.resources).toMatchObject({ crystalis: 850, fertilizer: 400 });
+    // Storage gets pricier fast: ×1.3 per bin built.
     expect(buildingCost(s, 'compostBin')).toEqual({
-      crystalis: 173,
-      fertilizer: 115,
+      crystalis: 195,
+      fertilizer: 130,
     });
   });
 
@@ -347,7 +352,7 @@ test('settings, saving and reset actions', () => {
   s = run(s, { type: 'MARK_SAVED', at: 123 });
   expect(s.lastSaved).toBe(123);
   s = run(s, { type: 'CHEAT', resource: 'water', amount: 10 });
-  expect(s.resources.water).toBe(110);
+  expect(s.resources.water).toBe(20);
   s = {
     ...s,
     offlineSummary: { seconds: 1, gained: {}, butterfliesHatched: 0 },

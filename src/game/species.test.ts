@@ -3,7 +3,10 @@ import {
   PLOTS,
   PLOT_IDS,
   SPECIES_UPGRADE_IDS,
+  SPECIES_UPGRADE_STEPS,
+  TIER_CURVE,
   UPGRADES,
+  roundPrice,
 } from './config';
 import { gameReducer } from './reducer';
 import {
@@ -42,9 +45,12 @@ describe('the species roster', () => {
       const priceRatio = plot.unlockCost / prev.unlockCost;
       const incomeRatio =
         plot.incomePerKaleidoscope / prev.incomePerKaleidoscope;
-      expect(priceRatio).toBeGreaterThan(10);
-      expect(incomeRatio).toBeGreaterThan(5);
-      expect(priceRatio).toBeGreaterThan(incomeRatio);
+      // Flat enough that older species still count, steep enough that
+      // each new one takes longer to reach.
+      expect(priceRatio).toBeGreaterThan(3.8);
+      expect(incomeRatio).toBeGreaterThan(1.5);
+      expect(incomeRatio).toBeLessThan(3);
+      expect(priceRatio).toBeGreaterThan(2 * incomeRatio);
     }
   });
 
@@ -57,13 +63,18 @@ describe('the species roster', () => {
 });
 
 describe('habitat', () => {
-  test('common species cost only Crystalis', () => {
-    expect(plotUnlockCost('cabbage')).toEqual({ crystalis: 30 });
-    expect(PLOTS.violet.habitatCost).toEqual({});
+  test('backyard species cost only Crystalis', () => {
+    expect(plotUnlockCost('cabbage')).toEqual({ crystalis: 50 });
+    expect(PLOTS.nettle.habitatCost).toEqual({});
   });
 
-  test('rarer species need refined goods that fit their habitat', () => {
-    expect(Object.keys(PLOTS.milkweed.habitatCost)).toEqual(['richLoam']);
+  test('from the Garden band on, species need refined goods for habitat', () => {
+    expect(Object.keys(PLOTS.fennel.habitatCost)).toEqual(['richLoam']);
+    expect(Object.keys(PLOTS.spicebush.habitatCost)).toEqual(['richLoam']);
+    expect(Object.keys(PLOTS.milkweed.habitatCost).sort()).toEqual([
+      'clayPots',
+      'richLoam',
+    ]);
     expect(Object.keys(PLOTS.turtlehead.habitatCost)).toEqual(['clayPots']);
     expect(Object.keys(PLOTS.coontie.habitatCost)).toEqual(['prisms']);
     expect(Object.keys(PLOTS.lupine.habitatCost).sort()).toEqual([
@@ -85,14 +96,14 @@ describe('habitat', () => {
     expect(refused.plots.milkweed.unlocked).toBe(false);
     expect(refused.log.at(-1)?.text).toMatch(/Rich Loam/);
 
-    const loam = PLOTS.milkweed.habitatCost.richLoam!;
     const rich = makeState({
       ...base,
-      resources: { crystalis: 1e30, richLoam: loam },
+      resources: { crystalis: 1e30, ...PLOTS.milkweed.habitatCost },
     });
     const after = gameReducer(rich, { type: 'UNLOCK_PLOT', plot: 'milkweed' });
     expect(after.plots.milkweed.unlocked).toBe(true);
     expect(after.resources.richLoam).toBe(0);
+    expect(after.resources.clayPots).toBe(0);
   });
 });
 
@@ -133,9 +144,28 @@ describe('species upgrades', () => {
     );
   });
 
-  test('costs scale from the species unlock price', () => {
+  test('each costs what a species some tiers further on would', () => {
     expect(UPGRADES['clover.hostPatch'].cost.crystalis).toBe(
-      PLOTS.clover.unlockCost * 10
+      roundPrice(PLOTS.clover.unlockCost * TIER_CURVE.unlockGrowth)
     );
+    const steps = SPECIES_UPGRADE_STEPS.map(
+      ({ step }) => UPGRADES[`lupine.${step}`].cost.crystalis!
+    );
+    expect([...steps].sort((a, b) => a - b)).toEqual(steps);
+  });
+
+  test('the last three steps also need refined goods from the village', () => {
+    expect(Object.keys(UPGRADES['cabbage.rearingTent'].cost)).toEqual([
+      'crystalis',
+    ]);
+    expect(UPGRADES['cabbage.waystation'].cost.richLoam).toBeGreaterThan(0);
+    expect(UPGRADES['cabbage.citizenScience'].cost.prisms).toBeGreaterThan(0);
+    // Habitat Restoration uses the species' own habitat goods.
+    expect(UPGRADES['coontie.habitatRestoration'].cost.prisms).toBeGreaterThan(
+      UPGRADES['cabbage.citizenScience'].cost.prisms!
+    );
+    expect(
+      UPGRADES['turtlehead.habitatRestoration'].cost.clayPots
+    ).toBeGreaterThan(0);
   });
 });

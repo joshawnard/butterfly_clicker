@@ -6,6 +6,7 @@ import {
   PLOT_IDS,
   UPGRADES,
   UPGRADE_IDS,
+  POLLINATOR_BONUS,
 } from './config';
 import { MILESTONE_CHECKS, checkAchievements, isEarned } from './achievements';
 import {
@@ -71,18 +72,21 @@ describe('upgrade tree', () => {
       upgrades: ['gardenPaths', 'prismLanterns'],
       plots: { cabbage: { unlocked: true, kaleidoscopes: 10 } },
     });
-    expect(gardenIncome(garden)).toBeCloseTo(10 * 1.25 * 1.25);
+    expect(gardenIncome(garden)).toBeCloseTo(
+      10 * 1.25 * 1.25 * (1 + 10 * POLLINATOR_BONUS)
+    );
   });
 
   test('buying an upgrade changes the derived value', () => {
     let s = makeState({
-      resources: { clayPots: 30 },
+      resources: { ...UPGRADES.puddlingDishes.cost },
       upgrades: ['gnomeVillage', 'riverbankDigging'],
     });
     const before = hatchRate(s);
     s = gameReducer(s, { type: 'BUY_UPGRADE', upgrade: 'puddlingDishes' });
     expect(hatchRate(s)).toBeCloseTo(before * 1.2);
     expect(s.resources.clayPots).toBe(0);
+    expect(s.resources.crystalis).toBe(0);
   });
 
   test('upgrades survive a save round trip', async () => {
@@ -176,7 +180,9 @@ describe('achievements', () => {
       achievements: ['clicker', 'clickFiend', 'hatched.10000'],
       plots: { cabbage: { unlocked: true, kaleidoscopes: 10 } },
     });
-    expect(gardenIncome(s)).toBeCloseTo(10 * 1.05);
+    expect(gardenIncome(s)).toBeCloseTo(
+      10 * 1.05 * (1 + 10 * POLLINATOR_BONUS)
+    );
   });
 });
 
@@ -232,8 +238,10 @@ describe('random events', () => {
   test('a crystal vein gives 30s of income, at least 50', () => {
     expect(fire(makeState(), 'crystalVein').resources.crystalis).toBe(50);
     const rich = busy({ plots: { cabbage: { kaleidoscopes: 20 } } });
-    // 20/s × 30s; Crystalis has no storage cap
-    expect(fire(rich, 'crystalVein').resources.crystalis).toBeCloseTo(600);
+    // 20 groups earn 20/s (+ pollinator bonus) × 30s; Crystalis has no cap
+    expect(fire(rich, 'crystalVein').resources.crystalis).toBeCloseTo(
+      20 * (1 + 20 * POLLINATOR_BONUS) * 30
+    );
   });
 
   test('a festival boosts garden income for 60s, then ends', () => {

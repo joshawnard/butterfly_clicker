@@ -1,4 +1,4 @@
-import { GNOME_UPKEEP, PLOTS } from './config';
+import { GNOME_UPKEEP, GROWTH, PLOTS, POLLINATOR_BONUS } from './config';
 import { gameReducer } from './reducer';
 import {
   caterpillarCap,
@@ -12,6 +12,9 @@ import { advance, advanceBy } from './tick';
 
 const noEvents = { events: false };
 
+/** Every released group adds POLLINATOR_BONUS to garden income. */
+const pollen = (groups: number) => 1 + POLLINATOR_BONUS * groups;
+
 describe('garden income', () => {
   test('is derived from butterfly groups per plot', () => {
     const s = makeState({
@@ -21,10 +24,28 @@ describe('garden income', () => {
       },
     });
     const income =
-      3 * PLOTS.cabbage.incomePerKaleidoscope +
-      PLOTS.fennel.incomePerKaleidoscope;
-    expect(gardenIncome(s)).toBe(income);
-    expect(advance(s, 1, noEvents).resources.crystalis).toBe(income);
+      (3 * PLOTS.cabbage.incomePerKaleidoscope +
+        PLOTS.fennel.incomePerKaleidoscope) *
+      pollen(4);
+    expect(gardenIncome(s)).toBeCloseTo(income);
+    expect(advance(s, 1, noEvents).resources.crystalis).toBeCloseTo(income);
+  });
+
+  test('every group, even a common one, nudges all income up', () => {
+    const s = makeState({
+      plots: {
+        cabbage: { unlocked: true, kaleidoscopes: 1 },
+        nickerbean: { unlocked: true, kaleidoscopes: 10 },
+      },
+    });
+    const more = makeState({
+      plots: {
+        cabbage: { unlocked: true, kaleidoscopes: 2 },
+        nickerbean: { unlocked: true, kaleidoscopes: 10 },
+      },
+    });
+    const gain = gardenIncome(more) / gardenIncome(s) - 1;
+    expect(gain).toBeGreaterThan(POLLINATOR_BONUS * 0.9);
   });
 
   test('upgrades and achievements multiply it', () => {
@@ -33,7 +54,7 @@ describe('garden income', () => {
       achievements: ['firstSprout'],
       plots: { cabbage: { unlocked: true, kaleidoscopes: 10 } },
     });
-    expect(gardenIncome(s)).toBeCloseTo(10 * 1.25 * 1.02);
+    expect(gardenIncome(s)).toBeCloseTo(10 * 1.25 * 1.02 * pollen(10));
   });
 });
 
@@ -56,8 +77,9 @@ describe('B2/B10: income does not depend on how often ticks arrive', () => {
     s = gameReducer(s, { type: 'TICK', dt: 0.5 });
     s = gameReducer(s, { type: 'MINE', resource: 'crystalis' });
     s = gameReducer(s, { type: 'TICK', dt: 0.5 });
-    // 5.15/s for 1s, plus one click of 1 + 5% × 5.15
-    expect(s.resources.crystalis).toBeCloseTo(5.15 + 1 + 0.2575);
+    // income/s for 1s, plus one click of 1 + 5% of income
+    const income = 5 * 1.03 * pollen(5);
+    expect(s.resources.crystalis).toBeCloseTo(income + 1 + 0.05 * income);
   });
 });
 
@@ -129,7 +151,7 @@ describe('water', () => {
       10,
       noEvents
     );
-    expect(s.resources.water).toBeCloseTo(10 - 5 * 0.02 * 10);
+    expect(s.resources.water).toBeCloseTo(10 - 5 * GROWTH.plantWaterUse * 10);
   });
 
   test('dry plots stop growing caterpillars and log a warning once', () => {
@@ -156,7 +178,9 @@ describe('water', () => {
       upgrades: ['clayIrrigation'],
       plots: { cabbage: { unlocked: true, plants: 10 } },
     });
-    expect(resourceRates(s).water).toBeCloseTo(-10 * 0.02 * 0.7);
+    expect(resourceRates(s).water).toBeCloseTo(
+      -10 * GROWTH.plantWaterUse * 0.7
+    );
   });
 });
 
@@ -239,17 +263,17 @@ describe('storage caps (B9)', () => {
     expect(advanceBy(s, 5, noEvents).resources.fertilizer).toBe(10_000);
   });
 
-  test('storage buildings multiply caps, compounding', () => {
+  test('storage buildings multiply caps in small compounding steps', () => {
     const s = makeState({ buildings: { rainBarrel: 1, waterTrough: 2 } });
-    expect(resourceCap(s, 'water')).toBe(500 * 2 * 1.5 ** 2);
+    expect(resourceCap(s, 'water')).toBeCloseTo(500 * 1.25 * 1.2 ** 2);
   });
 
-  test('Crystal Lenses add 2% garden income each', () => {
+  test('Crystal Lenses add 1.5% garden income each', () => {
     const s = makeState({
       buildings: { crystalVault: 5 },
       plots: { cabbage: { unlocked: true, kaleidoscopes: 10 } },
     });
-    expect(gardenIncome(s)).toBeCloseTo(10 * 1.1);
+    expect(gardenIncome(s)).toBeCloseTo(10 * 1.075 * pollen(10));
   });
 });
 

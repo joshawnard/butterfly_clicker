@@ -1,7 +1,13 @@
 import React, { useState } from 'react';
 
 import { useGame } from '../useGame';
-import { RESOURCES, ResourceId, UPGRADES, UpgradeId } from '../game/config';
+import {
+  RESOURCES,
+  ResourceId,
+  UPGRADES,
+  UPGRADE_IDS,
+  UpgradeId,
+} from '../game/config';
 import {
   UpgradeGroup,
   availableUpgrades,
@@ -45,6 +51,39 @@ const groupHeading = (id: UpgradeGroup) =>
       ? `${RESOURCES.crystalis.icon} Crystalis upgrades`
       : `${RESOURCES[id as ResourceId].icon} ${RESOURCES[id as ResourceId].label} upgrades`;
 
+const groupOrder = (a: UpgradeGroup, b: UpgradeGroup) =>
+  Number(b === 'species') - Number(a === 'species');
+
+/** Everything bought so far, grouped like the shop, collapsed by default. */
+const OwnedUpgrades = () => {
+  const { state } = useGame();
+  const owned = UPGRADE_IDS.filter((id) => state.upgrades.includes(id));
+  if (owned.length === 0) return null;
+  const groups = [...new Set(owned.map(upgradeGroup))].sort(groupOrder);
+  return (
+    <details className="owned-upgrades" data-testid="owned-upgrades">
+      <summary>Owned upgrades ({owned.length})</summary>
+      {groups.map((group) => (
+        <div key={group}>
+          <h3 className="subhead">{groupHeading(group)}</h3>
+          <ul className="owned-list">
+            {owned
+              .filter((id) => upgradeGroup(id) === group)
+              .map((id) => (
+                <li key={id} data-testid={`owned-${id}`}>
+                  <span className="upgrade-name">✓ {UPGRADES[id].label}</span>{' '}
+                  <span className="upgrade-desc">
+                    {UPGRADES[id].description}
+                  </span>
+                </li>
+              ))}
+          </ul>
+        </div>
+      ))}
+    </details>
+  );
+};
+
 /** Crystalis price, for sorting cheapest first. */
 const price = (id: UpgradeId) => UPGRADES[id].cost.crystalis ?? 0;
 
@@ -61,9 +100,7 @@ const Store = () => {
       ? available.filter((id) => canAfford(state, UPGRADES[id].cost))
       : available
   ).sort((a, b) => price(a) - price(b));
-  const groups = [...new Set(upgrades.map(upgradeGroup))].sort(
-    (a, b) => Number(b === 'species') - Number(a === 'species')
-  );
+  const groups = [...new Set(upgrades.map(upgradeGroup))].sort(groupOrder);
 
   return (
     <section className="card store" data-testid="store">
@@ -96,6 +133,7 @@ const Store = () => {
           </ul>
         </div>
       ))}
+      <OwnedUpgrades />
     </section>
   );
 };

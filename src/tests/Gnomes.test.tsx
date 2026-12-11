@@ -26,7 +26,7 @@ describe('<Gnomes />', () => {
   test('hiring needs housing', async () => {
     const { user } = await renderVillage({
       ...village,
-      resources: { crystalis: 1000 },
+      resources: { crystalis: 2000 },
     });
     const panel = screen.getByTestId('gnomes');
     const hire = within(panel).getByRole('button', { name: 'Hire Gnome' });

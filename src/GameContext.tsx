@@ -83,6 +83,7 @@ export const GameProvider = ({
       dispatch,
       save,
       fmt: (n: number) => formatNumber(n, numberFormat),
+      fmtRate: (n: number) => formatNumber(n, numberFormat, true),
     }),
     [state, save, numberFormat]
   );

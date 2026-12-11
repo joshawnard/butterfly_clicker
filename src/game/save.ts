@@ -12,6 +12,7 @@ import {
   RESOURCE_IDS,
   TIMING,
   UPGRADE_IDS,
+  BuildingId,
   UpgradeId,
 } from './config';
 import { normalizeJobs } from './reducer';
@@ -165,8 +166,11 @@ export const sanitize = (state: GameState): GameState => {
     },
     jobs: cleanRecord(JOB_IDS, state.jobs),
     buildings: cleanRecord(BUILDING_IDS, state.buildings),
-    upgrades: [...new Set(state.upgrades ?? [])].filter((id) =>
-      (UPGRADE_IDS as readonly string[]).includes(id)
+    upgrades: withWorkshopCrafts(
+      [...new Set(state.upgrades ?? [])].filter((id) =>
+        (UPGRADE_IDS as readonly string[]).includes(id)
+      ),
+      state.buildings
     ),
     achievements: [...new Set(state.achievements ?? [])].filter(
       (id): id is AchievementId =>
@@ -179,7 +183,28 @@ export const sanitize = (state: GameState): GameState => {
     log: Array.isArray(state.log) ? state.log : [],
     rngSeed: num(state.rngSeed, fresh.rngSeed) >>> 0,
     offlineSummary: null,
+    lastFind: null,
   });
+};
+
+/**
+ * Workshops used to unlock with their raw-goods discovery. Saves that built
+ * one before the craft upgrades existed get the craft for free.
+ */
+const WORKSHOP_CRAFTS = {
+  gemWorkshop: 'gemCutting',
+  pottingShed: 'soilMixing',
+  potteryKiln: 'pottery',
+} as const satisfies Partial<Record<BuildingId, UpgradeId>>;
+
+const withWorkshopCrafts = (
+  upgrades: UpgradeId[],
+  buildings: Partial<Record<BuildingId, number>> | undefined
+): UpgradeId[] => {
+  const crafts = Object.entries(WORKSHOP_CRAFTS)
+    .filter(([b]) => num(buildings?.[b as BuildingId]) > 0)
+    .map(([, craft]) => craft);
+  return [...new Set([...upgrades, ...crafts])];
 };
 
 export const migrate = (data: unknown, seed = Date.now()): GameState => {

@@ -20,11 +20,16 @@ export const scaledCost = (
   growth = COST_GROWTH
 ): number => Math.ceil(base * growth ** owned);
 
-export const scaleCost = (cost: Cost, owned: number, multiplier = 1): Cost =>
+export const scaleCost = (
+  cost: Cost,
+  owned: number,
+  multiplier = 1,
+  growth = COST_GROWTH
+): Cost =>
   Object.fromEntries(
     Object.entries(cost).map(([id, amount]) => [
       id,
-      Math.ceil(scaledCost(amount as number, owned) * multiplier),
+      Math.ceil(scaledCost(amount as number, owned, growth) * multiplier),
     ])
   ) as Cost;
 

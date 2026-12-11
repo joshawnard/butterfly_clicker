@@ -7,14 +7,16 @@ An incremental game about raising real North American butterflies. Plant host pl
 1. **Mine** Crystalis, fertilizer and water by clicking.
 2. **Unlock a plot** for a species' host plant, buy seeds and **plant** them with fertilizer. Plants drink water.
 3. Plants spawn **caterpillars**, which hatch into **butterflies**.
-4. **Release** a group of butterflies into the Flower Garden. Each group earns Crystalis every second, and each release costs a little more than the last.
+4. **Release** a group of butterflies into the Flower Garden. Each group earns Crystalis every second, and each release costs a little more than the last. Every group, even of the commonest species, also adds a small **pollinator bonus** to all garden income.
 5. Spend Crystalis on the next species, more plants, upgrades and buildings.
 
 As the garden grows:
 
 - **Gnome Village**: hire gnomes, house them and give them jobs. They gather water, fertilizer and Crystalis, defend against aphids and wasps, and find raw materials.
-- **Materials**: workshops turn raw goods into Prisms, Rich Loam and Clay Pots. Rarer species need these as **habitat** before you can unlock them.
-- **Species upgrades**: six per species, each doubling its income, unlocked as you release more groups.
+- **Materials**: every mine click has a small chance to turn up a raw good (Geodes, Worm Castings or Clay), and gnomes can collect them once you learn how. Each workshop is unlocked by its own craft upgrade (Gem Cutting, Soil Mixing, Pottery) and turns raw goods into Prisms, Rich Loam and Clay Pots. From the Garden band on, species need these as **habitat** before you can unlock them, and they pay for bigger homes, extra storage and the later upgrades.
+- **Storage**: caps grow in small steps while each storage building costs more than the last, so storage stays a choice all game.
+- **Species upgrades**: six per species, each doubling its income, unlocked as you release more groups. The last three also need refined goods.
+- **Village upgrades** come back as II, III and IV later in the game, for steeply more refined goods.
 - **Rare sightings**: every few minutes a shimmering butterfly crosses the garden. Click it in time for a windfall, ×7 income for 77 seconds, or ×777 click power for 13 seconds.
 - **Achievements** each add a little garden income. The **Field Guide** collects facts about every species you find.
 - **Random events**: rainstorms, aphids, wasp raids, festivals and crystal veins.

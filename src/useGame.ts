@@ -9,6 +9,8 @@ export interface GameContextValue {
   save: () => void;
   /** Formats a number with the player's number-format setting. */
   fmt: (value: number) => string;
+  /** Income figures: one more significant digit, so small gains show. */
+  fmtRate: (value: number) => string;
 }
 
 export const GameContext = createContext<GameContextValue | null>(null);

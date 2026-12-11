@@ -29,7 +29,7 @@ describe('<ButterflyClicker />', () => {
       await user.click(screen.getByRole('button', { name: 'Mine Fertilizer' }));
       await user.click(screen.getByRole('button', { name: 'Mine Water' }));
       expect(amountOf('fertilizer')).toHaveTextContent(/^1$/);
-      expect(amountOf('water')).toHaveTextContent(/^101$/);
+      expect(amountOf('water')).toHaveTextContent(/^11$/);
     });
 
     test('Crystalis has no limit; other resources show a full cap', () => {
@@ -62,7 +62,7 @@ describe('<ButterflyClicker />', () => {
 
     test('Village and Upgrades appear as they unlock', () => {
       renderGame({
-        resources: { crystalis: 100 },
+        resources: { crystalis: 400 },
         plots: { cabbage: { unlocked: true } },
       });
       expect(screen.getByRole('tab', { name: /Village/ })).toBeInTheDocument();

@@ -25,8 +25,8 @@ describe('<Buildings />', () => {
     );
 
     expect(row).toHaveTextContent('×1');
-    expect(row).toHaveTextContent('🔮 173');
-    expect(screen.getByTestId('resource-water')).toHaveTextContent('/ 750');
+    expect(row).toHaveTextContent('🔮 195');
+    expect(screen.getByTestId('resource-water')).toHaveTextContent('/ 600');
   });
 
   test('Crystal Lenses boost garden income', async () => {
@@ -54,11 +54,19 @@ describe('<Buildings />', () => {
     ).toBeDisabled();
   });
 
-  test('workshops appear after their discovery upgrade', async () => {
+  test('a workshop appears once its craft upgrade is bought', async () => {
     const { user } = renderGame({
       plots: { cabbage: { unlocked: true } },
       upgrades: ['gnomeVillage', 'wormFarming'],
+      resources: { crystalis: 2000, wormCastings: 10 },
     });
+    await openTab(user, 'Village');
+    expect(
+      screen.queryByTestId('building-pottingShed')
+    ).not.toBeInTheDocument();
+
+    await openTab(user, 'Upgrades');
+    await user.click(screen.getByRole('button', { name: 'Buy Soil Mixing' }));
     await openTab(user, 'Village');
     expect(screen.getByTestId('building-pottingShed')).toBeInTheDocument();
     expect(
@@ -67,22 +75,72 @@ describe('<Buildings />', () => {
   });
 });
 
-describe('<MaterialsPanel />', () => {
-  test('hidden until something is discovered', () => {
-    renderGame({ upgrades: ['gnomeVillage'] });
-    expect(screen.queryByTestId('materials')).not.toBeInTheDocument();
+describe('owned upgrades', () => {
+  test('the Upgrades tab lists everything bought so far', async () => {
+    const { user } = renderGame({
+      plots: { cabbage: { unlocked: true } },
+      upgrades: ['gnomeVillage', 'sturdyGloves', 'cabbage.hostPatch'],
+    });
+    await openTab(user, 'Upgrades');
+    const owned = screen.getByTestId('owned-upgrades');
+    expect(owned).toHaveTextContent('Owned upgrades (3)');
+    expect(within(owned).getByTestId('owned-gnomeVillage')).toHaveTextContent(
+      'Gnome Village'
+    );
+    expect(within(owned).getByText('🦋 Species upgrades')).toBeInTheDocument();
+    expect(
+      within(owned).queryByRole('button', { name: /Buy/ })
+    ).not.toBeInTheDocument();
   });
 
-  test('lists discovered raw and refined goods', () => {
+  test('nothing is listed before the first purchase', async () => {
+    const { user } = renderGame({ plots: { cabbage: { unlocked: true } } });
+    await openTab(user, 'Upgrades');
+    expect(screen.queryByTestId('owned-upgrades')).not.toBeInTheDocument();
+  });
+});
+
+describe('<MaterialsPanel />', () => {
+  test('raw goods show from the start, each paired with its refined good', () => {
+    renderGame();
+    for (const raw of ['geodes', 'wormCastings', 'clay']) {
+      expect(screen.getByTestId(`material-pair-${raw}`)).toBeInTheDocument();
+    }
+    const clay = screen.getByTestId('material-pair-clay');
+    expect(within(clay).getByTestId('material-clay')).toHaveTextContent(
+      'Clay (raw)'
+    );
+    expect(clay).toHaveTextContent('Clay Pots: learn Pottery');
+    expect(screen.queryByTestId('material-clayPots')).not.toBeInTheDocument();
+  });
+
+  test('learning the craft shows the refined good under its raw good', () => {
     renderGame({
-      upgrades: ['gnomeVillage', 'riverbankDigging'],
+      upgrades: ['gnomeVillage', 'pottery'],
       resources: { clay: 12, clayPots: 3 },
     });
-    expect(screen.getByTestId('material-clay')).toHaveTextContent('Clay (raw)');
-    expect(screen.getByTestId('material-clay')).toHaveTextContent('12 / 200');
-    expect(screen.getByTestId('material-clayPots')).toHaveTextContent(
+    const clay = screen.getByTestId('material-pair-clay');
+    expect(within(clay).getByTestId('material-clay')).toHaveTextContent(
+      '12 / 200'
+    );
+    expect(within(clay).getByTestId('material-clayPots')).toHaveTextContent(
       '3 / 100'
     );
-    expect(screen.queryByTestId('material-geodes')).not.toBeInTheDocument();
+    expect(
+      within(screen.getByTestId('material-pair-geodes')).queryByTestId(
+        'material-prisms'
+      )
+    ).not.toBeInTheDocument();
+  });
+
+  test('a lucky click shows what it found on the button', async () => {
+    const { user } = renderGame();
+    const button = screen.getByRole('button', { name: 'Mine Crystalis' });
+    // 2% a click: 200 clicks find something with this seed.
+    for (let i = 0; i < 200; i++) await user.click(button);
+    expect(screen.getByTestId('find-crystalis')).toHaveTextContent('+1 🪨');
+    expect(screen.getByTestId('material-geodes')).not.toHaveTextContent(
+      /^🪨Geodes \(raw\)0 \//
+    );
   });
 });
