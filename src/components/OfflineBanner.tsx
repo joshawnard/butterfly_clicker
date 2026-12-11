@@ -2,6 +2,7 @@ import React from 'react';
 
 import { useGame } from '../useGame';
 import { RESOURCES, ResourceId } from '../game/config';
+import { DEITIES } from '../game/deities';
 import { formatDuration } from '../game/format';
 
 const OfflineBanner = () => {
@@ -31,6 +32,12 @@ const OfflineBanner = () => {
           <li className="warn">
             🍄 {summary.gnomesLeft} hungry{' '}
             {summary.gnomesLeft === 1 ? 'gnome' : 'gnomes'} left the village
+          </li>
+        )}
+        {(summary.wonderBuilt ?? 0) >= 0.001 && state.devotion.deity && (
+          <li data-testid="offline-wonder">
+            🏗️ Builders raised the {DEITIES[state.devotion.deity].wonder}{' '}
+            {(summary.wonderBuilt! * 100).toFixed(1)}%
           </li>
         )}
         {gained.length === 0 && summary.butterfliesHatched < 1 && (

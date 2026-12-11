@@ -19,7 +19,10 @@ import {
   TIMING,
   UPGRADES,
   UpgradeId,
+  DEITY_KINDS,
+  WONDER,
 } from './config';
+import { DeityId } from './deities';
 import { GameAction, gameReducer } from './reducer';
 import {
   availableBuildings,
@@ -61,7 +64,9 @@ export type Milestone =
   | 'firstSighting'
   /** Crystalis in hand first reached 1e12 (trillions) or 1e15 (quadrillions). */
   | 'bank:1e12'
-  | 'bank:1e15';
+  | 'bank:1e15'
+  | 'shrine'
+  | 'wonder';
 
 export interface SimulationResult {
   state: GameState;
@@ -82,7 +87,12 @@ export interface SimulateOptions {
   stepSec?: number;
   /** Without a schedule the bot plays non-stop. */
   schedule?: Schedule;
+  /** The deity the bot follows once it raises a shrine. */
+  deity?: DeityId;
 }
+
+/** Share of the village the bot puts on its wonder. */
+const BUILDER_SHARE = 0.2;
 
 const DAY = 24 * 60 * 60;
 const CLICKS_PER_SEC = {
@@ -175,6 +185,14 @@ const desiredJobs = (state: GameState): Record<JobId, number> => {
     number
   >;
   let left = state.population;
+  // What the wonder draws each second, so gatherers keep it supplied.
+  const wonderDraw = (id: ResourceId) => {
+    const deity = state.devotion.deity;
+    if (!deity || state.devotion.complete) return 0;
+    const builders = Math.ceil(state.population * BUILDER_SHARE);
+    const rate = builders * jobEfficiency(state, 'builder');
+    return ((DEITY_KINDS[deity].materials[id] ?? 0) * rate) / WONDER.labor;
+  };
   const take = (job: JobId, n: number) => {
     if (!isJobAvailable(state, job)) return;
     const k = Math.max(0, Math.min(left, n, jobSlots(state, job)));
@@ -188,8 +206,10 @@ const desiredJobs = (state: GameState): Record<JobId, number> => {
     state.resources.mushrooms < resourceCap(state, 'mushrooms') * 0.25;
   take(
     'forager',
-    Math.ceil((gnomeUpkeep(state) * 1.15) / Math.max(1e-9, perForager)) +
-      (lowPantry ? 1 : 0)
+    Math.ceil(
+      ((gnomeUpkeep(state) + wonderDraw('mushrooms')) * 1.15) /
+        Math.max(1e-9, perForager)
+    ) + (lowPantry ? 1 : 0)
   );
   for (const job of ['gemCutter', 'soilMixer', 'potter'] as JobId[]) {
     take(job, Math.floor(state.population / 6) + 1);
@@ -202,7 +222,8 @@ const desiredJobs = (state: GameState): Record<JobId, number> => {
     Math.ceil(
       Math.max(
         0,
-        plantWaterUse(state) * 1.3 - buildingProduction(state, 'water')
+        (plantWaterUse(state) + wonderDraw('water')) * 1.3 -
+          buildingProduction(state, 'water')
       ) / Math.max(1e-9, perCarrier)
     ) + 1
   );
@@ -212,6 +233,14 @@ const desiredJobs = (state: GameState): Record<JobId, number> => {
       state.plots[id].seeds > 0 &&
       plantCost(state, id).fertilizer! > state.resources.fertilizer
   );
+  // Fertilizer the wonder draws, then the rest of the composting share.
+  const perComposter =
+    JOBS.composter.produces!.rate * jobEfficiency(state, 'composter');
+  take(
+    'composter',
+    Math.ceil((wonderDraw('fertilizer') * 1.2) / Math.max(1e-9, perComposter))
+  );
+  take('builder', Math.ceil(state.population * BUILDER_SHARE));
   take('composter', Math.ceil(left * (fertilizerShort ? 0.6 : 0.4)));
   take('crystalMiner', Math.ceil(left * 0.6));
   take('gardener', left);
@@ -287,8 +316,11 @@ const buildCheapest = (state: GameState, options: BuildingId[]) => {
   return open.length > 0 ? tryBuild(state, open[0]) : state;
 };
 
-const shop = (start: GameState): GameState => {
+const shop = (start: GameState, deity: DeityId = 'sun'): GameState => {
   let state = start;
+  if (hasUpgrade(state, 'shrine') && !state.devotion.deity) {
+    state = act(state, { type: 'CHOOSE_DEITY', deity });
+  }
   for (let guard = 0; guard < 60; guard++) {
     const before = state;
 
@@ -418,10 +450,12 @@ const recordMilestones = (
   mark('firstSighting', state.stats.sightingsClicked > 0);
   mark('bank:1e12', state.resources.crystalis >= 1e12);
   mark('bank:1e15', state.resources.crystalis >= 1e15);
+  mark('shrine', hasUpgrade(state, 'shrine'));
+  mark('wonder', state.devotion.wondersBuilt.length > 0);
 };
 
 /** One active step: clicks, a tick, a sighting click and shopping. */
-const playStep = (start: GameState, dt: number): GameState => {
+const playStep = (start: GameState, dt: number, deity?: DeityId): GameState => {
   let state = start;
   for (const [resource, perSec] of Object.entries(CLICKS_PER_SEC)) {
     // Long steps click in one go; each click's power is the same anyway.
@@ -435,14 +469,14 @@ const playStep = (start: GameState, dt: number): GameState => {
   }
   state = advanceBy(state, dt, { maxStepSec: dt });
   if (state.sighting.active) state = act(state, { type: 'CLICK_SIGHTING' });
-  return shop(state);
+  return shop(state, deity);
 };
 
 export const simulate = (
   seconds: number,
   options: SimulateOptions = {}
 ): SimulationResult => {
-  const { seed = 1, stepSec = 1, schedule } = options;
+  const { seed = 1, stepSec = 1, schedule, deity } = options;
   let state = createInitialState(seed);
   const milestones: SimulationResult['milestones'] = {};
   let t = 0;
@@ -450,13 +484,14 @@ export const simulate = (
     const dayStart = Math.floor(t / DAY) * DAY;
     const intoDay = t - dayStart;
     if (!schedule || intoDay < schedule.activeSec) {
-      state = playStep(state, stepSec);
+      state = playStep(state, stepSec, deity);
       t += stepSec;
     } else {
       // Away: offline catch-up for up to offlineSec, then nothing.
       const offline = Math.min(schedule.offlineSec, TIMING.maxOfflineSec);
       state = shop(
-        advanceBy(state, offline, { events: false, maxStepSec: 10 })
+        advanceBy(state, offline, { events: false, maxStepSec: 10 }),
+        deity
       );
       t = dayStart + DAY;
     }

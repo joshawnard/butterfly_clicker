@@ -45,16 +45,19 @@ const UpgradeCard = ({ id }: { id: UpgradeId }) => {
 };
 
 const groupHeading = (id: UpgradeGroup) =>
-  id === 'species'
-    ? '🦋 Species upgrades'
-    : id === 'mushroomKinds'
-      ? `${RESOURCES.mushrooms.icon} Mushroom kinds`
-      : id === 'crystalis'
-        ? `${RESOURCES.crystalis.icon} Crystalis upgrades`
-        : `${RESOURCES[id as ResourceId].icon} ${RESOURCES[id as ResourceId].label} upgrades`;
+  id === 'wonder'
+    ? '🛕 Wonder'
+    : id === 'species'
+      ? '🦋 Species upgrades'
+      : id === 'mushroomKinds'
+        ? `${RESOURCES.mushrooms.icon} Mushroom kinds`
+        : id === 'crystalis'
+          ? `${RESOURCES.crystalis.icon} Crystalis upgrades`
+          : `${RESOURCES[id as ResourceId].icon} ${RESOURCES[id as ResourceId].label} upgrades`;
 
-/** Species first, then mushroom kinds, then the rest in shop order. */
+/** A wonder's gift, species, mushroom kinds, then the rest in shop order. */
 const GROUP_RANK: Partial<Record<UpgradeGroup, number>> = {
+  wonder: 3,
   species: 2,
   mushroomKinds: 1,
 };

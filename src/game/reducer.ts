@@ -14,7 +14,9 @@ import {
   ResourceId,
   UPGRADES,
   UpgradeId,
+  wonderUpgradeId,
 } from './config';
+import { DEITIES, DeityId } from './deities';
 import { checkAchievements } from './achievements';
 import { formatNumber } from './format';
 import { withLog } from './log';
@@ -32,13 +34,14 @@ import {
   plantCost,
   plotUnlockCost,
   releaseCost,
+  renounceCost,
   seedCost,
   unemployed,
 } from './selectors';
 import { nextRandom } from './rng';
 import { clickSighting } from './sightings';
 import { addCapped, advanceBy } from './tick';
-import { GameState, createInitialState } from './state';
+import { GameState, createInitialState, emptyDevotion } from './state';
 
 export type GameAction =
   | { type: 'TICK'; dt: number }
@@ -51,6 +54,8 @@ export type GameAction =
   | { type: 'ASSIGN_JOB'; job: JobId; delta: 1 | -1 }
   | { type: 'BUILD'; building: BuildingId }
   | { type: 'BUY_UPGRADE'; upgrade: UpgradeId }
+  | { type: 'CHOOSE_DEITY'; deity: DeityId }
+  | { type: 'RENOUNCE_DEITY' }
   | { type: 'CLICK_SIGHTING' }
   | { type: 'LOAD'; state: GameState }
   | { type: 'RESET'; seed?: number }
@@ -280,6 +285,53 @@ export const gameReducer = (
           },
           'info',
           `Bought ${def.label}.`
+        )
+      );
+    }
+
+    case 'CHOOSE_DEITY': {
+      if (!hasUpgrade(state, 'shrine') || state.devotion.deity) return state;
+      const deity = DEITIES[action.deity];
+      return finish(
+        withLog(
+          {
+            ...state,
+            devotion: {
+              ...emptyDevotion(),
+              deity: action.deity,
+              renounced: state.devotion.renounced,
+              wondersBuilt: state.devotion.wondersBuilt,
+            },
+          },
+          'event',
+          `You follow ${deity.name}, ${deity.title}. Assign Wonder Builders to raise the ${deity.wonder}.`
+        )
+      );
+    }
+
+    case 'RENOUNCE_DEITY': {
+      const current = state.devotion.deity;
+      if (!current) return state;
+      const cost = renounceCost(state);
+      if (!canAfford(state, cost)) {
+        return notAffordable(state, 'renouncing your deity', cost);
+      }
+      return finish(
+        withLog(
+          {
+            ...spend(state, cost),
+            jobs: { ...state.jobs, builder: 0 },
+            upgrades: state.upgrades.filter(
+              (id) => id !== wonderUpgradeId(current)
+            ),
+            devotion: {
+              ...emptyDevotion(),
+              renounced: state.devotion.renounced + 1,
+              wondersBuilt: state.devotion.wondersBuilt,
+            },
+          },
+          'warning',
+          `You renounce ${DEITIES[current].name}. The shrine stands empty.`
         )
       );
     }

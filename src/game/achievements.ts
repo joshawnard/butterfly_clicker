@@ -57,6 +57,10 @@ export const passesTest = (state: GameState, test: AchievementTest) => {
       );
     case 'fullPantry':
       return state.resources.mushrooms >= resourceCap(state, 'mushrooms');
+    case 'devoted':
+      return state.devotion.deity !== null;
+    case 'wonder':
+      return state.devotion.wondersBuilt.includes(test.deity);
   }
 };
 

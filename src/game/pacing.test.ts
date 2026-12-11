@@ -2,6 +2,7 @@
 // within these windows. If a formula change moves one outside its window,
 // rebalance on purpose and update the window here.
 import { PLOTS, PLOT_IDS } from './config';
+import { DEITY_IDS, DeityId } from './deities';
 import { simulate } from './simulate';
 
 const MINUTE = 60;
@@ -84,4 +85,49 @@ describe('a daily player over five weeks', () => {
       ).toBeGreaterThan(0);
     }
   });
+});
+
+/** One five-week daily run per deity, shared by the tests below. */
+const dailyRuns = new Map<DeityId, ReturnType<typeof simulate>>();
+const dailyRun = (deity: DeityId) => {
+  if (!dailyRuns.has(deity)) {
+    dailyRuns.set(
+      deity,
+      simulate(35 * DAY, {
+        seed: 1,
+        stepSec: 10,
+        deity,
+        schedule: { activeSec: 2 * HOUR, offlineSec: 8 * HOUR },
+      })
+    );
+  }
+  return dailyRuns.get(deity)!;
+};
+
+describe.each(DEITY_IDS)('following %s', (deity) => {
+  test('the shrine is mid-game and the wonder takes about a day', () => {
+    const { milestones } = dailyRun(deity);
+    expectWithin(milestones.shrine, [12 * HOUR, 2 * DAY]);
+    expectWithin(milestones.wonder! - milestones.shrine!, [12 * HOUR, 2 * DAY]);
+  }, 600_000);
+
+  test('every path still reaches the last species in its window', () => {
+    const { milestones, state } = dailyRun(deity);
+    expectWithin(milestones['tier:20'], DAILY_WINDOWS[20]);
+    expect(state.stats.gnomesLeft).toBe(0);
+  }, 600_000);
+});
+
+test('no deity runs far ahead of the others', () => {
+  const lastSpecies = DEITY_IDS.map((d) => dailyRun(d).milestones['tier:20']!);
+  // Within about a third of each other (times only resolve to whole days).
+  expect(Math.min(...lastSpecies) / Math.max(...lastSpecies)).toBeGreaterThan(
+    0.7
+  );
+}, 600_000);
+
+test('active play reaches the shrine but not a finished wonder', () => {
+  const { milestones } = simulate(3 * HOUR, { seed: 1, stepSec: 2 });
+  expect(milestones.shrine).toBeLessThan(3 * HOUR);
+  expect(milestones.wonder).toBeUndefined();
 });
