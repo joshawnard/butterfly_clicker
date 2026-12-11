@@ -357,7 +357,7 @@ describe('late-game water relief', () => {
     expect(advanceBy(s, 10, { events: false }).resources.water).toBeCloseTo(30);
   });
 
-  test('wells open with the Iconic band and cost more Clay Pots each', () => {
+  test('wells open with the Iconic band and cost more Terra Cotta Pots each', () => {
     expect(BUILDINGS.springWell.requires).toEqual({ plotsUnlocked: 9 });
     const fewer = buildingCost(makeState(), 'springWell');
     const more = buildingCost(

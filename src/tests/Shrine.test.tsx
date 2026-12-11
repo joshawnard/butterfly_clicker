@@ -84,7 +84,7 @@ describe('the Shrine tab', () => {
     });
     await openTab(user, 'Shrine');
     expect(screen.getByTestId('wonder-stalled')).toHaveTextContent(
-      'Waiting for 🏺 Clay Pots'
+      'Waiting for 🏺 Terra Cotta Pots'
     );
     expect(screen.getByTestId('wonder-progress')).toHaveTextContent(
       '50.0% built'
