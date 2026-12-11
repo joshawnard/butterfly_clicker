@@ -24,6 +24,23 @@ describe('mushrooms in the Gather panel', () => {
   });
 });
 
+describe('gather card rates', () => {
+  test('every card shows its rate, rising in green and falling in red', () => {
+    renderGame({
+      resources: { water: 100 },
+      plots: { cabbage: { unlocked: true, plants: 5 } },
+    });
+    for (const id of BASE_RESOURCE_IDS) {
+      expect(screen.getByTestId(`rate-${id}`)).toHaveTextContent(/\/s$/);
+    }
+    // Five plants drink water and nothing fetches it.
+    expect(screen.getByTestId('rate-water')).toHaveClass('down');
+    expect(screen.getByTestId('rate-water')).toHaveTextContent('-0.4/s');
+    expect(screen.getByTestId('rate-fertilizer')).not.toHaveClass('up');
+    expect(screen.getByTestId('rate-fertilizer')).not.toHaveClass('down');
+  });
+});
+
 describe('feeding the village', () => {
   test('Foragers can be assigned and show in the food balance', async () => {
     const { user } = renderGame({
