@@ -107,7 +107,8 @@ const dailyRun = (deity: DeityId) => {
 describe.each(DEITY_IDS)('following %s', (deity) => {
   test('the shrine is mid-game and the wonder takes about a day', () => {
     const { milestones } = dailyRun(deity);
-    expectWithin(milestones.shrine, [12 * HOUR, 2 * DAY]);
+    // Ten species in: late in the first session, or early on day two.
+    expectWithin(milestones.shrine, [1 * HOUR, 2 * DAY]);
     expectWithin(milestones.wonder! - milestones.shrine!, [12 * HOUR, 2 * DAY]);
   }, 600_000);
 

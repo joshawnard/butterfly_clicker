@@ -20,6 +20,7 @@ import {
   UPGRADES,
   UpgradeId,
   DEITY_KINDS,
+  EVENT_TUNING,
   WONDER,
 } from './config';
 import { DeityId } from './deities';
@@ -93,6 +94,8 @@ export interface SimulateOptions {
 
 /** Share of the village the bot puts on its wonder. */
 const BUILDER_SHARE = 0.2;
+/** How much of full pest cover the bot staffs. */
+const DEFENDER_COVER = 0.8;
 
 const DAY = 24 * 60 * 60;
 const CLICKS_PER_SEC = {
@@ -241,6 +244,16 @@ const desiredJobs = (state: GameState): Record<JobId, number> => {
     Math.ceil((wonderDraw('fertilizer') * 1.2) / Math.max(1e-9, perComposter))
   );
   take('builder', Math.ceil(state.population * BUILDER_SHARE));
+  // Defenders in step with the garden: most of the way to full cover.
+  const planted = PLOT_IDS.filter((id) => state.plots[id].plants > 0).length;
+  take(
+    'guardian',
+    Math.ceil(planted * EVENT_TUNING.guardiansPerPlot * DEFENDER_COVER)
+  );
+  take(
+    'gardener',
+    Math.ceil(planted * EVENT_TUNING.gardenersPerPlot * DEFENDER_COVER)
+  );
   take('composter', Math.ceil(left * (fertilizerShort ? 0.6 : 0.4)));
   take('crystalMiner', Math.ceil(left * 0.6));
   take('gardener', left);

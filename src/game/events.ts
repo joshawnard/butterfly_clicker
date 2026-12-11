@@ -6,12 +6,16 @@ import {
   EVENT_ROLL,
   EVENT_TUNING,
   EventId,
+  PLOTS,
   PLOT_IDS,
+  PlotId,
 } from './config';
 import { formatNumber } from './format';
 import { pushLog } from './log';
 import { Rng } from './rng';
 import {
+  caterpillarCap,
+  hasUpgrade,
   plotsUnlocked,
   resourceCap,
   resourceRates,
@@ -46,37 +50,100 @@ const addUpToCap = (
   return added;
 };
 
+/** Plots with something growing in them: what pests go after. */
+export const plantedPlots = (state: GameState): PlotId[] =>
+  PLOT_IDS.filter((id) => state.plots[id].plants > 0);
+
+/** Pests only come once the village can send defenders. */
+const defended = (s: GameState) => hasUpgrade(s, 'gnomeVillage');
+
 export const EVENT_ELIGIBLE: Record<EventId, (s: GameState) => boolean> = {
-  aphids: (s) => sumPlots(s, 'caterpillars') >= 1,
+  aphids: (s) => defended(s) && plantedPlots(s).length > 0,
   rainstorm: (s) => plotsUnlocked(s) >= 1,
-  waspRaid: (s) => sumPlots(s, 'butterflies') >= 1,
+  waspRaid: (s) =>
+    defended(s) &&
+    sumPlots(s, 'caterpillars') + sumPlots(s, 'butterflies') >= 1,
   festival: (s) => totalKaleidoscopes(s) >= 1,
   crystalVein: () => true,
 };
 
-/** Share of a raid's damage that gets through, after defenders. */
-export const aphidShare = (gardeners: number) =>
-  Math.max(
-    EVENT_TUNING.aphidMinShare,
-    1 - EVENT_TUNING.aphidGardenerReduction * gardeners
+/**
+ * Share of a raid that gets through. Defenders cover the garden in
+ * proportion to how much is planted, so a bigger garden needs more of them,
+ * and they never stop more than EVENT_TUNING.maxProtection.
+ */
+const raidShare = (defenders: number, perPlot: number, planted: number) => {
+  if (planted === 0) return 1;
+  const cover = Math.min(1, defenders / (perPlot * planted));
+  return 1 - cover * EVENT_TUNING.maxProtection;
+};
+
+export const aphidShare = (state: GameState) =>
+  raidShare(
+    state.jobs.gardener,
+    EVENT_TUNING.gardenersPerPlot,
+    plantedPlots(state).length
   );
 
-export const waspShare = (guardians: number) =>
-  Math.max(0, 1 - EVENT_TUNING.waspGuardianReduction * guardians);
+export const waspShare = (state: GameState) =>
+  raidShare(
+    state.jobs.guardian,
+    EVENT_TUNING.guardiansPerPlot,
+    plantedPlots(state).length
+  );
+
+/** The plots aphids land on: random ones, or the lushest without an rng. */
+const aphidTargets = (state: GameState, rng?: Rng): PlotId[] => {
+  const pool = plantedPlots(state);
+  const picked: PlotId[] = [];
+  while (picked.length < EVENT_TUNING.aphidPlots && pool.length > 0) {
+    const i = rng
+      ? Math.floor(rng.next() * pool.length)
+      : pool.reduce(
+          (best, id, k) =>
+            state.plots[id].plants > state.plots[pool[best]].plants ? k : best,
+          0
+        );
+    picked.push(pool.splice(i, 1)[0]);
+  }
+  return picked;
+};
+
+const listNames = (names: string[]) =>
+  names.length <= 1
+    ? names.join('')
+    : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
 
 /** Applies an event's immediate effect and logs it (mutates). */
-export const applyEvent = (state: GameState, id: EventId) => {
+export const applyEvent = (state: GameState, id: EventId, rng?: Rng) => {
   switch (id) {
     case 'aphids': {
-      const loss = EVENT_TUNING.aphidLoss * aphidShare(state.jobs.gardener);
-      const before = sumPlots(state, 'caterpillars');
-      scalePlots(state, 'caterpillars', 1 - loss);
-      const eaten = before - sumPlots(state, 'caterpillars');
+      const loss = EVENT_TUNING.aphidPlantLoss * aphidShare(state);
+      const targets = aphidTargets(state, rng);
+      let killed = 0;
+      for (const plot of targets) {
+        const before = state.plots[plot];
+        const lost = Math.round(before.plants * loss);
+        if (lost <= 0) continue;
+        killed += lost;
+        state.plots[plot] = { ...before, plants: before.plants - lost };
+        // Fewer plants hold fewer caterpillars.
+        state.plots[plot].caterpillars = Math.min(
+          before.caterpillars,
+          caterpillarCap(state, plot)
+        );
+      }
+      const where = listNames(targets.map((p) => PLOTS[p].hostPlant));
+      const guarded = state.jobs.gardener > 0;
       pushLog(
         state,
         'event',
-        `🐛 Aphids swarmed the plots and ate ${formatNumber(eaten)} caterpillars.` +
-          (state.jobs.gardener > 0 ? ' Your gardeners drove some off.' : '')
+        killed > 0
+          ? `🐛 Aphids swarmed the ${where} and killed ${formatNumber(killed)} ${killed === 1 ? 'plant' : 'plants'}.` +
+              (guarded
+                ? ' Your gardeners saved some.'
+                : ' Gardeners would help.')
+          : `🐛 Aphids swarmed the ${where}, but your gardeners kept them off.`
       );
       break;
     }
@@ -90,16 +157,31 @@ export const applyEvent = (state: GameState, id: EventId) => {
       break;
     }
     case 'waspRaid': {
-      const loss = EVENT_TUNING.waspLoss * waspShare(state.jobs.guardian);
-      const before = sumPlots(state, 'butterflies');
-      scalePlots(state, 'butterflies', 1 - loss);
-      const lost = before - sumPlots(state, 'butterflies');
+      const share = waspShare(state);
+      const caterpillars = sumPlots(state, 'caterpillars');
+      const butterflies = sumPlots(state, 'butterflies');
+      scalePlots(
+        state,
+        'caterpillars',
+        1 - EVENT_TUNING.waspCaterpillarLoss * share
+      );
+      scalePlots(
+        state,
+        'butterflies',
+        1 - EVENT_TUNING.waspButterflyLoss * share
+      );
+      const grubs = caterpillars - sumPlots(state, 'caterpillars');
+      const eaten = butterflies - sumPlots(state, 'butterflies');
+      const guarded = state.jobs.guardian > 0;
       pushLog(
         state,
         'event',
-        lost >= 1
-          ? `🐝 Wasps raided the plots and carried off ${formatNumber(lost)} butterflies.`
-          : '🐝 Wasps raided the plots, but your guardians drove them off.'
+        grubs + eaten >= 1
+          ? `🐝 Wasps raided the garden: ${formatNumber(grubs)} caterpillars and ${formatNumber(eaten)} butterflies lost.` +
+              (guarded
+                ? ' Your guardians fought some off.'
+                : ' Guardians would help.')
+          : '🐝 Wasps raided the garden, but your guardians drove them off.'
       );
       break;
     }
@@ -185,5 +267,5 @@ export const updateEvents = (
   if (rng.next() >= EVENT_ROLL.chance) return;
   const options = eligibleEvents(state);
   if (options.length === 0) return;
-  applyEvent(state, pickEvent(options, rng.next()));
+  applyEvent(state, pickEvent(options, rng.next()), rng);
 };

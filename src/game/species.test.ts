@@ -56,9 +56,9 @@ describe('the species roster', () => {
 
   test('rarer bands spawn and hatch more slowly', () => {
     const s = makeState();
-    expect(caterpillarSpawnPerPlant(s, 'cabbage')).toBe(0.5);
-    expect(caterpillarSpawnPerPlant(s, 'nickerbean')).toBeCloseTo(0.5 * 0.35);
-    expect(hatchRate(s, 'milkweed')).toBeCloseTo(0.02 * 0.6);
+    expect(caterpillarSpawnPerPlant(s, 'cabbage')).toBe(0.2);
+    expect(caterpillarSpawnPerPlant(s, 'nickerbean')).toBeCloseTo(0.2 * 0.35);
+    expect(hatchRate(s, 'milkweed')).toBeCloseTo(0.03 * 0.6);
   });
 });
 

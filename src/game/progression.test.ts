@@ -29,7 +29,7 @@ import {
   modifier,
   upgradeGroup,
 } from './selectors';
-import { GameState, makeState } from './state';
+import { GameState, makeState, mergeDeep } from './state';
 import { advanceBy } from './tick';
 
 describe('upgrade tree', () => {
@@ -188,19 +188,23 @@ describe('achievements', () => {
 
 describe('random events', () => {
   const busy = (patch: Parameters<typeof makeState>[0] = {}) =>
-    makeState({
-      resources: { water: 0, crystalis: 0 },
-      plots: {
-        cabbage: {
-          unlocked: true,
-          plants: 1,
-          caterpillars: 100,
-          butterflies: 100,
-          kaleidoscopes: 1,
+    makeState(
+      mergeDeep<Parameters<typeof makeState>[0]>(
+        {
+          resources: { water: 0, crystalis: 0 },
+          plots: {
+            cabbage: {
+              unlocked: true,
+              plants: 1,
+              caterpillars: 100,
+              butterflies: 100,
+              kaleidoscopes: 1,
+            },
+          },
         },
-      },
-      ...patch,
-    });
+        patch
+      )
+    );
 
   const fire = (state: GameState, id: Parameters<typeof applyEvent>[1]) => {
     const s = { ...state, plots: { ...state.plots } };
@@ -208,24 +212,64 @@ describe('random events', () => {
     return s;
   };
 
-  test('aphids eat 20% of caterpillars; gardeners reduce it', () => {
-    expect(fire(busy(), 'aphids').plots.cabbage.caterpillars).toBeCloseTo(80);
-    const tended = busy({ population: 10, jobs: { gardener: 10 } });
-    expect(fire(tended, 'aphids').plots.cabbage.caterpillars).toBeCloseTo(
-      100 - 20 * 0.5
+  test('aphids kill plants on the two lushest plots; gardeners help', () => {
+    const garden = (gardeners: number) =>
+      busy({
+        upgrades: ['gnomeVillage'],
+        population: 20,
+        jobs: { gardener: gardeners },
+        plots: {
+          cabbage: { plants: 10 },
+          clover: { unlocked: true, plants: 20, caterpillars: 200 },
+          thistle: { unlocked: true, plants: 5 },
+        },
+      });
+    const hit = fire(garden(0), 'aphids');
+    expect(hit.plots.clover.plants).toBe(14);
+    expect(hit.plots.cabbage.plants).toBe(7);
+    expect(hit.plots.thistle.plants).toBe(5);
+    // Fewer plants hold fewer caterpillars.
+    expect(hit.plots.clover.caterpillars).toBe(140);
+    expect(hit.log.at(-1)?.text).toBe(
+      '🐛 Aphids swarmed the White clover and Cabbage and killed 9 plants. Gardeners would help.'
     );
-    expect(aphidShare(100)).toBe(0.25);
+    // Three planted plots: three gardeners give full (90%) cover.
+    expect(aphidShare(garden(3))).toBeCloseTo(0.1);
+    const tended = fire(garden(3), 'aphids');
+    expect(tended.plots.clover.plants).toBe(19);
+    expect(tended.plots.cabbage.plants).toBe(10);
+    expect(aphidShare(garden(1))).toBeCloseTo(0.7);
   });
 
-  test('wasps take 15% of butterflies; guardians can stop them', () => {
-    expect(fire(busy(), 'waspRaid').plots.cabbage.butterflies).toBeCloseTo(85);
-    const guarded = fire(
-      busy({ population: 10, jobs: { guardian: 10 } }),
-      'waspRaid'
+  test('wasps kill caterpillars and eat butterflies; guardians help', () => {
+    const raided = fire(busy({ upgrades: ['gnomeVillage'] }), 'waspRaid');
+    expect(raided.plots.cabbage.caterpillars).toBeCloseTo(40);
+    expect(raided.plots.cabbage.butterflies).toBeCloseTo(70);
+    expect(raided.log.at(-1)?.text).toBe(
+      '🐝 Wasps raided the garden: 60 caterpillars and 30 butterflies lost. Guardians would help.'
     );
-    expect(guarded.plots.cabbage.butterflies).toBe(100);
-    expect(guarded.log.at(-1)?.text).toMatch(/drove them off/);
-    expect(waspShare(3)).toBeCloseTo(0.7);
+    // One planted plot: one guardian is full cover.
+    const guarded = busy({
+      upgrades: ['gnomeVillage'],
+      population: 10,
+      jobs: { guardian: 1 },
+    });
+    expect(waspShare(guarded)).toBeCloseTo(0.1);
+    const after = fire(guarded, 'waspRaid');
+    expect(after.plots.cabbage.caterpillars).toBeCloseTo(94);
+    expect(after.plots.cabbage.butterflies).toBeCloseTo(97);
+    expect(after.log.at(-1)?.text).toMatch(/guardians fought some off/);
+  });
+
+  test('a bigger garden needs more defenders', () => {
+    const one = busy({ upgrades: ['gnomeVillage'], jobs: { gardener: 1 } });
+    const two = busy({
+      upgrades: ['gnomeVillage'],
+      jobs: { gardener: 1 },
+      plots: { clover: { unlocked: true, plants: 3 } },
+    });
+    expect(aphidShare(one)).toBeLessThan(aphidShare(two));
+    expect(aphidShare(makeState())).toBe(1);
   });
 
   test('a rainstorm adds water up to the cap', () => {
@@ -265,7 +309,15 @@ describe('random events', () => {
     expect(EVENT_ELIGIBLE.waspRaid(empty)).toBe(false);
     expect(EVENT_ELIGIBLE.festival(empty)).toBe(false);
     expect(eligibleEvents(empty)).toEqual(['crystalVein']);
-    expect(eligibleEvents(busy())).toHaveLength(5);
+    // Pests wait for the village, so there are defenders to send.
+    expect(eligibleEvents(busy())).toEqual([
+      'rainstorm',
+      'festival',
+      'crystalVein',
+    ]);
+    expect(eligibleEvents(busy({ upgrades: ['gnomeVillage'] }))).toHaveLength(
+      5
+    );
   });
 
   test('pickEvent is weighted', () => {

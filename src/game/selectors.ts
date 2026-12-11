@@ -440,8 +440,22 @@ export const jobRawDrop = (state: GameState, job: JobId): number => {
   const def = JOBS[job];
   if (!def.rawDrop || !def.produces) return 0;
   if (!hasUpgrade(state, def.rawDrop.discoveredBy)) return 0;
-  return jobProduction(state, job) * def.rawDrop.chance;
+  return (
+    jobProduction(state, job) *
+    def.rawDrop.chance *
+    refinerBoost(state, def.rawDrop.resource)
+  );
 };
+
+/**
+ * Bonuses that speed up refining a raw good (Soil Mixers +25%, say) speed
+ * up finding it by as much, so a faster workshop never drains its supply.
+ */
+export const refinerBoost = (state: GameState, raw: ResourceId): number =>
+  JOB_IDS.filter((job) => JOBS[job].refines?.from === raw).reduce(
+    (boost, job) => boost * modified(state, `job.${job}`, 1),
+    1
+  );
 
 /** Raw a specialist job can process per second (limited by slots). */
 export const refineCapacity = (state: GameState, job: JobId): number => {

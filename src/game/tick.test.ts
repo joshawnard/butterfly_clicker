@@ -92,10 +92,11 @@ describe('plots', () => {
     7
   );
 
-  test('caterpillars grow about plants × 0.5 per second', () => {
+  test('caterpillars grow about plants × 0.2 per second', () => {
     const s = advance(planted, 1, noEvents);
-    expect(s.plots.cabbage.caterpillars).toBeGreaterThan(0.9 * 0.98);
-    expect(s.plots.cabbage.caterpillars).toBeLessThan(1.1);
+    // 2 plants × 0.2 ± 10% jitter, less the 3% that hatch.
+    expect(s.plots.cabbage.caterpillars).toBeGreaterThan(0.36 * 0.97);
+    expect(s.plots.cabbage.caterpillars).toBeLessThan(0.44);
   });
 
   test('B5: caterpillars never pass the cap', () => {
@@ -116,7 +117,7 @@ describe('plots', () => {
       counts.push(s.plots.cabbage.butterflies);
     }
     const gains = counts.map((c, i) => c - (counts[i - 1] ?? 0));
-    for (const gain of gains) expect(gain).toBeCloseTo(0.2, 1);
+    for (const gain of gains) expect(gain).toBeCloseTo(0.3, 1);
   });
 
   test('B1: butterflies and caterpillars live in plot state', () => {

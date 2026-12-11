@@ -23,6 +23,9 @@ import {
   modifier,
   plantCost,
   buildingProduction,
+  caterpillarCap,
+  jobRawDrop,
+  refinerBoost,
   plantWaterUse,
   plotWaterUse,
   resourceRates,
@@ -283,5 +286,56 @@ describe('late-game water relief', () => {
       'springWell'
     );
     expect(more.clayPots! / fewer.clayPots!).toBeCloseTo(1.3 ** 10, 0);
+  });
+});
+
+describe('caterpillars settle below the cap', () => {
+  const plot = (patch: Parameters<typeof makeState>[0] = {}) =>
+    advanceBy(
+      makeState({
+        resources: { water: 500 },
+        plots: { cabbage: { unlocked: true, plants: 10 } },
+        ...patch,
+      }),
+      300,
+      { events: false }
+    );
+
+  test('a plot fills to about two-thirds, where spawning meets hatching', () => {
+    const s = plot();
+    const full = s.plots.cabbage.caterpillars / caterpillarCap(s, 'cabbage');
+    expect(full).toBeGreaterThan(0.55);
+    expect(full).toBeLessThan(0.8);
+  });
+
+  test('spawning bonuses now raise output', () => {
+    const plain = plot();
+    const tended = plot({ upgrades: ['hostPlantNursery'] });
+    expect(tended.stats.butterfliesHatched).toBeGreaterThan(
+      plain.stats.butterfliesHatched * 1.1
+    );
+  });
+});
+
+describe('refining bonuses lift the raw goods they use', () => {
+  test('Soil Mixer bonuses find Worm Castings faster too', () => {
+    const base = makeState({
+      upgrades: ['gnomeVillage', 'wormFarming'],
+      population: 10,
+      jobs: { composter: 10 },
+    });
+    const blessed = makeState({
+      upgrades: ['gnomeVillage', 'wormFarming'],
+      population: 10,
+      jobs: { composter: 10 },
+      devotion: { deity: 'earth' },
+    });
+    expect(refinerBoost(base, 'wormCastings')).toBe(1);
+    // Old Mother Loam: Soil Mixers +25%, and Composters +50% on top.
+    expect(refinerBoost(blessed, 'wormCastings')).toBeCloseTo(1.25);
+    expect(jobRawDrop(blessed, 'composter')).toBeCloseTo(
+      jobRawDrop(base, 'composter') * 1.5 * 1.25
+    );
+    expect(refinerBoost(blessed, 'geodes')).toBe(1);
   });
 });

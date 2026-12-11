@@ -298,11 +298,16 @@ export type { BandId };
 export const COST_GROWTH = 1.15;
 
 export const GROWTH = {
-  /** Caterpillars per plant per second. */
-  caterpillarSpawnPerPlant: 0.5,
+  /**
+   * Caterpillars per plant per second. Plots settle where spawning matches
+   * hatching (spawn / hatchRate = about 6.7 a plant), below the cap of 10,
+   * so spawning bonuses count until a plot fills, and then hatching and
+   * cap bonuses do.
+   */
+  caterpillarSpawnPerPlant: 0.2,
   caterpillarCapPerPlant: 10,
   /** Fraction of caterpillars that become butterflies per second. */
-  hatchRate: 0.02,
+  hatchRate: 0.03,
   /**
    * Water the first species' plants drink per second; later species drink
    * ×TIER_CURVE.waterGrowth more per tier (see PLOTS[id].waterMult).
@@ -511,14 +516,15 @@ export const JOBS: Record<JobId, JobDef> = {
     id: 'gardener',
     label: 'Gardener',
     description:
-      'Tends the plots: +5% caterpillar spawning each, and fends off aphids.',
+      'Tends the plots: +5% caterpillar spawning each. About 1 per planted plot keeps aphids off.',
     requires: VILLAGE,
     perWorkerEffect: { target: 'caterpillarSpawn', op: 'mult', value: 0.05 },
   },
   guardian: {
     id: 'guardian',
     label: 'Guardian',
-    description: 'Watches for wasps. Each one shrinks wasp raids by 10%.',
+    description:
+      'Guards against wasp raids. About 1 for every 2 planted plots keeps them off.',
     requires: { upgrades: ['waspWatch'] },
   },
   gemCutter: {
@@ -1859,12 +1865,19 @@ export const EVENTS: Record<EventId, EventDef> = {
 };
 
 export const EVENT_TUNING = {
-  aphidLoss: 0.2,
-  aphidGardenerReduction: 0.05,
-  aphidMinShare: 0.25,
+  /** Aphids hit this many planted plots and kill this share of their plants. */
+  aphidPlots: 2,
+  aphidPlantLoss: 0.3,
+  /** Gardeners per planted plot for the most protection. */
+  gardenersPerPlot: 1,
   rainstormWater: 200,
-  waspLoss: 0.15,
-  waspGuardianReduction: 0.1,
+  /** Wasps kill this share of caterpillars and eat this share of butterflies. */
+  waspCaterpillarLoss: 0.6,
+  waspButterflyLoss: 0.3,
+  /** Guardians per planted plot for the most protection. */
+  guardiansPerPlot: 0.5,
+  /** Defenders never stop more than this share of a raid. */
+  maxProtection: 0.9,
   crystalVeinSeconds: 30,
   crystalVeinMinimum: 50,
 };
