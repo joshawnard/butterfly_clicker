@@ -15,9 +15,11 @@ import {
   RESOURCE_IDS,
   TIMING,
   UPGRADE_IDS,
+  WONDER,
   BuildingId,
   UpgradeId,
 } from './config';
+import { DEITY_IDS, DeityId } from './deities';
 import { withLog } from './log';
 import { normalizeJobs } from './reducer';
 import {
@@ -26,7 +28,9 @@ import {
   PlotState,
   SAVE_VERSION,
   TEXT_SIZES,
+  DevotionState,
   createInitialState,
+  emptyDevotion,
   emptyPlot,
   mergeDeep,
 } from './state';
@@ -185,10 +189,46 @@ export const sanitize = (state: GameState): GameState => {
         (BUFF_IDS as readonly string[]).includes(b?.id) && num(b.remaining) > 0
     ),
     log: Array.isArray(state.log) ? state.log : [],
+    devotion: cleanDevotion(state.devotion),
     rngSeed: num(state.rngSeed, fresh.rngSeed) >>> 0,
     offlineSummary: null,
     lastFind: null,
   });
+};
+
+const isDeity = (v: unknown): v is DeityId =>
+  (DEITY_IDS as readonly unknown[]).includes(v);
+
+/** v4 added deities; anything odd in a saved devotion is dropped. */
+const cleanDevotion = (
+  d: Partial<DevotionState> | undefined
+): DevotionState => {
+  const fresh = emptyDevotion();
+  if (!isObject(d)) return fresh;
+  const deity = isDeity(d.deity) ? d.deity : null;
+  return {
+    deity,
+    progress: deity ? num(d.progress) : 0,
+    complete: deity !== null && d.complete === true,
+    delivered: deity
+      ? Object.fromEntries(
+          RESOURCE_IDS.filter((r) => num(d.delivered?.[r]) > 0).map((r) => [
+            r,
+            num(d.delivered?.[r]),
+          ])
+        )
+      : {},
+    stalled:
+      deity && (RESOURCE_IDS as readonly unknown[]).includes(d.stalled)
+        ? d.stalled!
+        : null,
+    renounced: Math.floor(num(d.renounced)),
+    wondersBuilt: [
+      ...new Set(
+        (Array.isArray(d.wondersBuilt) ? d.wondersBuilt : []).filter(isDeity)
+      ),
+    ],
+  };
 };
 
 /**
@@ -309,6 +349,8 @@ export const applyOfflineProgress = (
       butterfliesHatched:
         after.stats.butterfliesHatched - state.stats.butterfliesHatched,
       gnomesLeft: after.stats.gnomesLeft - state.stats.gnomesLeft,
+      wonderBuilt:
+        (after.devotion.progress - state.devotion.progress) / WONDER.labor,
     },
   };
 };

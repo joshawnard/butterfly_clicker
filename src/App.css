@@ -1585,3 +1585,160 @@ textarea {
 .plot-water small {
   color: var(--muted);
 }
+
+/* ------------------------------------------------------------- shrine */
+
+.deity-sun {
+  --deity: #d99a16;
+}
+.deity-water {
+  --deity: var(--water);
+}
+.deity-earth {
+  --deity: var(--fertilizer);
+}
+.deity-fungi {
+  --deity: var(--mushrooms);
+}
+
+.shrine-page {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.shrine.card {
+  border-top: 3px solid var(--deity, var(--accent));
+}
+
+.deity-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 0.6rem;
+  margin-top: 0.5rem;
+}
+
+.deity-card {
+  border: 1px solid var(--border);
+  border-top: 3px solid var(--deity);
+  border-radius: var(--radius);
+  padding: 0.6rem;
+  display: grid;
+  gap: 0.35rem;
+  align-content: start;
+  font-size: 0.88rem;
+}
+
+.deity-card p {
+  margin: 0;
+}
+
+.deity-head {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+}
+
+.deity-head h3,
+.deity-head .card-title {
+  margin: 0;
+}
+
+.deity-title {
+  color: var(--deity);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.deity-lore {
+  color: var(--muted);
+  font-style: italic;
+  margin: 0.15rem 0;
+}
+
+.deity-portrait {
+  flex: none;
+  image-rendering: pixelated;
+}
+
+.confirm-row {
+  display: inline-flex;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+}
+
+.wonder-body {
+  display: flex;
+  gap: 0.9rem;
+  align-items: flex-start;
+  flex-wrap: wrap;
+}
+
+.wonder-info {
+  flex: 1;
+  min-width: 220px;
+  display: grid;
+  gap: 0.45rem;
+}
+
+.wonder-sprite {
+  flex: none;
+  padding: 0.4rem;
+  border-radius: var(--radius);
+  background: linear-gradient(var(--sky-top), var(--sky-bottom));
+  line-height: 0;
+}
+
+.wonder-sprite.complete {
+  animation: wonder-glow 3s ease-in-out infinite;
+}
+
+@keyframes wonder-glow {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(245, 200, 66, 0);
+  }
+  50% {
+    box-shadow: 0 0 14px 3px rgba(245, 200, 66, 0.55);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wonder-sprite.complete {
+    animation: none;
+    box-shadow: 0 0 10px 2px rgba(245, 200, 66, 0.45);
+  }
+}
+
+.wonder-materials {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.15rem;
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.wonder-gift p {
+  margin: 0.2rem 0 0.4rem;
+}
+
+.badge.stalled {
+  background: var(--warn);
+  color: #fff;
+}
+
+.badge.owned {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+.renounce {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.renounce-note {
+  display: block;
+  margin-top: 0.2rem;
+}

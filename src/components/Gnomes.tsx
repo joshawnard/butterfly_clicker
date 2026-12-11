@@ -18,7 +18,7 @@ import {
 import { formatRate } from '../game/format';
 import CostLabel from './CostLabel';
 
-const JobRow = ({ job }: { job: JobId }) => {
+export const JobRow = ({ job }: { job: JobId }) => {
   const { state, dispatch } = useGame();
   const def = JOBS[job];
   const count = state.jobs[job];

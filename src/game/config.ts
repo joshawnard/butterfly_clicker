@@ -1,6 +1,7 @@
 // All game data and tuning numbers live here. Adding a resource, plot,
 // building, job, upgrade, event or achievement should only need a new entry.
 
+import { DEITIES, DEITY_IDS, DeityId } from './deities';
 import { MUSHROOMS, MUSHROOM_IDS, MushroomId } from './mushrooms';
 import { BANDS, BandId, SPECIES, SpeciesId } from './species';
 
@@ -297,11 +298,16 @@ export type { BandId };
 export const COST_GROWTH = 1.15;
 
 export const GROWTH = {
-  /** Caterpillars per plant per second. */
-  caterpillarSpawnPerPlant: 0.5,
+  /**
+   * Caterpillars per plant per second. Plots settle where spawning matches
+   * hatching (spawn / hatchRate = about 6.7 a plant), below the cap of 10,
+   * so spawning bonuses count until a plot fills, and then hatching and
+   * cap bonuses do.
+   */
+  caterpillarSpawnPerPlant: 0.2,
   caterpillarCapPerPlant: 10,
   /** Fraction of caterpillars that become butterflies per second. */
-  hatchRate: 0.02,
+  hatchRate: 0.03,
   /**
    * Water the first species' plants drink per second; later species drink
    * ×TIER_CURVE.waterGrowth more per tier (see PLOTS[id].waterMult).
@@ -418,6 +424,10 @@ export interface Requirement {
   buildings?: Partial<Record<BuildingId, number>>;
   /** Butterfly groups released from each listed plot. */
   kaleidoscopes?: Partial<Record<PlotId, number>>;
+  /** Following this deity, or any deity. */
+  deity?: DeityId | 'any';
+  /** true: your deity's wonder is finished; false: it isn't yet. */
+  wonder?: boolean;
 }
 
 // -------------------------------------------------------------------- jobs
@@ -432,6 +442,7 @@ export const JOB_IDS = [
   'gemCutter',
   'soilMixer',
   'potter',
+  'builder',
 ] as const;
 export type JobId = (typeof JOB_IDS)[number];
 
@@ -505,14 +516,15 @@ export const JOBS: Record<JobId, JobDef> = {
     id: 'gardener',
     label: 'Gardener',
     description:
-      'Tends the plots: +5% caterpillar spawning each, and fends off aphids.',
+      'Tends the plots: +5% caterpillar spawning each. About 1 per planted plot keeps aphids off.',
     requires: VILLAGE,
     perWorkerEffect: { target: 'caterpillarSpawn', op: 'mult', value: 0.05 },
   },
   guardian: {
     id: 'guardian',
     label: 'Guardian',
-    description: 'Watches for wasps. Each one shrinks wasp raids by 10%.',
+    description:
+      'Guards against wasp raids. About 1 for every 2 planted plots keeps them off.',
     requires: { upgrades: ['waspWatch'] },
   },
   gemCutter: {
@@ -553,6 +565,12 @@ export const JOBS: Record<JobId, JobDef> = {
       rate: REFINE_RATE,
       ratio: REFINE_RATIO,
     },
+  },
+  builder: {
+    id: 'builder',
+    label: 'Wonder Builder',
+    description: "Builds your deity's wonder, drawing materials as they go.",
+    requires: { deity: 'any', wonder: false },
   },
 };
 
@@ -812,6 +830,7 @@ export const BASE_UPGRADE_IDS = [
   'prismGreenhouse',
   'keenEyes',
   'longWings',
+  'shrine',
 ] as const;
 export type BaseUpgradeId = (typeof BASE_UPGRADE_IDS)[number];
 
@@ -895,8 +914,13 @@ type TieredBase = (typeof TIERED_LINES)[number]['base'];
 export type TieredUpgradeId =
   `${TieredBase}${(typeof TIER_LEVELS)[number]['level']}`;
 export type MushroomUpgradeId = `mushroom.${MushroomId}`;
+export type WonderUpgradeId = `wonder.${DeityId}`;
 export type UpgradeId =
-  BaseUpgradeId | TieredUpgradeId | SpeciesUpgradeId | MushroomUpgradeId;
+  | BaseUpgradeId
+  | TieredUpgradeId
+  | SpeciesUpgradeId
+  | MushroomUpgradeId
+  | WonderUpgradeId;
 
 export const mushroomUpgradeId = (id: MushroomId): MushroomUpgradeId =>
   `mushroom.${id}`;
@@ -911,10 +935,15 @@ export const SPECIES_UPGRADE_IDS: SpeciesUpgradeId[] = PLOT_IDS.flatMap(
   (plot) => SPECIES_UPGRADE_STEPS.map(({ step }) => `${plot}.${step}` as const)
 );
 
+export const wonderUpgradeId = (id: DeityId): WonderUpgradeId => `wonder.${id}`;
+export const WONDER_UPGRADE_IDS: WonderUpgradeId[] =
+  DEITY_IDS.map(wonderUpgradeId);
+
 export const UPGRADE_IDS: UpgradeId[] = [
   ...BASE_UPGRADE_IDS,
   ...TIERED_UPGRADE_IDS,
   ...MUSHROOM_UPGRADE_IDS,
+  ...WONDER_UPGRADE_IDS,
   ...SPECIES_UPGRADE_IDS,
 ];
 
@@ -929,6 +958,8 @@ export interface UpgradeDef {
   species?: PlotId;
   /** Mushroom kinds are grouped together and grow in the Mushroom Garden. */
   mushroom?: MushroomId;
+  /** The gift a deity's finished wonder unlocks. */
+  wonder?: DeityId;
 }
 
 const mult = (target: EffectTarget, value: number): Effect => ({
@@ -1181,6 +1212,20 @@ const BASE_UPGRADES: Record<BaseUpgradeId, UpgradeDef> = {
     requires: { plotsUnlocked: 5 },
     effects: [mult('sightingDuration', 1)],
   },
+  shrine: {
+    id: 'shrine',
+    label: 'Raise a Shrine',
+    description:
+      'A shrine in the garden. Choose a deity to follow, and build its wonder.',
+    cost: {
+      crystalis: PLOTS.spicebush.unlockCost,
+      prisms: 40,
+      clayPots: 40,
+      mushrooms: 100,
+    },
+    requires: { plotsUnlocked: 10 },
+    effects: [],
+  },
 };
 
 /** Refined goods for one species upgrade step (none for the first three). */
@@ -1355,10 +1400,104 @@ const MUSHROOM_UPGRADES = Object.fromEntries(
   })
 ) as Record<MushroomUpgradeId, UpgradeDef>;
 
+// ------------------------------------------------------- deities, wonders
+
+/** Labor a wonder needs: gnome-seconds of building at 100% efficiency. */
+export const WONDER = {
+  labor: 400_000,
+  /** Renouncing costs this × the shrine's Crystalis, doubling each time. */
+  renounceMult: 5,
+};
+
+export interface DeityKind {
+  /** What following this deity says it does, and does. */
+  blessing: string;
+  blessingEffects: Effect[];
+  /** Everything the wonder uses, drawn in step with its labor. */
+  materials: Cost;
+  /** The finished wonder's gift: what it says, costs and does. */
+  gift: string;
+  giftCost: Cost;
+  giftEffects: Effect[];
+}
+
+export const DEITY_KINDS: Record<DeityId, DeityKind> = {
+  sun: {
+    blessing: 'Crystal Miners +50%, garden income +5%.',
+    blessingEffects: [
+      mult('job.crystalMiner', 0.5),
+      mult('gardenIncome', 0.05),
+    ],
+    materials: {
+      crystalis: roundPrice(PLOTS[PLOT_IDS[13]].unlockCost * 2),
+      prisms: 2_000,
+    },
+    gift: 'Garden income +20%, Crystal Miners ×2.',
+    giftCost: { crystalis: PLOTS[PLOT_IDS[12]].unlockCost },
+    giftEffects: [mult('gardenIncome', 0.2), mult('job.crystalMiner', 1)],
+  },
+  water: {
+    blessing: 'Water Carriers +50%, water storage ×1.5.',
+    blessingEffects: [mult('job.waterCarrier', 0.5), mult('cap.water', 0.5)],
+    materials: { water: 20_000, clayPots: 1_500 },
+    gift: 'Plants drink 50% less, Water Carriers ×2, hatching +30%.',
+    giftCost: { crystalis: PLOTS[PLOT_IDS[12]].unlockCost },
+    giftEffects: [
+      mult('plantWaterUse', -0.5),
+      mult('job.waterCarrier', 1),
+      mult('hatchRate', 0.3),
+    ],
+  },
+  earth: {
+    blessing: 'Composters +50%, Soil Mixers +25%.',
+    blessingEffects: [mult('job.composter', 0.5), mult('job.soilMixer', 0.25)],
+    materials: { fertilizer: 20_000, richLoam: 1_500 },
+    gift: 'Planting needs 50% less fertilizer, Composters and Soil Mixers ×2, caterpillars spawn 30% faster.',
+    giftCost: { crystalis: PLOTS[PLOT_IDS[12]].unlockCost },
+    giftEffects: [
+      mult('plantFertilizerCost', -0.5),
+      mult('job.composter', 1),
+      mult('job.soilMixer', 1),
+      mult('caterpillarSpawn', 0.3),
+    ],
+  },
+  fungi: {
+    blessing: 'Foragers +50%, gnomes eat 15% less.',
+    blessingEffects: [mult('job.forager', 0.5), mult('gnomeUpkeep', -0.15)],
+    materials: { mushrooms: 15_000, richLoam: 800, clayPots: 800 },
+    gift: 'Gnomes eat 50% less, Foragers ×2, +15 happiness, caterpillars spawn 25% faster.',
+    giftCost: { crystalis: PLOTS[PLOT_IDS[12]].unlockCost },
+    giftEffects: [
+      mult('gnomeUpkeep', -0.5),
+      mult('job.forager', 1),
+      add('happiness', 15),
+      mult('caterpillarSpawn', 0.25),
+    ],
+  },
+};
+
+const WONDER_UPGRADES = Object.fromEntries(
+  DEITY_IDS.map((deity) => {
+    const id = wonderUpgradeId(deity);
+    const kind = DEITY_KINDS[deity];
+    const def: UpgradeDef = {
+      id,
+      label: DEITIES[deity].gift,
+      description: `${DEITIES[deity].name}'s gift for the ${DEITIES[deity].wonder}: ${kind.gift}`,
+      cost: kind.giftCost,
+      requires: { deity, wonder: true },
+      effects: kind.giftEffects,
+      wonder: deity,
+    };
+    return [id, def];
+  })
+) as Record<WonderUpgradeId, UpgradeDef>;
+
 export const UPGRADES: Record<UpgradeId, UpgradeDef> = {
   ...BASE_UPGRADES,
   ...TIERED_UPGRADES,
   ...MUSHROOM_UPGRADES,
+  ...WONDER_UPGRADES,
   ...SPECIES_UPGRADES,
 };
 
@@ -1389,7 +1528,8 @@ export type AchievementGroup =
   | 'earned'
   | 'bands'
   | 'sightings'
-  | 'mushrooms';
+  | 'mushrooms'
+  | 'shrine';
 
 export const ACHIEVEMENT_GROUPS: { id: AchievementGroup; label: string }[] = [
   { id: 'milestones', label: 'Milestones' },
@@ -1399,6 +1539,7 @@ export const ACHIEVEMENT_GROUPS: { id: AchievementGroup; label: string }[] = [
   { id: 'earned', label: CURRENCY_NAME },
   { id: 'sightings', label: 'Rare sightings' },
   { id: 'mushrooms', label: 'Mushrooms' },
+  { id: 'shrine', label: 'Shrine' },
 ];
 
 /** Generated achievements say what they check; milestones use code. */
@@ -1411,7 +1552,9 @@ export type AchievementTest =
   | { kind: 'foraged'; count: number }
   | { kind: 'foragers'; count: number }
   | { kind: 'mushroomKinds'; count: number }
-  | { kind: 'fullPantry' };
+  | { kind: 'fullPantry' }
+  | { kind: 'devoted' }
+  | { kind: 'wonder'; deity: DeityId };
 
 export interface AchievementDef {
   id: AchievementId;
@@ -1597,6 +1740,18 @@ const GENERATED_ACHIEVEMENTS: AchievementDef[] = [
     'mushrooms',
     { kind: 'mushroomKinds', count: MUSHROOM_IDS.length }
   ),
+  minor('shrine.devoted', 'Devoted', 'Choose a deity to follow.', 'shrine', {
+    kind: 'devoted',
+  }),
+  ...DEITY_IDS.map((deity) =>
+    minor(
+      `shrine.wonder.${deity}`,
+      DEITIES[deity].wonder,
+      `Finish the ${DEITIES[deity].wonder} for ${DEITIES[deity].name}.`,
+      'shrine',
+      { kind: 'wonder', deity }
+    )
+  ),
 ];
 
 export const ACHIEVEMENTS: Record<AchievementId, AchievementDef> =
@@ -1710,12 +1865,19 @@ export const EVENTS: Record<EventId, EventDef> = {
 };
 
 export const EVENT_TUNING = {
-  aphidLoss: 0.2,
-  aphidGardenerReduction: 0.05,
-  aphidMinShare: 0.25,
+  /** Aphids hit this many planted plots and kill this share of their plants. */
+  aphidPlots: 2,
+  aphidPlantLoss: 0.3,
+  /** Gardeners per planted plot for the most protection. */
+  gardenersPerPlot: 1,
   rainstormWater: 200,
-  waspLoss: 0.15,
-  waspGuardianReduction: 0.1,
+  /** Wasps kill this share of caterpillars and eat this share of butterflies. */
+  waspCaterpillarLoss: 0.6,
+  waspButterflyLoss: 0.3,
+  /** Guardians per planted plot for the most protection. */
+  guardiansPerPlot: 0.5,
+  /** Defenders never stop more than this share of a raid. */
+  maxProtection: 0.9,
   crystalVeinSeconds: 30,
   crystalVeinMinimum: 50,
 };

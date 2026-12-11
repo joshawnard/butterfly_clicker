@@ -14,8 +14,9 @@ import {
   STARTING_RESOURCES,
   UpgradeId,
 } from './config';
+import { DeityId } from './deities';
 
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
 
 export interface PlotState {
   unlocked: boolean;
@@ -52,6 +53,32 @@ export const fedHunger = (): HungerState => ({
   starving: false,
   seconds: 0,
   leaveTimer: 0,
+});
+
+/** Your deity and its wonder. */
+export interface DevotionState {
+  deity: DeityId | null;
+  /** Labor put into the wonder so far (see WONDER.labor). */
+  progress: number;
+  complete: boolean;
+  /** Materials builders have used so far. */
+  delivered: Partial<Record<ResourceId, number>>;
+  /** What builders are waiting for, if anything. */
+  stalled: ResourceId | null;
+  /** Times you've renounced a deity; each one doubles the next price. */
+  renounced: number;
+  /** Every wonder you've ever finished, kept through renouncing. */
+  wondersBuilt: DeityId[];
+}
+
+export const emptyDevotion = (): DevotionState => ({
+  deity: null,
+  progress: 0,
+  complete: false,
+  delivered: {},
+  stalled: null,
+  renounced: 0,
+  wondersBuilt: [],
 });
 
 export interface ActiveEvent {
@@ -92,6 +119,8 @@ export interface OfflineSummary {
   butterfliesHatched: number;
   /** Gnomes that left hungry while you were away. */
   gnomesLeft?: number;
+  /** Share of the wonder built while away, 0–1. */
+  wonderBuilt?: number;
 }
 
 /** Interface text sizes, smallest first. `compact` is the default. */
@@ -124,6 +153,7 @@ export interface GameState {
   /** True while plots are short of water, so the warning is logged once. */
   dry: boolean;
   hunger: HungerState;
+  devotion: DevotionState;
   settings: Settings;
   /** ms timestamp of the last save; used for offline progress. */
   lastSaved: number | null;
@@ -174,6 +204,7 @@ export const createInitialState = (seed = Date.now()): GameState => ({
   rngSeed: seed >>> 0,
   dry: false,
   hunger: fedHunger(),
+  devotion: emptyDevotion(),
   settings: { numberFormat: 'short', textSize: 'compact' },
   lastSaved: null,
   offlineSummary: null,

@@ -6,6 +6,7 @@ import {
   BUFFS,
   BUILDINGS,
   BUILDING_IDS,
+  DEITY_KINDS,
   BuildingId,
   CLICK,
   Cost,
@@ -33,6 +34,7 @@ import {
   SIGHTING,
   UPGRADES,
   UPGRADE_IDS,
+  WONDER,
   UpgradeId,
 } from './config';
 import {
@@ -80,6 +82,9 @@ export const activeEffects = (state: GameState): Effect[] => {
     effects.push(...(EVENTS[event.id].effects ?? []));
   }
   for (const buff of state.buffs) effects.push(...BUFFS[buff.id].effects);
+  if (state.devotion.deity) {
+    effects.push(...DEITY_KINDS[state.devotion.deity].blessingEffects);
+  }
   return effects;
 };
 
@@ -102,6 +107,7 @@ const effectInputs = (state: GameState) => [
   state.achievements,
   state.events.active,
   state.buffs,
+  state.devotion.deity,
 ];
 const modifierCache = new WeakMap<
   object,
@@ -153,7 +159,12 @@ export const meetsRequirement = (state: GameState, req: Requirement): boolean =>
   ) &&
   Object.entries(req.kaleidoscopes ?? {}).every(
     ([id, n]) => state.plots[id as PlotId].kaleidoscopes >= (n as number)
-  );
+  ) &&
+  (req.deity === undefined ||
+    (req.deity === 'any'
+      ? state.devotion.deity !== null
+      : state.devotion.deity === req.deity)) &&
+  (req.wonder === undefined || state.devotion.complete === req.wonder);
 
 export const canAfford = (state: GameState, cost: Cost): boolean =>
   Object.entries(cost).every(
@@ -429,8 +440,22 @@ export const jobRawDrop = (state: GameState, job: JobId): number => {
   const def = JOBS[job];
   if (!def.rawDrop || !def.produces) return 0;
   if (!hasUpgrade(state, def.rawDrop.discoveredBy)) return 0;
-  return jobProduction(state, job) * def.rawDrop.chance;
+  return (
+    jobProduction(state, job) *
+    def.rawDrop.chance *
+    refinerBoost(state, def.rawDrop.resource)
+  );
 };
+
+/**
+ * Bonuses that speed up refining a raw good (Soil Mixers +25%, say) speed
+ * up finding it by as much, so a faster workshop never drains its supply.
+ */
+export const refinerBoost = (state: GameState, raw: ResourceId): number =>
+  JOB_IDS.filter((job) => JOBS[job].refines?.from === raw).reduce(
+    (boost, job) => boost * modified(state, `job.${job}`, 1),
+    1
+  );
 
 /** Raw a specialist job can process per second (limited by slots). */
 export const refineCapacity = (state: GameState, job: JobId): number => {
@@ -482,12 +507,13 @@ export const availableUpgrades = (state: GameState): UpgradeId[] =>
       !hasUpgrade(state, id) && meetsRequirement(state, UPGRADES[id].requires)
   );
 
-export type UpgradeGroup = ResourceId | 'species' | 'mushroomKinds';
+export type UpgradeGroup = ResourceId | 'species' | 'mushroomKinds' | 'wonder';
 
 /** Store heading: Species, or the first non-base resource it costs. */
 export const upgradeGroup = (id: UpgradeId): UpgradeGroup => {
   if (UPGRADES[id].species) return 'species';
   if (UPGRADES[id].mushroom) return 'mushroomKinds';
+  if (UPGRADES[id].wonder) return 'wonder';
   const ids = Object.keys(UPGRADES[id].cost) as ResourceId[];
   return ids.find((r) => RESOURCES[r].kind !== 'base') ?? 'crystalis';
 };
@@ -507,3 +533,45 @@ export const bandComplete = (state: GameState, band: BandId): boolean =>
   PLOT_IDS.filter((id) => PLOTS[id].band === band).every(
     (id) => state.plots[id].unlocked
   );
+
+// ----------------------------------------------------- deities and wonders
+
+/** Labor your builders put into the wonder each second. */
+export const wonderLaborRate = (state: GameState): number =>
+  state.jobs.builder * jobEfficiency(state, 'builder');
+
+/** How much of your deity's wonder is built, 0–1. */
+export const wonderProgress = (state: GameState): number =>
+  Math.min(1, state.devotion.progress / WONDER.labor);
+
+/** Seconds until the wonder is done at today's pace (Infinity if idle). */
+export const wonderEta = (state: GameState): number => {
+  const rate = wonderLaborRate(state);
+  const left = Math.max(0, WONDER.labor - state.devotion.progress);
+  return rate > 0 ? left / rate : Infinity;
+};
+
+export interface WonderMaterial {
+  resource: ResourceId;
+  delivered: number;
+  total: number;
+}
+
+/** Each material the wonder uses: how much builders have used, of all. */
+export const wonderMaterials = (state: GameState): WonderMaterial[] => {
+  const deity = state.devotion.deity;
+  if (!deity) return [];
+  return Object.entries(DEITY_KINDS[deity].materials).map(([id, total]) => ({
+    resource: id as ResourceId,
+    delivered: state.devotion.delivered[id as ResourceId] ?? 0,
+    total: total as number,
+  }));
+};
+
+/** Renouncing costs more each time you do it. */
+export const renounceCost = (state: GameState): Cost => ({
+  crystalis:
+    UPGRADES.shrine.cost.crystalis! *
+    WONDER.renounceMult *
+    2 ** state.devotion.renounced,
+});

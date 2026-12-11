@@ -5,6 +5,7 @@ import Buildings from './components/Buildings';
 import FlowerGarden from './components/FlowerGarden';
 import Gnomes from './components/Gnomes';
 import MushroomGarden from './components/MushroomGarden';
+import Shrine from './components/Shrine';
 import Journal, { Toast } from './components/Journal';
 import MaterialsPanel from './components/MaterialsPanel';
 import OfflineBanner from './components/OfflineBanner';
@@ -14,7 +15,7 @@ import Settings from './components/Settings';
 import Store from './components/Store';
 import { GameProvider } from './GameContext';
 import { useGame } from './useGame';
-import { ACHIEVEMENT_IDS, UPGRADES } from './game/config';
+import { ACHIEVEMENT_IDS, UPGRADES, wonderUpgradeId } from './game/config';
 import { DeepPartial, GameState, TextSize } from './game/state';
 import {
   availableBuildings,
@@ -45,7 +46,8 @@ const useTextSize = () => {
   }, [size]);
 };
 
-type TabId = 'garden' | 'village' | 'upgrades' | 'progress' | 'settings';
+type TabId =
+  'garden' | 'village' | 'shrine' | 'upgrades' | 'progress' | 'settings';
 
 interface Tab {
   id: TabId;
@@ -70,6 +72,19 @@ const useTabs = (): Tab[] => {
       visible:
         hasUpgrade(state, 'gnomeVillage') ||
         availableBuildings(state).length > 0,
+    },
+    {
+      id: 'shrine',
+      label: 'Shrine',
+      icon: '🛕',
+      visible: hasUpgrade(state, 'shrine'),
+      // Nudge: a deity to pick, or a finished wonder's gift to accept.
+      badge:
+        !state.devotion.deity ||
+        (state.devotion.complete &&
+          !hasUpgrade(state, wonderUpgradeId(state.devotion.deity)))
+          ? '!'
+          : undefined,
     },
     {
       id: 'upgrades',
@@ -165,6 +180,7 @@ const Game = () => {
                 </div>
               </>
             )}
+            {active === 'shrine' && <Shrine />}
             {active === 'upgrades' && <Store />}
             {active === 'progress' && <Achievements />}
             {active === 'settings' && <Settings />}

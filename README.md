@@ -16,13 +16,15 @@ As the garden grows:
 
 - **Gnome Village**: hire gnomes, house them and give them jobs. They gather water, fertilizer and Crystalis, defend against aphids and wasps, and find raw materials.
 - **Mushrooms** feed the gnomes. Gather them by clicking or with **Foragers**; every gnome eats 0.2 a second, and each new hire costs Mushrooms too. If the pantry runs dry, gnomes get unhappy at once and, after 30 seconds, start leaving (idle ones first). Baskets and Root Cellars add storage. Grow eight real North American mushroom kinds (Oyster to King Bolete): each boosts Foragers and adds a perk, and appears in the **Mushroom Garden**.
+- **Deities and wonders.** At 10 species, *Raise a Shrine* and choose one deity to follow, like a class: Aurelia the Sun Moth (Crystalis), Rillwen the Rain Heron (Water), Old Mother Loam (Fertilizer) or Sporrick the Toadstool King (Mushrooms). Each gives a blessing while you follow them. Assign **Wonder Builders** to raise their wonder: it takes about a day, keeps building offline, and draws its materials from storage as it goes, stalling when they run out. A finished wonder offers a powerful gift. You can renounce a deity for a rising Crystalis price, but you lose the blessing, the wonder and its gift.
 - **Materials**: every mine click has a small chance to turn up a raw good (Geodes, Worm Castings or Clay), and gnomes can collect them once you learn how. Each workshop is unlocked by its own craft upgrade (Gem Cutting, Soil Mixing, Pottery) and turns raw goods into Prisms, Rich Loam and Clay Pots. From the Garden band on, species need these as **habitat** before you can unlock them, and they pay for bigger homes, extra storage and the later upgrades.
 - **Storage**: caps grow in small steps while each storage building costs more than the last, so storage stays a choice all game.
 - **Species upgrades**: six per species, each doubling its income, unlocked as you release more groups. The last three also need refined goods.
 - **Village upgrades** come back as II, III and IV later in the game, for steeply more refined goods.
 - **Rare sightings**: every few minutes a shimmering butterfly crosses the garden. Click it in time for a windfall, ×7 income for 77 seconds, or ×777 click power for 13 seconds.
 - **Achievements** each add a little garden income. The **Field Guide** collects facts about every species you find.
-- **Random events**: rainstorms, aphids, wasp raids, festivals and crystal veins.
+- **Random events**: rainstorms, festivals and crystal veins help; once the village opens, pests hurt. **Aphids** kill about 30% of the plants on two plots, and **wasp raids** kill most caterpillars and eat butterflies you haven't released. Gardeners (about 1 per planted plot) and Guardians (about 1 per 2 planted plots) stop up to 90% of the damage.
+- **Caterpillars** settle about two-thirds full, where spawning meets hatching: spawning bonuses raise output until a plot fills, then hatching and cap bonuses do. Bonuses to a workshop also speed up finding the raw goods it uses, so its supply keeps up.
 - **Offline progress**: up to 8 hours while you're away (no events or sightings).
 
 Progress saves to your browser every 10 seconds. Settings has export, import, hard reset, number format and a text-size option.

@@ -2,7 +2,10 @@
 
 import {
   BASE_RESOURCE_IDS,
+  DEITY_KINDS,
   GNOME_UPKEEP,
+  RESOURCES,
+  WONDER,
   GROWTH,
   JOBS,
   JOB_IDS,
@@ -29,7 +32,9 @@ import {
   refineCapacity,
   resourceCap,
   unemployed,
+  wonderLaborRate,
 } from './selectors';
+import { DEITIES } from './deities';
 import { GameState, fedHunger } from './state';
 
 export interface AdvanceOptions {
@@ -118,6 +123,82 @@ export const applyGnomeUpkeep = (state: GameState, dt: number) => {
     }
   }
   state.hunger = { starving: true, seconds, leaveTimer };
+};
+
+/** A stalled wonder waits until this many seconds of material are stored. */
+const RESUME_SEC = 30;
+
+/**
+ * Builders turn labor into your deity's wonder, using up its materials in
+ * step: each 1% of labor uses 1% of every material. They only build as far
+ * as stores allow, and say which material held them up.
+ */
+export const buildWonder = (state: GameState, dt: number) => {
+  const devotion = state.devotion;
+  if (!devotion.deity || devotion.complete || dt <= 0) return;
+  const rate = wonderLaborRate(state);
+  const want = Math.min(rate * dt, WONDER.labor - devotion.progress);
+  if (want <= 0) return;
+
+  const materials = Object.entries(DEITY_KINDS[devotion.deity].materials) as [
+    ResourceId,
+    number,
+  ][];
+  let share = 1;
+  let short: ResourceId | null = null;
+  for (const [id, total] of materials) {
+    const need = (total * want) / WONDER.labor;
+    if (need > state.resources[id] && state.resources[id] / need < share) {
+      share = state.resources[id] / need;
+      short = id;
+    }
+  }
+  const labor = want * share;
+  const delivered = { ...devotion.delivered };
+  for (const [id, total] of materials) {
+    const used = Math.min(state.resources[id], (total * labor) / WONDER.labor);
+    state.resources[id] -= used;
+    delivered[id] = (delivered[id] ?? 0) + used;
+  }
+
+  // Stay "waiting" until the short material has piled up a little, so a
+  // trickle of supply doesn't flip the warning on and off every tick.
+  let stalled = devotion.stalled;
+  if (short && !stalled) {
+    stalled = short;
+    pushLog(
+      state,
+      'warning',
+      `Builders are waiting for ${RESOURCES[short].label}.`
+    );
+  } else if (stalled && !short) {
+    const total = DEITY_KINDS[devotion.deity].materials[stalled] ?? 0;
+    const perSec = (total * rate) / WONDER.labor;
+    if (state.resources[stalled] >= perSec * RESUME_SEC) stalled = null;
+  }
+
+  const progress = devotion.progress + labor;
+  const complete = progress >= WONDER.labor - 1e-6;
+  state.devotion = {
+    ...devotion,
+    progress: complete ? WONDER.labor : progress,
+    delivered,
+    stalled: complete ? null : stalled,
+    complete,
+    wondersBuilt:
+      complete && !devotion.wondersBuilt.includes(devotion.deity)
+        ? [...devotion.wondersBuilt, devotion.deity]
+        : devotion.wondersBuilt,
+  };
+  if (complete) {
+    const deity = DEITIES[devotion.deity];
+    state.jobs = { ...state.jobs, builder: 0 };
+    pushLog(
+      state,
+      'event',
+      `The ${deity.wonder} is complete! ${deity.name} offers the ${deity.gift}.`
+    );
+  }
 };
 
 /** Buildings that make resources on their own (Spring Wells). */
@@ -228,6 +309,7 @@ export const advance = (
   runJobs(next, dt);
   runBuildings(next, dt);
   applyGnomeUpkeep(next, dt);
+  buildWonder(next, dt);
   growPlots(next, dt, waterPlants(next, dt), rng);
   next.stats.crystalisEarned += addCapped(
     next,

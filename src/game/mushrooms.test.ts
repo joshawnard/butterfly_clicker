@@ -31,7 +31,7 @@ import {
   resourceCap,
   upgradeGroup,
 } from './selectors';
-import { DeepPartial, GameState, makeState } from './state';
+import { DeepPartial, GameState, SAVE_VERSION, makeState } from './state';
 import { advanceBy } from './tick';
 
 const noEvents = { events: false };
@@ -317,7 +317,7 @@ describe('saves from before mushrooms', () => {
       },
       1
     );
-    expect(s.version).toBe(3);
+    expect(s.version).toBe(SAVE_VERSION);
     expect(s.resources.mushrooms).toBe(RESOURCES.mushrooms.baseCap);
     // Idle gnomes go first, then the busiest job.
     expect(s.jobs.forager).toBe(11);

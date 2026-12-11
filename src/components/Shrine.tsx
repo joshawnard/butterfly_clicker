@@ -1,0 +1,278 @@
+import React, { useState } from 'react';
+
+import { useGame } from '../useGame';
+import {
+  DEITY_KINDS,
+  RESOURCES,
+  UPGRADES,
+  wonderUpgradeId,
+} from '../game/config';
+import { DEITIES, DEITY_IDS, DeityId } from '../game/deities';
+import { DEITY_SPRITES } from '../game/deitySprites';
+import { formatDuration } from '../game/format';
+import {
+  canAfford,
+  hasUpgrade,
+  renounceCost,
+  wonderEta,
+  wonderLaborRate,
+  wonderMaterials,
+  wonderProgress,
+} from '../game/selectors';
+import CostLabel from './CostLabel';
+import { JobRow } from './Gnomes';
+import PixelSprite from './PixelSprite';
+import ProgressBar from './ProgressBar';
+import WonderSprite from './WonderSprite';
+
+const Portrait = ({ deity, pixel = 3 }: { deity: DeityId; pixel?: number }) => (
+  <PixelSprite
+    def={DEITY_SPRITES[deity]}
+    pixel={pixel}
+    className="deity-portrait"
+    data={{ 'data-deity': deity }}
+  />
+);
+
+/** A button that asks "are you sure?" before it acts. */
+const ConfirmButton = ({
+  label,
+  confirmLabel,
+  onConfirm,
+  disabled,
+  className,
+  testId,
+}: {
+  label: string;
+  confirmLabel: string;
+  onConfirm: () => void;
+  disabled?: boolean;
+  className?: string;
+  testId: string;
+}) => {
+  const [asking, setAsking] = useState(false);
+  if (!asking) {
+    return (
+      <button
+        className={className}
+        data-testid={testId}
+        disabled={disabled}
+        onClick={() => setAsking(true)}
+        type="button"
+      >
+        {label}
+      </button>
+    );
+  }
+  return (
+    <span className="confirm-row">
+      <button
+        className={className}
+        data-testid={`${testId}-confirm`}
+        disabled={disabled}
+        onClick={() => {
+          setAsking(false);
+          onConfirm();
+        }}
+        type="button"
+      >
+        {confirmLabel}
+      </button>
+      <button
+        className="btn-small btn-ghost"
+        onClick={() => setAsking(false)}
+        type="button"
+      >
+        Cancel
+      </button>
+    </span>
+  );
+};
+
+const DeityChoice = () => {
+  const { dispatch } = useGame();
+  return (
+    <section className="card shrine" data-testid="shrine-choose">
+      <h2 className="card-title">🛕 Choose a deity</h2>
+      <p className="hint">
+        Follow one deity: a blessing while you follow them, and a wonder your
+        gnomes can build for a very strong gift. You can renounce later, but it
+        costs dearly and loses the wonder.
+      </p>
+      <div className="deity-grid">
+        {DEITY_IDS.map((id) => {
+          const deity = DEITIES[id];
+          const kind = DEITY_KINDS[id];
+          return (
+            <article
+              key={id}
+              className={`deity-card deity-${id}`}
+              data-testid={`deity-${id}`}
+            >
+              <div className="deity-head">
+                <Portrait deity={id} />
+                <div>
+                  <h3>{deity.name}</h3>
+                  <span className="deity-title">
+                    {deity.title} · {RESOURCES[deity.domain].icon}{' '}
+                    {RESOURCES[deity.domain].label}
+                  </span>
+                </div>
+              </div>
+              <p className="deity-lore">{deity.lore}</p>
+              <p>
+                <strong>Blessing:</strong> {kind.blessing}
+              </p>
+              <p>
+                <strong>Wonder:</strong> {deity.wonder}, then the{' '}
+                <em>{deity.gift}</em>: {kind.gift}
+              </p>
+              <ConfirmButton
+                className="btn-small"
+                label={`Follow ${deity.name}`}
+                confirmLabel={`Yes, follow ${deity.name}`}
+                onConfirm={() => dispatch({ type: 'CHOOSE_DEITY', deity: id })}
+                testId={`follow-${id}`}
+              />
+            </article>
+          );
+        })}
+      </div>
+    </section>
+  );
+};
+
+const Wonder = ({ deity }: { deity: DeityId }) => {
+  const { state, dispatch, fmt, fmtRate } = useGame();
+  const def = DEITIES[deity];
+  const progress = wonderProgress(state);
+  const { complete, stalled } = state.devotion;
+  const gift = wonderUpgradeId(deity);
+  const giftDef = UPGRADES[gift];
+  const owned = hasUpgrade(state, gift);
+  const eta = wonderEta(state);
+
+  return (
+    <section className="card wonder" data-testid="wonder">
+      <div className="card-title-row">
+        <h2 className="card-title">
+          {complete ? '✨' : '🏗️'} {def.wonder}
+        </h2>
+        {stalled && (
+          <span className="badge stalled" data-testid="wonder-stalled">
+            Waiting for {RESOURCES[stalled].icon} {RESOURCES[stalled].label}
+          </span>
+        )}
+      </div>
+      <div className="wonder-body">
+        <WonderSprite deity={deity} progress={progress} />
+        <div className="wonder-info">
+          <div className="plot-stat">
+            <span data-testid="wonder-progress">
+              {complete ? 'Complete!' : `${(progress * 100).toFixed(1)}% built`}
+            </span>
+            <ProgressBar
+              value={progress}
+              max={1}
+              tone="var(--accent)"
+              label={`${def.wonder} progress`}
+            />
+          </div>
+          {!complete && (
+            <>
+              <small className="hint" data-testid="wonder-eta">
+                {wonderLaborRate(state) > 0
+                  ? `${fmtRate(wonderLaborRate(state))} labor/s · about ${formatDuration(eta)} left`
+                  : 'Assign Wonder Builders to start building.'}
+              </small>
+              <table className="table jobs">
+                <tbody>
+                  <JobRow job="builder" />
+                </tbody>
+              </table>
+              <ul className="wonder-materials">
+                {wonderMaterials(state).map(
+                  ({ resource, delivered, total }) => (
+                    <li
+                      key={resource}
+                      data-testid={`wonder-material-${resource}`}
+                    >
+                      {RESOURCES[resource].icon} {fmt(delivered)} / {fmt(total)}{' '}
+                      {RESOURCES[resource].label}
+                    </li>
+                  )
+                )}
+              </ul>
+            </>
+          )}
+          {complete && (
+            <div className="wonder-gift" data-testid="wonder-gift">
+              <strong>{giftDef.label}</strong>
+              <p>{giftDef.description}</p>
+              {owned ? (
+                <span className="badge owned">Received</span>
+              ) : (
+                <button
+                  data-testid={`buy-upgrade-${gift}`}
+                  disabled={!canAfford(state, giftDef.cost)}
+                  onClick={() =>
+                    dispatch({ type: 'BUY_UPGRADE', upgrade: gift })
+                  }
+                  type="button"
+                >
+                  Accept the gift · <CostLabel cost={giftDef.cost} />
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+};
+
+const Shrine = () => {
+  const { state, dispatch } = useGame();
+  if (!hasUpgrade(state, 'shrine')) return null;
+  const deity = state.devotion.deity;
+  if (!deity) return <DeityChoice />;
+
+  const def = DEITIES[deity];
+  const cost = renounceCost(state);
+  return (
+    <div className="shrine-page">
+      <section className={`card shrine deity-${deity}`} data-testid="shrine">
+        <div className="deity-head">
+          <Portrait deity={deity} pixel={4} />
+          <div>
+            <h2 className="card-title">
+              {def.name}, {def.title}
+            </h2>
+            <p className="deity-lore">{def.lore}</p>
+            <p data-testid="blessing">
+              <strong>Blessing:</strong> {DEITY_KINDS[deity].blessing}
+            </p>
+          </div>
+        </div>
+      </section>
+      <Wonder deity={deity} />
+      <div className="renounce" data-testid="renounce">
+        <ConfirmButton
+          className="btn-small btn-ghost"
+          label={`Renounce ${def.name}`}
+          confirmLabel="Renounce: lose the blessing, the wonder and its gift"
+          disabled={!canAfford(state, cost)}
+          onConfirm={() => dispatch({ type: 'RENOUNCE_DEITY' })}
+          testId="renounce-deity"
+        />{' '}
+        <CostLabel cost={cost} />
+        <small className="hint renounce-note">
+          Renouncing loses the blessing, the wonder and its gift. Materials
+          already used are not returned.
+        </small>
+      </div>
+    </div>
+  );
+};
+
+export default Shrine;

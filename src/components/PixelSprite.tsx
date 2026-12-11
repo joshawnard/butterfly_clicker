@@ -1,11 +1,6 @@
 import React from 'react';
 
-import {
-  PLANT_SPRITE_SIZE,
-  PlantRect,
-  PlantSpriteDef,
-  plantToRects,
-} from '../game/plantSprites';
+import { PlantRect, PlantSpriteDef, plantToRects } from '../game/plantSprites';
 
 interface Props {
   def: PlantSpriteDef;
@@ -27,13 +22,17 @@ const rectsFor = (def: PlantSpriteDef): PlantRect[] => {
   return rects;
 };
 
-/** A 16×16 palette sprite (plants, mushrooms) drawn as crisp SVG pixels. */
+/**
+ * A square palette sprite (16×16 plants and mushrooms, 24×24 wonders) drawn
+ * as crisp SVG pixels; its size comes from the number of rows.
+ */
 const PixelSprite = ({ def, pixel = 2, className, data }: Props) => {
-  const px = PLANT_SPRITE_SIZE * pixel;
+  const size = def.rows.length;
+  const px = size * pixel;
   return (
     <svg
       className={['psprite', className].filter(Boolean).join(' ')}
-      viewBox="0 0 16 16"
+      viewBox={`0 0 ${size} ${size}`}
       width={px}
       height={px}
       shapeRendering="crispEdges"
