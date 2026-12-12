@@ -365,3 +365,14 @@ describe('sprites', () => {
     check(partialWonder(def, 0), WONDER_SPRITE_SIZE);
   });
 });
+
+describe('wonder materials', () => {
+  test("the Sunstone Spire's Nectar is priced for when the shrine opens", () => {
+    const shrine = UPGRADES.shrine.cost.crystalis!;
+    const nectar = DEITY_KINDS.sun.materials.crystalis!;
+    expect(nectar).toBeLessThanOrEqual(30 * shrine);
+    // One builder draws about ten thousand Nectar a second, not all your
+    // income.
+    expect(nectar / WONDER.labor).toBeLessThan(10_000);
+  });
+});

@@ -1430,8 +1430,11 @@ export const DEITY_KINDS: Record<DeityId, DeityKind> = {
       mult('job.crystalMiner', 0.5),
       mult('gardenIncome', 0.05),
     ],
+    // Priced from the tier the shrine opens at. Builders then draw about
+    // the same share of Nectar income (~7%) as the other wonders draw of
+    // theirs, about 9,500/s each.
     materials: {
-      crystalis: roundPrice(PLOTS[PLOT_IDS[13]].unlockCost * 2),
+      crystalis: roundPrice(PLOTS[PLOT_IDS[9]].unlockCost * 25),
       prisms: 2_000,
     },
     gift: 'Garden income +20%, Nectar Gatherers ×2.',
