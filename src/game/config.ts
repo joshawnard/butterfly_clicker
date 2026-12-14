@@ -621,9 +621,8 @@ export interface BuildingDef {
  * hut ×1.3, cottage and burrow ×1.25), so they stay the better deal
  * however many you have; their catch is refined goods.
  *
- * Storage works like CivClicker's: a fixed price, partly paid in what it
- * stores, for a flat amount of room. Room then grows only as fast as the
- * gnomes who fill it.
+ * Storage has a fixed price, partly paid in what it stores, for a flat
+ * amount of room. Room then grows only as fast as the gnomes who fill it.
  */
 const WELL_GROWTH = 1.3;
 
