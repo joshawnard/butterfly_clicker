@@ -317,15 +317,18 @@ const storageShortfall = (state: GameState): ResourceId[] => {
   return [...short];
 };
 
-/** Builds whichever of `options` is affordable and cheapest in Nectar. */
+/** Room a storage building adds, all goods together. */
+const room = (b: BuildingId) =>
+  Object.values(BUILDINGS[b].storage ?? {}).reduce((sum, n) => sum + n, 0);
+
+/** Builds whichever of `options` is affordable and cheapest per unit of room. */
 const buildCheapest = (state: GameState, options: BuildingId[]) => {
+  const perRoom = (b: BuildingId) =>
+    buildingCost(state, b).crystalis! / Math.max(1, room(b));
   const open = options
     .filter((b) => availableBuildings(state).includes(b))
     .filter((b) => canAfford(state, buildingCost(state, b)))
-    .sort(
-      (a, b) =>
-        buildingCost(state, a).crystalis! - buildingCost(state, b).crystalis!
-    );
+    .sort((a, b) => perRoom(a) - perRoom(b));
   return open.length > 0 ? tryBuild(state, open[0]) : state;
 };
 
@@ -381,7 +384,12 @@ const shop = (start: GameState, deity: DeityId = 'sun'): GameState => {
         (id) => plantCost(state, id).fertilizer!
       )
     );
-    if (fertNeed > resourceCap(state, 'fertilizer') * 0.8) {
+    // Only once the store is filling: room nobody fills is wasted fertilizer.
+    const fertCap = resourceCap(state, 'fertilizer');
+    if (
+      fertNeed > fertCap * 0.8 &&
+      state.resources.fertilizer >= fertCap * 0.7
+    ) {
       state = buildCheapest(state, ['compostBin', 'leafSilo']);
     }
     const short = storageShortfall(state);

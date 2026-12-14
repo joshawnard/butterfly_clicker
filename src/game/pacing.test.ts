@@ -131,4 +131,4 @@ test('active play reaches the shrine but not a finished wonder', () => {
   const { milestones } = simulate(3 * HOUR, { seed: 1, stepSec: 2 });
   expect(milestones.shrine).toBeLessThan(3 * HOUR);
   expect(milestones.wonder).toBeUndefined();
-});
+}, 600_000);

@@ -267,7 +267,7 @@ describe('gnomes', () => {
 });
 
 describe('BUILD', () => {
-  test('spends a multi-resource cost that scales per building', () => {
+  test('spends a multi-resource cost; storage keeps its price', () => {
     let s = makeState({
       resources: { crystalis: 1000, fertilizer: 500 },
       plots: { cabbage: { unlocked: true } },
@@ -275,11 +275,22 @@ describe('BUILD', () => {
     s = run(s, { type: 'BUILD', building: 'compostBin' });
     expect(s.buildings.compostBin).toBe(1);
     expect(s.resources).toMatchObject({ crystalis: 850, fertilizer: 400 });
-    // Storage gets pricier fast: ×1.3 per bin built.
     expect(buildingCost(s, 'compostBin')).toEqual({
-      crystalis: 195,
-      fertilizer: 130,
+      crystalis: 150,
+      fertilizer: 100,
     });
+  });
+
+  test('builds several at once, stopping when you run short', () => {
+    let s = makeState({
+      resources: { crystalis: 1000, fertilizer: 350 },
+      plots: { cabbage: { unlocked: true } },
+    });
+    s = run(s, { type: 'BUILD', building: 'compostBin', count: 10 });
+    expect(s.buildings.compostBin).toBe(3);
+    expect(s.resources).toMatchObject({ crystalis: 550, fertilizer: 50 });
+    s = run(s, { type: 'BUILD', building: 'compostBin', count: Infinity });
+    expect(s.buildings.compostBin).toBe(3);
   });
 
   test("locked buildings can't be built", () => {

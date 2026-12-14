@@ -28,14 +28,44 @@ const BuildingRow = ({ id }: { id: BuildingId }) => {
         <CostLabel cost={cost} />
       </td>
       <td>
-        <button
-          aria-label={`Build ${def.label}`}
-          disabled={!canAfford(state, cost)}
-          onClick={() => dispatch({ type: 'BUILD', building: id })}
-          type="button"
-        >
-          Build
-        </button>
+        <div className="build-buttons">
+          <button
+            aria-label={`Build ${def.label}`}
+            disabled={!canAfford(state, cost)}
+            onClick={() => dispatch({ type: 'BUILD', building: id })}
+            type="button"
+          >
+            Build
+          </button>
+          {def.category === 'storage' && (
+            <>
+              <button
+                aria-label={`Build 10 ${def.label}`}
+                className="build-bulk"
+                disabled={!canAfford(state, cost)}
+                onClick={() =>
+                  dispatch({ type: 'BUILD', building: id, count: 10 })
+                }
+                title="Build up to 10"
+                type="button"
+              >
+                ×10
+              </button>
+              <button
+                aria-label={`Build as many ${def.label} as you can afford`}
+                className="build-bulk"
+                disabled={!canAfford(state, cost)}
+                onClick={() =>
+                  dispatch({ type: 'BUILD', building: id, count: Infinity })
+                }
+                title="Build as many as you can afford"
+                type="button"
+              >
+                Max
+              </button>
+            </>
+          )}
+        </div>
       </td>
     </tr>
   );

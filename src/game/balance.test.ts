@@ -3,6 +3,7 @@
 import {
   BASE_UPGRADE_IDS,
   BUILDINGS,
+  BUILDING_IDS,
   GROWTH,
   PLANT_GROWTH,
   PLOTS,
@@ -184,20 +185,32 @@ describe('village upgrade prices', () => {
 });
 
 describe('storage and housing', () => {
-  test('each storage building adds a small step and costs ×1.3 more', () => {
+  test('each storage building adds a flat amount at a fixed price', () => {
     const one = makeState({ buildings: { compostBin: 1 } });
-    expect(resourceCap(one, 'fertilizer')).toBeCloseTo(500 * 1.2);
+    expect(resourceCap(one, 'fertilizer')).toBe(1_000);
     const ten = makeState({ buildings: { compostBin: 10 } });
-    expect(resourceCap(ten, 'fertilizer')).toBeCloseTo(500 * 1.2 ** 10);
-    expect(buildingCost(ten, 'compostBin').fertilizer).toBe(
-      Math.ceil(100 * 1.3 ** 10)
+    expect(resourceCap(ten, 'fertilizer')).toBe(5_500);
+    expect(buildingCost(ten, 'compostBin')).toEqual(
+      buildingCost(makeState(), 'compostBin')
     );
   });
 
-  test('price grows faster than capacity, so storage stays a cost', () => {
-    const s = makeState({ buildings: { compostBin: 20 } });
-    const cost = buildingCost(s, 'compostBin').fertilizer!;
-    expect(cost / resourceCap(s, 'fertilizer')).toBeGreaterThan(100 / 500);
+  test('storage is always paid partly in what it stores', () => {
+    const storage = BUILDING_IDS.filter(
+      (b) => BUILDINGS[b].category === 'storage'
+    );
+    for (const b of storage) {
+      const stored = Object.keys(BUILDINGS[b].storage!);
+      const cost = Object.keys(BUILDINGS[b].baseCost);
+      expect(stored.some((r) => cost.includes(r))).toBe(true);
+      expect(BUILDINGS[b].costGrowth).toBe(1);
+    }
+  });
+
+  test('bigger storage holds more for each unit of what it costs', () => {
+    const perUnit = (b: 'compostBin' | 'leafSilo') =>
+      BUILDINGS[b].baseCost.fertilizer! / BUILDINGS[b].storage!.fertilizer!;
+    expect(perUnit('leafSilo')).toBeLessThan(perUnit('compostBin'));
   });
 
   const HOMES = [
@@ -254,22 +267,22 @@ describe('storage and housing', () => {
     });
     expect(availableBuildings(village)).toContain('materialShed');
     expect(buildingCost(village, 'materialShed')).toMatchObject({
-      geodes: 15,
-      wormCastings: 15,
-      clay: 15,
+      geodes: 30,
+      wormCastings: 30,
+      clay: 30,
     });
   });
 
   test('the Leaf-Litter Silo stores more fertilizer for Rich Loam', () => {
     const s = makeState({
       upgrades: ['wormFarming'],
-      resources: { crystalis: 5000, richLoam: 50 },
+      resources: { crystalis: 5000, fertilizer: 500, richLoam: 50 },
       plots: unlocked(1),
     });
     const after = gameReducer(s, { type: 'BUILD', building: 'leafSilo' });
     expect(after.buildings.leafSilo).toBe(1);
     expect(after.resources.richLoam).toBe(40);
-    expect(resourceCap(after, 'fertilizer')).toBeCloseTo(500 * 1.25);
+    expect(resourceCap(after, 'fertilizer')).toBe(5_500);
   });
 });
 

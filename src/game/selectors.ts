@@ -178,11 +178,10 @@ export const resourceCap = (state: GameState, id: ResourceId): number => {
   const base = RESOURCES[id].baseCap;
   if (base === Infinity) return Infinity;
   const fromBuildings = BUILDING_IDS.reduce(
-    (product, b) =>
-      product * (1 + (BUILDINGS[b].storage?.[id] ?? 0)) ** state.buildings[b],
-    1
+    (sum, b) => sum + (BUILDINGS[b].storage?.[id] ?? 0) * state.buildings[b],
+    0
   );
-  return modified(state, `cap.${id}`, base * fromBuildings);
+  return modified(state, `cap.${id}`, base + fromBuildings);
 };
 
 export const isDiscovered = (state: GameState, id: ResourceId): boolean => {

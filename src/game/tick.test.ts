@@ -252,9 +252,9 @@ describe('storage caps (B9)', () => {
     expect(advanceBy(s, 5, noEvents).resources.fertilizer).toBe(10_000);
   });
 
-  test('storage buildings multiply caps in small compounding steps', () => {
+  test('storage buildings add flat steps to caps', () => {
     const s = makeState({ buildings: { rainBarrel: 1, waterTrough: 2 } });
-    expect(resourceCap(s, 'water')).toBeCloseTo(500 * 1.25 * 1.2 ** 2);
+    expect(resourceCap(s, 'water')).toBe(500 + 5_000 + 2 * 500);
   });
 
   test('Nectar Feeders add 1.5% garden income each', () => {
