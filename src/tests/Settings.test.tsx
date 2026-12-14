@@ -69,16 +69,18 @@ describe('<Settings />', () => {
 
   test('number format setting', async () => {
     const { user } = renderGame({
-      resources: { crystalis: 12_345 },
-      buildings: { crystalVault: 20 },
+      resources: { crystalis: 12_345_678, fertilizer: 12_345 },
+      buildings: { crystalVault: 20, compostBin: 30 },
     });
-    expect(amountOf('crystalis')).toHaveTextContent(/^12\.3K$/);
+    expect(amountOf('crystalis')).toHaveTextContent(/^12\.345 million$/);
+    expect(amountOf('fertilizer')).toHaveTextContent(/^12\.3K$/);
     const settings = await openSettings(user);
     await user.selectOptions(
       within(settings).getByRole('combobox', { name: /Numbers/ }),
       'full'
     );
-    expect(amountOf('crystalis')).toHaveTextContent(/^12,345$/);
+    expect(amountOf('crystalis')).toHaveTextContent(/^12,345,678$/);
+    expect(amountOf('fertilizer')).toHaveTextContent(/^12,345$/);
   });
 
   test('text size scales the root font and defaults to compact', async () => {

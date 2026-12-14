@@ -44,6 +44,38 @@ export const formatNumber = (
   return `${sign}${rounded.toFixed(digits)}${SUFFIXES[tier]}`;
 };
 
+const WORDS = [
+  '',
+  'thousand',
+  'million',
+  'billion',
+  'trillion',
+  'quadrillion',
+  'quintillion',
+  'sextillion',
+  'septillion',
+  'octillion',
+  'nonillion',
+  'decillion',
+];
+
+/**
+ * The headline total: whole numbers up to a million, then three decimals
+ * and the word ("5.023 billion"), so the last digits keep moving.
+ */
+export const formatLong = (
+  value: number,
+  style: 'short' | 'full' = 'short'
+): string => {
+  if (!Number.isFinite(value)) return '∞';
+  const abs = Math.abs(value);
+  if (style === 'full' || abs < 1e6) return formatNumber(value, 'full');
+  const tier = Math.floor(Math.log10(abs) / 3);
+  if (tier >= WORDS.length) return formatNumber(value);
+  const scaled = Math.floor((abs / 1000 ** tier) * 1000) / 1000;
+  return `${value < 0 ? '-' : ''}${scaled.toFixed(3)} ${WORDS[tier]}`;
+};
+
 /** Per-second rates keep one decimal so small rates don't show as 0. */
 export const formatRate = (value: number): string => {
   if (Math.abs(value) >= 100) return formatNumber(value);

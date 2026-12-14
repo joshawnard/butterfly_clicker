@@ -1,11 +1,17 @@
 import React from 'react';
 
 import { useGame } from '../useGame';
-import { BUFFS, EVENTS, PLOTS, PLOT_IDS } from '../game/config';
+import { BUFFS, EVENTS, PLOTS, PLOT_IDS, PlotId } from '../game/config';
 import { formatDuration } from '../game/format';
-import { allocateSprites } from '../game/scene';
+import {
+  MAX_SCENE,
+  MAX_SPRITES,
+  allocateSprites,
+  sceneCount,
+} from '../game/scene';
 import { gardenIncome, speciesIncome } from '../game/selectors';
 import ButterflySprite from './ButterflySprite';
+import GardenSwarm from './GardenSwarm';
 
 /** Deterministic spread so butterflies don't jump around on re-render. */
 const spot = (i: number): React.CSSProperties => ({
@@ -39,13 +45,29 @@ const Sighting = () => {
 const FlowerGarden = () => {
   const { state, fmt, fmtRate } = useGame();
   const groups = PLOT_IDS.filter((id) => state.plots[id].kaleidoscopes > 0);
-  const sprites = allocateSprites(
-    groups.map((id) => [id, state.plots[id].kaleidoscopes])
-  ).flatMap(([id, n]) => Array.from({ length: n }, () => id));
+  const counts: [PlotId, number][] = groups.map((id) => [
+    id,
+    state.plots[id].kaleidoscopes,
+  ]);
+  const spread = (slots: [PlotId, number][]) =>
+    slots.flatMap(([id, n]) => Array.from({ length: n }, () => id));
+  const sprites = spread(allocateSprites(counts));
+  const total = counts.reduce((n, [, c]) => n + c, 0);
+  const swarmSize = sceneCount(total) - MAX_SPRITES;
+  // Only changes when releases change, so the swarm keeps flying smoothly.
+  const swarmKey =
+    swarmSize > 0 ? spread(allocateSprites(counts, swarmSize)).join(',') : '';
 
   return (
     <section className="garden" data-testid="flower-garden">
-      <div className="garden-scene">
+      <div
+        className="garden-scene"
+        style={
+          {
+            '--fill': Math.max(0, swarmSize) / (MAX_SCENE - MAX_SPRITES),
+          } as React.CSSProperties
+        }
+      >
         <div className="garden-head">
           <div>
             <h2>Flower Garden</h2>
@@ -69,6 +91,7 @@ const FlowerGarden = () => {
           </div>
         </div>
         <div className="garden-sky">
+          {swarmKey && <GardenSwarm ids={swarmKey} />}
           <div aria-hidden>
             {sprites.map((id, i) => (
               <span key={i} className="sprite" style={spot(i)}>
@@ -95,11 +118,15 @@ const FlowerGarden = () => {
       ) : (
         <ul className="garden-species">
           {groups.map((id) => (
-            <li key={id} title={`${fmt(speciesIncome(state, id))} Nectar/s`}>
+            <li
+              key={id}
+              data-testid={`garden-species-${id}`}
+              title={`${PLOTS[id].butterfly}: ${fmt(speciesIncome(state, id))} Nectar/s`}
+            >
               <ButterflySprite id={id} pixel={1} />
-              <span className="species-name">{PLOTS[id].butterfly}</span>
+              <span className="sr-only">{PLOTS[id].butterfly}</span>
               <span className="species-count">
-                × {state.plots[id].kaleidoscopes}
+                ×{state.plots[id].kaleidoscopes}
               </span>
             </li>
           ))}

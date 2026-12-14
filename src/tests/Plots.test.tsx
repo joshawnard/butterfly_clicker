@@ -93,6 +93,38 @@ describe('<Plots />', () => {
     expect(garden).toHaveTextContent('Garden income 1');
     expect(garden.querySelector('[data-sprite="cabbage"]')).not.toBeNull();
     expect(release).toHaveTextContent('Release 12');
+    // Butterflies fly up out of the button. (jsdom fires no animationend,
+    // so their cleanup is checked in the browser.)
+    const flight = screen.getByTestId('release-flight-cabbage');
+    expect(flight.querySelectorAll('[data-sprite="cabbage"]')).toHaveLength(5);
+  });
+
+  test('the garden lists each species by sprite and count, name on hover', () => {
+    renderGame({ plots: { cabbage: { unlocked: true, kaleidoscopes: 3 } } });
+    const row = screen.getByTestId('garden-species-cabbage');
+    expect(row).toHaveTextContent('×3');
+    expect(row.title).toMatch(/^Cabbage White: .* Nectar\/s$/);
+    expect(within(row).getByText('Cabbage White')).toHaveClass('sr-only');
+  });
+
+  test('a big garden adds a background swarm and grows the scene', () => {
+    renderGame({
+      plots: {
+        cabbage: { unlocked: true, kaleidoscopes: 600 },
+        clover: { unlocked: true, kaleidoscopes: 400 },
+      },
+    });
+    const garden = screen.getByTestId('flower-garden');
+    expect(garden.querySelectorAll('.garden-sky .sprite')).toHaveLength(30);
+    const swarm = screen.getByTestId('garden-swarm');
+    expect(Number(swarm.dataset.count)).toBeGreaterThan(100);
+    const scene = garden.querySelector<HTMLElement>('.garden-scene')!;
+    expect(Number(scene.style.getPropertyValue('--fill'))).toBeGreaterThan(0.4);
+  });
+
+  test('a small garden has no swarm', () => {
+    renderGame({ plots: { cabbage: { unlocked: true, kaleidoscopes: 12 } } });
+    expect(screen.queryByTestId('garden-swarm')).toBeNull();
   });
 
   test('dry plots show a warning', () => {

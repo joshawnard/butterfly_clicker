@@ -8,7 +8,7 @@ import React, {
 } from 'react';
 
 import { TIMING } from './game/config';
-import { formatNumber } from './game/format';
+import { formatLong, formatNumber } from './game/format';
 import { gameReducer } from './game/reducer';
 import { loadGame, saveGame } from './game/save';
 import { DeepPartial, GameState, makeState } from './game/state';
@@ -84,8 +84,10 @@ export const GameProvider = ({
       save,
       fmt: (n: number) => formatNumber(n, numberFormat),
       fmtRate: (n: number) => formatNumber(n, numberFormat, true),
+      fmtLong: (n: number) => formatLong(n, numberFormat),
+      liveSpeed: autoTick ? GAME_SPEED : 0,
     }),
-    [state, save, numberFormat]
+    [state, save, numberFormat, autoTick]
   );
 
   return <GameContext.Provider value={value}>{children}</GameContext.Provider>;

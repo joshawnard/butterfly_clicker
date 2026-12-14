@@ -1,0 +1,109 @@
+import { useEffect, useRef } from 'react';
+
+import { PlotId } from '../game/config';
+import { SPRITES, SPRITE_SIZE, frameToRects } from '../game/sprites';
+
+/** Screen pixels per sprite pixel: smaller than the front row, for depth. */
+const PIXEL = 1;
+const ALPHA = 0.55;
+
+type Frames = [HTMLCanvasElement, HTMLCanvasElement];
+const frameCache = new Map<PlotId, Frames>();
+
+/** Both wing frames of a species, drawn once at swarm size. */
+const framesFor = (id: PlotId): Frames | null => {
+  const cached = frameCache.get(id);
+  if (cached) return cached;
+  const def = SPRITES[id];
+  const size = Math.round(SPRITE_SIZE * PIXEL * def.size);
+  const draw = (frame: 'open' | 'closed') => {
+    const c = document.createElement('canvas');
+    c.width = c.height = size;
+    const ctx = c.getContext('2d');
+    if (!ctx) return null;
+    const scale = size / SPRITE_SIZE;
+    for (const r of frameToRects(def[frame], def.palette)) {
+      ctx.fillStyle = r.fill;
+      ctx.fillRect(r.x * scale, r.y * scale, r.w * scale, scale);
+    }
+    return c;
+  };
+  const open = draw('open');
+  const closed = draw('closed');
+  if (!open || !closed) return null;
+  frameCache.set(id, [open, closed]);
+  return [open, closed];
+};
+
+/** Deterministic 0–1 noise, so the swarm doesn't reshuffle on re-render. */
+const noise = (i: number, salt: number) => {
+  const x = Math.sin(i * 12.9898 + salt * 78.233) * 43758.5453;
+  return x - Math.floor(x);
+};
+
+/**
+ * The background swarm: every butterfly past the front row, small and pale,
+ * drifting on one canvas so hundreds stay cheap. Holds still for reduced
+ * motion.
+ */
+const GardenSwarm = ({ ids }: { ids: string }) => {
+  // A comma-separated list, so the swarm only restarts when releases change.
+  const sprites = ids.split(',') as PlotId[];
+  const ref = useRef<HTMLCanvasElement>(null);
+
+  useEffect(() => {
+    const canvas = ref.current;
+    const ctx = canvas?.getContext('2d');
+    if (!canvas || !ctx) return;
+    const still = window.matchMedia?.(
+      '(prefers-reduced-motion: reduce)'
+    ).matches;
+    const flyers = (ids.split(',') as PlotId[]).map((id, i) => ({
+      frames: framesFor(id),
+      x: noise(i, 1),
+      y: noise(i, 2),
+      phase: noise(i, 3) * Math.PI * 2,
+      speed: 0.3 + noise(i, 4) * 0.4,
+    }));
+
+    let frame = 0;
+    const draw = (now: number) => {
+      const ratio = window.devicePixelRatio || 1;
+      const w = canvas.clientWidth;
+      const h = canvas.clientHeight;
+      if (canvas.width !== w * ratio || canvas.height !== h * ratio) {
+        canvas.width = w * ratio;
+        canvas.height = h * ratio;
+      }
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+      ctx.imageSmoothingEnabled = false;
+      ctx.clearRect(0, 0, w, h);
+      ctx.globalAlpha = ALPHA;
+      const t = still ? 0 : now / 1000;
+      for (const f of flyers) {
+        if (!f.frames) continue;
+        const wing = still ? 0 : Math.floor(t * 4 + f.phase) % 2;
+        const img = f.frames[wing];
+        const x = f.x * (w - img.width) + Math.sin(t * f.speed + f.phase) * 12;
+        const y =
+          f.y * (h - img.height) + Math.cos(t * f.speed * 1.3 + f.phase) * 6;
+        ctx.drawImage(img, Math.round(x), Math.round(y));
+      }
+      if (!still) frame = requestAnimationFrame(draw);
+    };
+    frame = requestAnimationFrame(draw);
+    return () => cancelAnimationFrame(frame);
+  }, [ids]);
+
+  return (
+    <canvas
+      ref={ref}
+      className="garden-swarm"
+      data-testid="garden-swarm"
+      data-count={sprites.length}
+      aria-hidden
+    />
+  );
+};
+
+export default GardenSwarm;
