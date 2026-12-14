@@ -1,4 +1,4 @@
-import { formatDuration, formatNumber, formatRate } from './format';
+import { formatDuration, formatLong, formatNumber, formatRate } from './format';
 import { Rng, nextRandom } from './rng';
 
 describe('formatNumber', () => {
@@ -42,6 +42,25 @@ test('formatDuration', () => {
   expect(formatDuration(42)).toBe('42s');
   expect(formatDuration(125)).toBe('2m 5s');
   expect(formatDuration(7384)).toBe('2h 3m');
+});
+
+describe('formatLong', () => {
+  test('whole numbers below a million', () => {
+    expect(formatLong(999_999.9)).toBe('999,999');
+    expect(formatLong(0)).toBe('0');
+  });
+
+  test('three decimals and the word, rounded down', () => {
+    expect(formatLong(5_023_999_999)).toBe('5.023 billion');
+    expect(formatLong(170_284_000)).toBe('170.284 million');
+    expect(formatLong(1e15)).toBe('1.000 quadrillion');
+  });
+
+  test('the full setting and huge numbers', () => {
+    expect(formatLong(5_023_000_000, 'full')).toBe('5,023,000,000');
+    expect(formatLong(1e40)).toMatch(/e40$/);
+    expect(formatLong(Infinity)).toBe('∞');
+  });
 });
 
 describe('rng', () => {

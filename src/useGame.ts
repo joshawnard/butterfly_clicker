@@ -11,6 +11,13 @@ export interface GameContextValue {
   fmt: (value: number) => string;
   /** Income figures: one more significant digit, so small gains show. */
   fmtRate: (value: number) => string;
+  /** The headline total: "5.023 billion". */
+  fmtLong: (value: number) => string;
+  /**
+   * Game seconds per real second while the loop runs, or 0 when it doesn't
+   * (tests step time by hand), so counters know whether to tick on.
+   */
+  liveSpeed: number;
 }
 
 export const GameContext = createContext<GameContextValue | null>(null);

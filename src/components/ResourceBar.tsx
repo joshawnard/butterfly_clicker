@@ -5,6 +5,7 @@ import { BASE_RESOURCE_IDS, BaseResourceId, RESOURCES } from '../game/config';
 import { formatRate } from '../game/format';
 import { clickPower, resourceCap, resourceRates } from '../game/selectors';
 import ProgressBar from './ProgressBar';
+import TickingNumber from './TickingNumber';
 
 const TONES: Record<BaseResourceId, string> = {
   crystalis: 'var(--crystalis)',
@@ -29,7 +30,7 @@ interface Pop {
 }
 
 const ResourceCard = ({ id }: { id: BaseResourceId }) => {
-  const { state, dispatch, fmt } = useGame();
+  const { state, dispatch, fmt, fmtLong } = useGame();
   const [pops, setPops] = useState<Pop[]>([]);
   const addPop = (pop: Omit<Pop, 'key'>) =>
     setPops((p) => [...p.slice(-4), { ...pop, key: ++popSeq }]);
@@ -62,10 +63,20 @@ const ResourceCard = ({ id }: { id: BaseResourceId }) => {
           {icon}
         </span>
         <span className="resource-name">{label}</span>
-        <span className="resource-amount" data-testid={`amount-${id}`}>
-          {fmt(amount)}
-        </span>
+        {id !== 'crystalis' && (
+          <span className="resource-amount" data-testid={`amount-${id}`}>
+            <TickingNumber value={amount} rate={rate} cap={cap} format={fmt} />
+          </span>
+        )}
       </div>
+      {id === 'crystalis' && (
+        <div
+          className="resource-amount resource-amount-long"
+          data-testid={`amount-${id}`}
+        >
+          <TickingNumber value={amount} rate={rate} format={fmtLong} />
+        </div>
+      )}
       {Number.isFinite(cap) && (
         <ProgressBar
           value={amount}

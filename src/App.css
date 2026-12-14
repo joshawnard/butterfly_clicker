@@ -348,6 +348,15 @@ textarea {
   font-variant-numeric: tabular-nums;
 }
 
+/* The headline total gets its own line, big enough to watch it climb. */
+.resource-amount-long {
+  margin: 0.1rem 0 0.15rem;
+  font-size: 1.35rem;
+  line-height: 1.15;
+  color: var(--tone);
+  white-space: nowrap;
+}
+
 .resource-meta {
   display: grid;
   gap: 0.05rem;
@@ -461,7 +470,9 @@ textarea {
 
 .garden-scene {
   position: relative;
-  height: 8.5rem;
+  /* Grows by up to 4rem as the swarm fills in (--fill is 0–1). */
+  height: calc(8.5rem + var(--fill, 0) * 4rem);
+  transition: height 0.6s ease;
   background: linear-gradient(var(--sky-top), var(--sky-bottom));
 }
 
@@ -513,6 +524,15 @@ textarea {
   inset: 3.6rem 1.5rem 2.3rem;
 }
 
+/* The background swarm fills the sky behind the front row. */
+.garden-swarm {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
 .sprite {
   position: absolute;
   font-size: 1.2rem;
@@ -561,7 +581,7 @@ textarea {
   padding: 0.45rem 0.85rem;
   display: flex;
   flex-wrap: wrap;
-  gap: 0.35rem 1.25rem;
+  gap: 0.35rem 0.9rem;
 }
 
 .garden-species li {
@@ -570,8 +590,18 @@ textarea {
   align-items: baseline;
 }
 
-.species-name {
-  font-weight: 600;
+.garden-species li {
+  cursor: default;
+}
+
+/* Read aloud but not shown: the name is in the hover title. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .garden-species li .bsprite {
@@ -748,6 +778,50 @@ textarea {
 .release-btn:hover:not(:disabled) {
   background: var(--butterfly);
   filter: brightness(1.1);
+}
+
+/* Holds the button and, outside it, the butterflies each release sends up:
+   a disabled button is drawn faded, and they shouldn't be. */
+.release-launch {
+  position: relative;
+  display: grid;
+}
+
+/* Each release sends a few butterflies fluttering up out of the button. */
+.release-flight {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  top: 0;
+  pointer-events: none;
+}
+
+.release-flyer {
+  position: absolute;
+  left: 0;
+  top: 0;
+  opacity: 0;
+  animation: release-fly 1.3s ease-out forwards;
+}
+
+@keyframes release-fly {
+  0% {
+    opacity: 1;
+    transform: translate(-50%, 0.2rem) scale(0.6);
+  }
+  65% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--dx)), -6rem) scale(1.1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .release-flight {
+    display: none;
+  }
 }
 
 .plot-unlock {
@@ -1147,7 +1221,7 @@ textarea {
   }
 
   .garden-scene {
-    height: 7rem;
+    height: calc(7rem + var(--fill, 0) * 3rem);
   }
 }
 

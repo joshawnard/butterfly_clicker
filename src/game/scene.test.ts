@@ -1,7 +1,15 @@
 import { PlotId } from './config';
-import { MAX_SPRITES, allocateSprites } from './scene';
+import { MAX_SCENE, MAX_SPRITES, allocateSprites, sceneCount } from './scene';
 
 const sum = (a: [PlotId, number][]) => a.reduce((n, [, c]) => n + c, 0);
+
+test('the scene keeps filling as groups are released, up to a limit', () => {
+  expect(sceneCount(12)).toBe(12);
+  expect(sceneCount(MAX_SPRITES)).toBe(MAX_SPRITES);
+  expect(sceneCount(100)).toBeGreaterThan(MAX_SPRITES);
+  expect(sceneCount(1_000)).toBeGreaterThan(sceneCount(100));
+  expect(sceneCount(1e9)).toBe(MAX_SCENE);
+});
 
 test('small gardens draw every group', () => {
   const counts: [PlotId, number][] = [

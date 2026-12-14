@@ -2,8 +2,23 @@
 
 import { PLOTS, PlotId } from './config';
 
-/** Most butterflies drawn in the scene; the list below has the real counts. */
+/** Detailed butterflies in front; the rest join a smaller swarm behind. */
 export const MAX_SPRITES = 30;
+/** Most butterflies drawn in all, front and swarm together. */
+export const MAX_SCENE = 300;
+
+/**
+ * How many butterflies the scene draws for this many released groups:
+ * one per group at first, then more slowly, so a late garden keeps filling
+ * (about 170 at 1,000 groups) without drawing thousands.
+ */
+export const sceneCount = (groups: number): number =>
+  groups <= MAX_SPRITES
+    ? groups
+    : Math.min(
+        MAX_SCENE,
+        Math.round(MAX_SPRITES + 40 * Math.log(groups / MAX_SPRITES))
+      );
 
 /**
  * Splits the scene's sprite slots between species in proportion to their
