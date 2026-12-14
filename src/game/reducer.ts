@@ -52,7 +52,8 @@ export type GameAction =
   | { type: 'RELEASE'; plot: PlotId }
   | { type: 'HIRE_GNOME' }
   | { type: 'ASSIGN_JOB'; job: JobId; delta: 1 | -1 }
-  | { type: 'BUILD'; building: BuildingId }
+  /** count: how many to build, as many as you can afford (default 1). */
+  | { type: 'BUILD'; building: BuildingId; count?: number }
   | { type: 'BUY_UPGRADE'; upgrade: UpgradeId }
   | { type: 'CHOOSE_DEITY'; deity: DeityId }
   | { type: 'RENOUNCE_DEITY' }
@@ -64,6 +65,9 @@ export type GameAction =
   | { type: 'SET_TEXT_SIZE'; value: GameState['settings']['textSize'] }
   | { type: 'MARK_SAVED'; at: number }
   | { type: 'CHEAT'; resource: ResourceId; amount: number };
+
+/** The most one Build Max click builds, so a huge bank can't stall a tick. */
+export const MAX_BULK_BUILD = 1_000;
 
 const describeCost = (cost: Cost) =>
   Object.entries(cost)
@@ -260,14 +264,21 @@ export const gameReducer = (
       if (!canAfford(state, cost)) {
         return notAffordable(state, `a ${def.label}`, cost);
       }
-      const spent = spend(state, cost);
-      return finish({
-        ...spent,
-        buildings: {
-          ...spent.buildings,
-          [action.building]: state.buildings[action.building] + 1,
-        },
-      });
+      const wanted = Math.min(action.count ?? 1, MAX_BULK_BUILD);
+      let built = state;
+      for (let n = 0; n < wanted; n++) {
+        const next = buildingCost(built, action.building);
+        if (!canAfford(built, next)) break;
+        const spent = spend(built, next);
+        built = {
+          ...spent,
+          buildings: {
+            ...spent.buildings,
+            [action.building]: spent.buildings[action.building] + 1,
+          },
+        };
+      }
+      return finish(built);
     }
 
     case 'BUY_UPGRADE': {

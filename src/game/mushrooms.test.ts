@@ -69,7 +69,7 @@ describe('the mushroom resource', () => {
 
   test('baskets and root cellars grow storage in steps', () => {
     const s = makeState({ buildings: { mushroomBasket: 2, rootCellar: 1 } });
-    expect(resourceCap(s, 'mushrooms')).toBeCloseTo(200 * 1.2 ** 2 * 1.25);
+    expect(resourceCap(s, 'mushrooms')).toBe(200 + 2 * 200 + 2_000);
     expect(BUILDINGS.rootCellar.requires.upgrades).toEqual(['pottery']);
   });
 });

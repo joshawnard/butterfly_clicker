@@ -11,7 +11,7 @@ describe('<Buildings />', () => {
     expect(within(panel).queryByText('Housing')).not.toBeInTheDocument();
   });
 
-  test('building storage raises the cap and the next price', async () => {
+  test('building storage raises the cap at a fixed price', async () => {
     const { user } = renderGame({
       resources: { crystalis: 1000, water: 100 },
       plots: { cabbage: { unlocked: true } },
@@ -25,8 +25,31 @@ describe('<Buildings />', () => {
     );
 
     expect(row).toHaveTextContent('×1');
-    expect(row).toHaveTextContent('🍯 195');
-    expect(screen.getByTestId('resource-water')).toHaveTextContent('/ 600');
+    expect(row).toHaveTextContent('🍯 150');
+    expect(screen.getByTestId('resource-water')).toHaveTextContent('/ 1,000');
+  });
+
+  test('×10 and Max build storage in bulk', async () => {
+    const { user } = renderGame({
+      resources: { crystalis: 100_000, water: 1_000 },
+      plots: { cabbage: { unlocked: true } },
+    });
+    await openTab(user, 'Village');
+    const row = screen.getByTestId('building-waterTrough');
+    await user.click(
+      screen.getByRole('button', { name: 'Build 10 Water Trough' })
+    );
+    expect(row).toHaveTextContent('×10');
+    await user.click(
+      screen.getByRole('button', {
+        name: 'Build as many Water Trough as you can afford',
+      })
+    );
+    expect(row).toHaveTextContent('×10');
+    // Housing has no bulk buttons: its price climbs.
+    expect(
+      screen.queryByRole('button', { name: 'Build 10 Leaf Tent' })
+    ).not.toBeInTheDocument();
   });
 
   test('Nectar Feeders boost garden income', async () => {

@@ -800,6 +800,24 @@ textarea {
   text-align: right;
 }
 
+.build-buttons {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  justify-content: flex-end;
+  width: 6.5rem;
+}
+
+.build-buttons > :first-child {
+  flex-basis: 100%;
+}
+
+.build-bulk {
+  flex: 1;
+  padding: 0.15rem 0.35rem;
+  font-size: 0.8em;
+}
+
 .jobs td button {
   width: 2rem;
   padding: 0.2rem 0;

@@ -608,7 +608,7 @@ export interface BuildingDef {
   costGrowth?: number;
   requires: Requirement;
   housing?: number;
-  /** Share of the cap each one adds, compounding: 0.2 is ×1.2 each. */
+  /** Storage each one adds, a flat amount: the price never rises. */
   storage?: Partial<Record<ResourceId, number>>;
   /** Garden income each one adds: 0.02 is +2%. */
   gardenIncome?: number;
@@ -616,14 +616,15 @@ export interface BuildingDef {
 }
 
 /**
- * Homes and storage get pricier fast, so they stay a choice all game.
- * Bigger homes are cheaper per gnome and their price grows more slowly
- * (tent ×1.35, hut ×1.3, cottage and burrow ×1.25), so they stay the
- * better deal however many you have; their catch is refined goods.
+ * Homes get pricier fast, so they stay a choice all game. Bigger homes
+ * are cheaper per gnome and their price grows more slowly (tent ×1.35,
+ * hut ×1.3, cottage and burrow ×1.25), so they stay the better deal
+ * however many you have; their catch is refined goods.
+ *
+ * Storage has a fixed price, partly paid in what it stores, for a flat
+ * amount of room. Room then grows only as fast as the gnomes who fill it.
  */
-const STORAGE_GROWTH = 1.3;
-/** Sheds grow slower than their goods' caps, so you can always build one. */
-const SHED_GROWTH = 1.25;
+const WELL_GROWTH = 1.3;
 
 export const BUILDINGS: Record<BuildingId, BuildingDef> = {
   leafTent: {
@@ -687,87 +688,87 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
       crystalis: roundPrice(PLOTS.milkweed.unlockCost / 5),
       clayPots: 10,
     },
-    costGrowth: STORAGE_GROWTH,
+    costGrowth: WELL_GROWTH,
     requires: { plotsUnlocked: 9 },
     produces: { resource: 'water', rate: 1 },
   },
   compostBin: {
     id: 'compostBin',
     label: 'Compost Bin',
-    description: 'Fertilizer storage ×1.2 each.',
+    description: 'Fertilizer storage +500 each.',
     category: 'storage',
+    costGrowth: 1,
     baseCost: { crystalis: 150, fertilizer: 100 },
-    costGrowth: STORAGE_GROWTH,
     requires: { plotsUnlocked: 1 },
-    storage: { fertilizer: 0.2 },
+    storage: { fertilizer: 500 },
   },
   leafSilo: {
     id: 'leafSilo',
     label: 'Leaf-Litter Silo',
-    description: 'Fertilizer storage ×1.25 each.',
+    description: 'Fertilizer storage +5,000 each.',
     category: 'storage',
-    baseCost: { crystalis: 1000, richLoam: 10 },
-    costGrowth: STORAGE_GROWTH,
+    costGrowth: 1,
+    baseCost: { crystalis: 1_000, fertilizer: 250, richLoam: 10 },
     requires: { upgrades: ['wormFarming'] },
-    storage: { fertilizer: 0.25 },
+    storage: { fertilizer: 5_000 },
   },
   waterTrough: {
     id: 'waterTrough',
     label: 'Water Trough',
-    description: 'Water storage ×1.2 each.',
+    description: 'Water storage +500 each.',
     category: 'storage',
+    costGrowth: 1,
     baseCost: { crystalis: 150, water: 100 },
-    costGrowth: STORAGE_GROWTH,
     requires: { plotsUnlocked: 1 },
-    storage: { water: 0.2 },
+    storage: { water: 500 },
   },
   rainBarrel: {
     id: 'rainBarrel',
     label: 'Rain Barrel',
-    description: 'Water storage ×1.25 each.',
+    description: 'Water storage +5,000 each.',
     category: 'storage',
-    baseCost: { crystalis: 200, clayPots: 5 },
-    costGrowth: STORAGE_GROWTH,
+    costGrowth: 1,
+    baseCost: { crystalis: 1_000, water: 400, clayPots: 5 },
     requires: { upgrades: ['riverbankDigging'] },
-    storage: { water: 0.25 },
+    storage: { water: 5_000 },
   },
   mushroomBasket: {
     id: 'mushroomBasket',
     label: 'Mushroom Basket',
-    description: 'Mushroom storage ×1.2 each.',
+    description: 'Mushroom storage +200 each.',
     category: 'storage',
+    costGrowth: 1,
     baseCost: { crystalis: 150, mushrooms: 50 },
-    costGrowth: STORAGE_GROWTH,
     requires: VILLAGE,
-    storage: { mushrooms: 0.2 },
+    storage: { mushrooms: 200 },
   },
   rootCellar: {
     id: 'rootCellar',
     label: 'Root Cellar',
-    description: 'Mushroom storage ×1.25 each.',
+    description: 'Mushroom storage +2,000 each.',
     category: 'storage',
-    baseCost: { crystalis: 1_000, clayPots: 10 },
-    costGrowth: STORAGE_GROWTH,
+    costGrowth: 1,
+    baseCost: { crystalis: 1_000, mushrooms: 200, clayPots: 10 },
     requires: { upgrades: ['pottery'] },
-    storage: { mushrooms: 0.25 },
+    storage: { mushrooms: 2_000 },
   },
   materialShed: {
     id: 'materialShed',
     label: 'Material Shed',
-    description: 'Raw and refined goods storage ×1.2 each.',
+    description: 'Raw goods storage +500 and refined goods +250 each.',
     category: 'storage',
-    baseCost: { crystalis: 800, geodes: 15, wormCastings: 15, clay: 15 },
-    costGrowth: SHED_GROWTH,
+    costGrowth: 1,
+    baseCost: { crystalis: 800, geodes: 30, wormCastings: 30, clay: 30 },
     requires: {
       upgrades: ['geodeSifting', 'wormFarming', 'riverbankDigging'],
     },
     storage: {
-      geodes: 0.2,
-      wormCastings: 0.2,
-      clay: 0.2,
-      prisms: 0.2,
-      richLoam: 0.2,
-      clayPots: 0.2,
+      geodes: 500,
+      wormCastings: 500,
+      clay: 500,
+      prisms: 250,
+      richLoam: 250,
+      clayPots: 250,
     },
   },
   gemWorkshop: {

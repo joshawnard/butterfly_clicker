@@ -182,10 +182,10 @@ describe('specialist buildings', () => {
     );
   });
 
-  test('Material Sheds multiply raw and refined caps ×1.2 each', () => {
+  test('Material Sheds add 500 raw and 250 refined room each', () => {
     const s = makeState({ buildings: { materialShed: 2 } });
-    expect(resourceCap(s, 'geodes')).toBeCloseTo(200 * 1.2 ** 2);
-    expect(resourceCap(s, 'prisms')).toBeCloseTo(100 * 1.2 ** 2);
+    expect(resourceCap(s, 'geodes')).toBe(1_200);
+    expect(resourceCap(s, 'prisms')).toBe(600);
   });
 });
 
