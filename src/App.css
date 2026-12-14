@@ -525,6 +525,10 @@ textarea {
 }
 
 /* The background swarm fills the sky behind the front row. */
+.garden-income .garden-hatching strong {
+  font-size: 1rem;
+}
+
 .garden-swarm {
   position: absolute;
   inset: 0;
@@ -756,6 +760,35 @@ textarea {
   gap: 0.25rem;
   font-size: 0.9rem;
   font-variant-numeric: tabular-nums;
+}
+
+/* Caterpillars munching on the host plant, a mix of instar sizes. */
+.caterpillar-patch {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.1rem 0.35rem;
+  min-height: 0.9rem;
+}
+
+.csprite {
+  animation: crawl 1.6s ease-in-out infinite;
+}
+
+@keyframes crawl {
+  0%,
+  100% {
+    transform: translateX(0) scaleX(1);
+  }
+  50% {
+    transform: translateX(2px) scaleX(0.9);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .csprite {
+    animation: none;
+  }
 }
 
 .plot .hint {

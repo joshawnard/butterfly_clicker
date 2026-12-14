@@ -359,6 +359,16 @@ export const hatchRate = (state: GameState, plot?: PlotId): number =>
   modified(state, 'hatchRate', GROWTH.hatchRate) *
   (plot ? PLOTS[plot].rarity : 1);
 
+/** Butterflies a plot hatches per second right now. */
+export const butterflyRate = (state: GameState, plot: PlotId): number =>
+  state.plots[plot].unlocked
+    ? state.plots[plot].caterpillars * hatchRate(state, plot)
+    : 0;
+
+/** Butterflies every plot hatches per second, together. */
+export const totalButterflyRate = (state: GameState): number =>
+  PLOT_IDS.reduce((sum, id) => sum + butterflyRate(state, id), 0);
+
 export const totalPlants = (state: GameState): number =>
   PLOT_IDS.reduce((sum, id) => sum + state.plots[id].plants, 0);
 

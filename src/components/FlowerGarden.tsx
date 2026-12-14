@@ -2,14 +2,18 @@ import React from 'react';
 
 import { useGame } from '../useGame';
 import { BUFFS, EVENTS, PLOTS, PLOT_IDS, PlotId } from '../game/config';
-import { formatDuration } from '../game/format';
+import { formatDuration, formatSmallRate } from '../game/format';
 import {
   MAX_SCENE,
   MAX_SPRITES,
   allocateSprites,
   sceneCount,
 } from '../game/scene';
-import { gardenIncome, speciesIncome } from '../game/selectors';
+import {
+  gardenIncome,
+  speciesIncome,
+  totalButterflyRate,
+} from '../game/selectors';
 import ButterflySprite from './ButterflySprite';
 import GardenSwarm from './GardenSwarm';
 
@@ -74,6 +78,16 @@ const FlowerGarden = () => {
             <div className="garden-income">
               Garden income <strong>{fmtRate(gardenIncome(state))}</strong>{' '}
               Nectar/s
+              <span className="garden-hatching" data-testid="garden-hatching">
+                {' · '}Hatching{' '}
+                <strong>
+                  {formatSmallRate(
+                    totalButterflyRate(state),
+                    state.settings.numberFormat
+                  )}
+                </strong>{' '}
+                🦋/s
+              </span>
             </div>
           </div>
           <div className="garden-events">

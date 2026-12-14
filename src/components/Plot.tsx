@@ -2,7 +2,13 @@ import React from 'react';
 
 import { useGame } from '../useGame';
 import { BANDS, PLOTS, PlotId } from '../game/config';
+import { formatSmallRate } from '../game/format';
 import {
+  CATERPILLAR_SPRITES,
+  caterpillarsShown,
+} from '../game/caterpillarSprites';
+import {
+  butterflyRate,
   canAfford,
   caterpillarCap,
   plotWaterUse,
@@ -11,11 +17,14 @@ import {
 } from '../game/selectors';
 import BuyPlotButton from './BuyPlotButton';
 import ButterflySprite from './ButterflySprite';
+import CaterpillarSprite from './CaterpillarSprite';
 import PlantSprite from './PlantSprite';
 import CostLabel from './CostLabel';
 import MoveKaleidoscopeButton from './MoveKaleidoscopeButton';
 import PlantSeedButton from './PlantSeedButton';
-import ProgressBar from './ProgressBar';
+
+/** Which instar each caterpillar on a plot is drawn as: a mix of sizes. */
+const INSTAR_PATTERN = [2, 0, 1, 2, 1, 0, 2, 1];
 
 /** Plants draw a little larger than their butterflies (28px vs ~20px). */
 const PLANT_PIXEL = 1.75;
@@ -23,6 +32,7 @@ const BUTTERFLY_PIXEL = 1.25;
 
 const Plot = ({ plot }: { plot: PlotId }) => {
   const { state, dispatch, fmt } = useGame();
+  const numberFormat = state.settings.numberFormat;
   const { unlocked, seeds, plants, caterpillars, butterflies } =
     state.plots[plot];
   const def = PLOTS[plot];
@@ -54,6 +64,7 @@ const Plot = ({ plot }: { plot: PlotId }) => {
 
   const cap = caterpillarCap(state, plot);
   const maxed = plants > 0 && caterpillars >= cap;
+  const shown = caterpillarsShown(caterpillars, cap, plants);
   const cost = seedCost(state, plot);
 
   return (
@@ -100,15 +111,31 @@ const Plot = ({ plot }: { plot: PlotId }) => {
 
       {plants > 0 && (
         <div className="plot-stat">
-          <span>
-            Caterpillars: {fmt(caterpillars)} / {fmt(cap)}
+          <div
+            className="caterpillar-patch"
+            data-testid={`caterpillars-${plot}`}
+            data-shown={shown}
+            aria-hidden
+          >
+            {Array.from({ length: shown }, (_, i) => (
+              <CaterpillarSprite
+                key={i}
+                def={CATERPILLAR_SPRITES[INSTAR_PATTERN[i]]}
+                pixel={2.25}
+                style={{ animationDelay: `${-((i * 0.37) % 1.6)}s` }}
+              />
+            ))}
+          </div>
+          <span
+            data-testid={`hatching-${plot}`}
+            title="Caterpillars on the plants, and butterflies hatching from them each second"
+          >
+            🐛 {fmt(caterpillars)} / {fmt(cap)} · 🦋{' '}
+            <strong>
+              {formatSmallRate(butterflyRate(state, plot), numberFormat)}
+            </strong>
+            /s
           </span>
-          <ProgressBar
-            value={caterpillars}
-            max={cap}
-            tone="var(--caterpillar)"
-            label="Caterpillars"
-          />
         </div>
       )}
       {maxed && (
