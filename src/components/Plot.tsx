@@ -4,7 +4,7 @@ import { useGame } from '../useGame';
 import { BANDS, PLOTS, PlotId } from '../game/config';
 import { formatSmallRate } from '../game/format';
 import {
-  CATERPILLAR_SPRITES,
+  caterpillarSprites,
   caterpillarsShown,
 } from '../game/caterpillarSprites';
 import {
@@ -120,7 +120,7 @@ const Plot = ({ plot }: { plot: PlotId }) => {
             {Array.from({ length: shown }, (_, i) => (
               <CaterpillarSprite
                 key={i}
-                def={CATERPILLAR_SPRITES[INSTAR_PATTERN[i]]}
+                def={caterpillarSprites(plot)[INSTAR_PATTERN[i]]}
                 pixel={2.25}
                 style={{ animationDelay: `${-((i * 0.37) % 1.6)}s` }}
               />

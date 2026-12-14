@@ -1,27 +1,49 @@
+import { PLOT_IDS } from './config';
 import {
-  CATERPILLAR_SPRITES,
+  CATERPILLARS,
   MAX_SHOWN,
+  caterpillarSprites,
   caterpillarsShown,
 } from './caterpillarSprites';
 
 describe('caterpillar sprites', () => {
-  test('three instars, each a tidy grid with every key in its palette', () => {
-    expect(CATERPILLAR_SPRITES).toHaveLength(3);
-    for (const def of CATERPILLAR_SPRITES) {
-      const width = def.rows[0].length;
-      for (const row of def.rows) {
-        expect(row).toHaveLength(width);
-        for (const ch of row) {
-          if (ch !== '.') expect(def.palette[ch]).toBeDefined();
+  test('every species has its own, each a tidy grid with a full palette', () => {
+    expect(Object.keys(CATERPILLARS).sort()).toEqual([...PLOT_IDS].sort());
+    for (const plot of PLOT_IDS) {
+      const sprites = caterpillarSprites(plot);
+      expect(sprites).toHaveLength(3);
+      for (const def of sprites) {
+        const width = def.rows[0].length;
+        for (const row of def.rows) {
+          expect(row).toHaveLength(width);
+          for (const ch of row) {
+            if (ch !== '.') expect(def.palette[ch]).toBeDefined();
+          }
         }
       }
     }
   });
 
   test('each instar is bigger than the last', () => {
-    const widths = CATERPILLAR_SPRITES.map((d) => d.rows[0].length);
-    expect([...widths].sort((a, b) => a - b)).toEqual(widths);
-    expect(new Set(widths).size).toBe(3);
+    for (const plot of PLOT_IDS) {
+      const widths = caterpillarSprites(plot).map((d) => d.rows[0].length);
+      expect([...widths].sort((a, b) => a - b)).toEqual(widths);
+    }
+  });
+
+  test('no two species look the same when fully grown', () => {
+    const looks = PLOT_IDS.map((plot) => {
+      const late = caterpillarSprites(plot)[2];
+      return late.rows
+        .map((row) => [...row].map((ch) => late.palette[ch] ?? '.').join(','))
+        .join('|');
+    });
+    expect(new Set(looks).size).toBe(PLOT_IDS.length);
+  });
+
+  test('swallowtails start out looking like bird droppings', () => {
+    expect(caterpillarSprites('fennel')[0].name).toMatch(/bird dropping/);
+    expect(caterpillarSprites('milkweed')[0].name).toMatch(/speck/);
   });
 });
 
