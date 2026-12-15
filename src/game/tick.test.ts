@@ -106,18 +106,32 @@ describe('plots', () => {
     );
   });
 
-  test('butterflies hatch steadily, with no jackpots', () => {
+  test('caterpillars pupate and chrysalises open steadily, with no jackpots', () => {
     let s = makeState({
       resources: { water: 500 },
-      plots: { cabbage: { unlocked: true, plants: 1, caterpillars: 10 } },
+      plots: {
+        cabbage: {
+          unlocked: true,
+          plants: 1,
+          caterpillars: 10,
+          chrysalises: 10,
+        },
+      },
     });
-    const counts: number[] = [];
+    const opened: number[] = [];
     for (let i = 0; i < 5; i++) {
+      const before = s.plots.cabbage;
       s = advance(s, 1, noEvents);
-      counts.push(s.plots.cabbage.butterflies);
+      // 3% of 10 caterpillars pupate a second...
+      expect(
+        s.plots.cabbage.chrysalises -
+          before.chrysalises +
+          (s.plots.cabbage.butterflies - before.butterflies)
+      ).toBeCloseTo(0.3, 1);
+      opened.push(s.plots.cabbage.butterflies - before.butterflies);
     }
-    const gains = counts.map((c, i) => c - (counts[i - 1] ?? 0));
-    for (const gain of gains) expect(gain).toBeCloseTo(0.3, 1);
+    // ...and 5% of 10 chrysalises open into butterflies.
+    for (const gain of opened) expect(gain).toBeCloseTo(0.5, 1);
   });
 
   test('B1: butterflies and caterpillars live in plot state', () => {

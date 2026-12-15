@@ -18,6 +18,7 @@ import {
 import BuyPlotButton from './BuyPlotButton';
 import ButterflySprite from './ButterflySprite';
 import CaterpillarSprite from './CaterpillarSprite';
+import ChrysalisRow from './ChrysalisRow';
 import PlantSprite from './PlantSprite';
 import CostLabel from './CostLabel';
 import MoveKaleidoscopeButton from './MoveKaleidoscopeButton';
@@ -126,11 +127,13 @@ const Plot = ({ plot }: { plot: PlotId }) => {
               />
             ))}
           </div>
+          <ChrysalisRow plot={plot} />
           <span
             data-testid={`hatching-${plot}`}
-            title="Caterpillars on the plants, and butterflies hatching from them each second"
+            title="Caterpillars on the plants, chrysalises waiting to open, and butterflies emerging each second"
           >
-            🐛 {fmt(caterpillars)} / {fmt(cap)} · 🦋{' '}
+            🐛 {fmt(caterpillars)} / {fmt(cap)} · chrysalises{' '}
+            {fmt(state.plots[plot].chrysalises)} · 🦋{' '}
             <strong>
               {formatSmallRate(butterflyRate(state, plot), numberFormat)}
             </strong>

@@ -12,6 +12,8 @@ import {
   JOB_IDS,
   PLOT_IDS,
   RESOURCES,
+  BUFFS,
+  CHRYSALIS,
   MARKET,
   RESOURCE_IDS,
   TRADE_GOODS,
@@ -154,6 +156,11 @@ export const sanitize = (state: GameState): GameState => {
           seeds: num(p.seeds),
           plants: num(p.plants),
           caterpillars: num(p.caterpillars),
+          chrysalises: num(p.chrysalises),
+          readyIn: Math.min(
+            CHRYSALIS.readySec,
+            num(p.readyIn, CHRYSALIS.readySec)
+          ),
           butterflies: num(p.butterflies),
           kaleidoscopes: num(p.kaleidoscopes),
         },
@@ -360,7 +367,44 @@ export const applyOfflineProgress = (
     Math.max(0, (now - state.lastSaved) / 1000)
   );
   if (elapsed <= 0) return state;
-  const after = advanceBy(state, elapsed, { events: false });
+  // Away long enough, chrysalises overwinter: they wait, then all open
+  // together now that you're back, and set off Mass Emergence.
+  const overwinter = elapsed >= CHRYSALIS.overwinterSec;
+  let after = advanceBy(state, elapsed, {
+    events: false,
+    holdChrysalises: overwinter,
+  });
+  let overwintered = 0;
+  if (overwinter) {
+    const plots = { ...after.plots };
+    for (const id of PLOT_IDS) {
+      const p = plots[id];
+      if (p.chrysalises <= 0) continue;
+      overwintered += p.chrysalises;
+      plots[id] = {
+        ...p,
+        butterflies: p.butterflies + p.chrysalises,
+        chrysalises: 0,
+      };
+    }
+    if (overwintered >= 1) {
+      after = {
+        ...after,
+        plots,
+        stats: {
+          ...after.stats,
+          butterfliesHatched: after.stats.butterfliesHatched + overwintered,
+        },
+        buffs: [
+          ...after.buffs.filter((b) => b.id !== 'massEmergence'),
+          {
+            id: 'massEmergence',
+            remaining: BUFFS.massEmergence.durationSec,
+          },
+        ],
+      };
+    }
+  }
   if (elapsed < TIMING.minOfflineReportSec) return after;
 
   const gained: OfflineSummary['gained'] = {};
@@ -378,6 +422,7 @@ export const applyOfflineProgress = (
       gnomesLeft: after.stats.gnomesLeft - state.stats.gnomesLeft,
       wonderBuilt:
         (after.devotion.progress - state.devotion.progress) / WONDER.labor,
+      overwintered,
     },
   };
 };

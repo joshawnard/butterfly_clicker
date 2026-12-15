@@ -364,10 +364,14 @@ export const hatchRate = (state: GameState, plot?: PlotId): number =>
   modified(state, 'hatchRate', GROWTH.hatchRate) *
   (plot ? PLOTS[plot].rarity : 1);
 
-/** Butterflies a plot hatches per second right now. */
+/** Rarer species' chrysalises hang longer before they open. */
+export const emergeRate = (_state: GameState, plot?: PlotId): number =>
+  GROWTH.emergeRate * (plot ? PLOTS[plot].rarity : 1);
+
+/** Butterflies a plot's chrysalises open into per second right now. */
 export const butterflyRate = (state: GameState, plot: PlotId): number =>
   state.plots[plot].unlocked
-    ? state.plots[plot].caterpillars * hatchRate(state, plot)
+    ? state.plots[plot].chrysalises * emergeRate(state, plot)
     : 0;
 
 /** Butterflies every plot hatches per second, together. */

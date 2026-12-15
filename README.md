@@ -8,7 +8,7 @@ An incremental game about raising real North American butterflies. Plant host pl
 
 1. **Gather** by clicking: gather Nectar, compost fertilizer, fetch water and forage mushrooms. Hand tools (Compost Fork, Yoke and Pails, Forager's Basket, each up to III) make those clicks bigger and add a few seconds of your gnomes' output, so clicking stays worthwhile.
 2. **Unlock a plot** for a species' host plant, buy seeds and **plant** them with fertilizer. Plants drink water, and rarer plants drink more (each species ×1.1 the one before). Clay Irrigation I–IV and Spring Wells, which draw water with no gnomes, ease the late-game load.
-3. Plants spawn **caterpillars**, which hatch into **butterflies**.
+3. Plants spawn **caterpillars**, which pupate into **chrysalises** (each species' own, based on the real one) and then open into **butterflies**. Every 45 seconds a plot has a chrysalis ready to open: click it to let a fifth of them out early, for a few seconds of garden income. Wasps can't touch chrysalises, and if you're away 10 minutes or more they overwinter, all opening together when you return and setting off a Mass Emergence.
 4. **Release** a group of butterflies into the Flower Garden. Each group earns Nectar every second, and each release costs a little more than the last. Every group, even of the commonest species, also adds a small **pollinator bonus** to all garden income.
 5. Spend Nectar on the next species, more plants, upgrades and buildings.
 

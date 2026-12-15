@@ -155,6 +155,20 @@ describe('journal, toasts and offline summary', () => {
     await user.click(within(banner).getByRole('button', { name: 'Nice' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
+
+  test('the offline summary tells you chrysalises overwintered', () => {
+    renderGame({
+      offlineSummary: {
+        seconds: 3600,
+        gained: {},
+        butterfliesHatched: 400,
+        overwintered: 380,
+      },
+    });
+    expect(screen.getByTestId('offline-overwintered')).toHaveTextContent(
+      '380 overwintered chrysalises opened together: Mass Emergence!'
+    );
+  });
 });
 
 describe('autosave', () => {

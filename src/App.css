@@ -2108,3 +2108,61 @@ textarea {
   margin-top: 0.3rem;
   font-size: 0.85rem;
 }
+
+/* Chrysalises hang under the plants; a ready one wiggles to be clicked. */
+.chrysalis-row {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.1rem 0.4rem;
+}
+
+.chrysalis-row .csprite {
+  animation: none;
+}
+
+.chrysalis-ready {
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+  line-height: 0;
+  filter: drop-shadow(0 0 3px rgba(255, 210, 90, 0.9));
+  animation: chrysalis-wiggle 1.6s ease-in-out infinite;
+  transform-origin: 50% 0;
+}
+
+.chrysalis-ready:hover {
+  filter: drop-shadow(0 0 5px rgba(255, 210, 90, 1));
+}
+
+@keyframes chrysalis-wiggle {
+  0%,
+  60%,
+  100% {
+    transform: rotate(0);
+  }
+  70% {
+    transform: rotate(-8deg);
+  }
+  80% {
+    transform: rotate(7deg);
+  }
+  90% {
+    transform: rotate(-4deg);
+  }
+}
+
+.chrysalis-pop {
+  left: 0.5rem;
+  color: var(--butterfly);
+  white-space: nowrap;
+  font-size: 0.85rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chrysalis-ready {
+    animation: none;
+  }
+}

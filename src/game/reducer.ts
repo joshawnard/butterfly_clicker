@@ -3,6 +3,7 @@ import {
   BaseResourceId,
   CLICK_RAW,
   BuildingId,
+  CHRYSALIS,
   MARKET,
   TradeGood,
   Cost,
@@ -24,6 +25,7 @@ import { withLog } from './log';
 import {
   buildingCost,
   canAfford,
+  gardenIncome,
   gatherPower,
   rawFindChance,
   buyPrice,
@@ -59,6 +61,8 @@ export type GameAction =
   | { type: 'BUY_SEED'; plot: PlotId }
   | { type: 'PLANT'; plot: PlotId }
   | { type: 'RELEASE'; plot: PlotId }
+  /** Click a plot's ready chrysalis open early. */
+  | { type: 'OPEN_CHRYSALIS'; plot: PlotId }
   | { type: 'HIRE_GNOME' }
   | { type: 'ASSIGN_JOB'; job: JobId; delta: 1 | -1 }
   /** count: how many to build, as many as you can afford (default 1). */
@@ -320,6 +324,30 @@ export const gameReducer = (
         }
       }
       return { ...state, jobs: { ...state.jobs, [job]: count + delta } };
+    }
+
+    case 'OPEN_CHRYSALIS': {
+      const p = state.plots[action.plot];
+      if (!p.unlocked || p.readyIn > 0 || p.chrysalises < 1) return state;
+      const opened = Math.max(1, p.chrysalises * CHRYSALIS.clickShare);
+      const bonus = CHRYSALIS.clickBonusSec * gardenIncome(state);
+      return finish({
+        ...updatePlot(state, action.plot, {
+          chrysalises: p.chrysalises - opened,
+          butterflies: p.butterflies + opened,
+          readyIn: CHRYSALIS.readySec,
+        }),
+        resources: {
+          ...state.resources,
+          crystalis: state.resources.crystalis + bonus,
+        },
+        stats: {
+          ...state.stats,
+          butterfliesHatched: state.stats.butterfliesHatched + opened,
+          crystalisEarned: state.stats.crystalisEarned + bonus,
+          chrysalisesOpened: state.stats.chrysalisesOpened + 1,
+        },
+      });
     }
 
     case 'TRADE':

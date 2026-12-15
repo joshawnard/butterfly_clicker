@@ -308,8 +308,14 @@ export const GROWTH = {
    */
   caterpillarSpawnPerPlant: 0.2,
   caterpillarCapPerPlant: 10,
-  /** Fraction of caterpillars that become butterflies per second. */
+  /** Fraction of caterpillars that pupate into chrysalises per second. */
   hatchRate: 0.03,
+  /**
+   * Fraction of chrysalises that open into butterflies per second, so a
+   * chrysalis hangs about 20s (longer for rarer species). Once the stage
+   * fills, butterflies arrive as fast as before, just a little later.
+   */
+  emergeRate: 0.05,
   /**
    * Water the first species' plants drink per second; later species drink
    * ×TIER_CURVE.waterGrowth more per tier (see PLOTS[id].waterMult).
@@ -1923,6 +1929,21 @@ export const SIGHTING_OUTCOMES = [
   { id: 'kaleidoscopeBurst', label: 'Kaleidoscope Burst', weight: 15 },
 ] as const;
 export type SightingOutcome = (typeof SIGHTING_OUTCOMES)[number]['id'];
+
+/** Chrysalises: ready ones to click, and overwintering while you're away. */
+export const CHRYSALIS = {
+  /** A plot with chrysalises has one ready to open this often. */
+  readySec: 45,
+  /** Clicking it opens this share of the plot's chrysalises at once... */
+  clickShare: 0.2,
+  /** ...and pays this many seconds of garden income. */
+  clickBonusSec: 5,
+  /**
+   * Away at least this long, chrysalises overwinter: they wait, then all
+   * open together when you return and set off Mass Emergence.
+   */
+  overwinterSec: 600,
+};
 
 export const BUFF_IDS = ['massEmergence', 'kaleidoscopeBurst'] as const;
 export type BuffId = (typeof BUFF_IDS)[number];

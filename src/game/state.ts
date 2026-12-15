@@ -11,6 +11,7 @@ import {
   PlotId,
   ResourceId,
   SIGHTING,
+  CHRYSALIS,
   MARKET,
   TRADE_GOODS,
   TradeGood,
@@ -27,6 +28,10 @@ export interface PlotState {
   plants: number;
   /** Fractional: growth is continuous; the UI rounds down. */
   caterpillars: number;
+  /** Caterpillars that have pupated, waiting to open into butterflies. */
+  chrysalises: number;
+  /** Seconds until a chrysalis is ready to click open; 0 means one is. */
+  readyIn: number;
   butterflies: number;
   /** Butterfly groups released into the Flower Garden. */
   kaleidoscopes: number;
@@ -41,6 +46,8 @@ export interface Stats {
   sightingsClicked: number;
   mushroomsForaged: number;
   gnomesLeft: number;
+  /** Ready chrysalises clicked open. */
+  chrysalisesOpened: number;
 }
 
 export interface HungerState {
@@ -152,6 +159,8 @@ export interface OfflineSummary {
   gnomesLeft?: number;
   /** Share of the wonder built while away, 0–1. */
   wonderBuilt?: number;
+  /** Butterflies that overwintered as chrysalises and opened on return. */
+  overwintered?: number;
 }
 
 /** Interface text sizes, smallest first. `compact` is the default. */
@@ -201,6 +210,8 @@ export const emptyPlot = (): PlotState => ({
   seeds: 0,
   plants: 0,
   caterpillars: 0,
+  chrysalises: 0,
+  readyIn: CHRYSALIS.readySec,
   butterflies: 0,
   kaleidoscopes: 0,
 });
@@ -227,6 +238,7 @@ export const createInitialState = (seed = Date.now()): GameState => ({
     sightingsClicked: 0,
     mushroomsForaged: 0,
     gnomesLeft: 0,
+    chrysalisesOpened: 0,
   },
   events: { timer: 0, active: [], cooldowns: {} },
   sighting: { timer: SIGHTING.maxDelaySec, active: null },
