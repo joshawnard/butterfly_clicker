@@ -157,3 +157,28 @@ describe('Flower Garden room', () => {
     expect(screen.queryByTestId('garden-crowded')).toBeNull();
   });
 });
+
+describe('dev tools Skip', () => {
+  test('skips as time away by default, or live with the box ticked', async () => {
+    const { user } = renderGame({
+      resources: { crystalis: 0 },
+      plots: { cabbage: { unlocked: true, kaleidoscopes: 2 } },
+    });
+    await user.click(screen.getByText('Dev tools'));
+    const box = screen.getByRole('checkbox', {
+      name: 'Random events while skipping',
+    });
+    expect(box).not.toBeChecked();
+    await user.click(screen.getByRole('button', { name: 'Skip 10 minutes' }));
+    expect(
+      screen.getByRole('dialog', { name: 'While you were away' })
+    ).toHaveTextContent('10m');
+    await user.click(screen.getByRole('button', { name: 'Nice' }));
+    await user.click(box);
+    expect(box).toBeChecked();
+    await user.click(screen.getByRole('button', { name: 'Skip 10 minutes' }));
+    expect(
+      screen.queryByRole('dialog', { name: 'While you were away' })
+    ).toBeNull();
+  });
+});

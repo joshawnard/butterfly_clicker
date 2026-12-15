@@ -24,6 +24,7 @@ import {
   wonderUpgradeId,
 } from './config';
 import { DEITIES, DeityId, OFFERING_LINES } from './deities';
+import { catchUp } from './offline';
 import { BandId } from './species';
 import { checkAchievements } from './achievements';
 import { formatNumber } from './format';
@@ -96,6 +97,8 @@ export type GameAction =
   | { type: 'SET_TEXT_SIZE'; value: GameState['settings']['textSize'] }
   | { type: 'SET_THEME'; value: GameState['settings']['theme'] }
   | { type: 'MARK_SAVED'; at: number }
+  /** Dev tools: pass time as if you'd been away. */
+  | { type: 'SKIP'; seconds: number }
   | { type: 'CHEAT'; resource: ResourceId; amount: number };
 
 /** The most one Build Max click builds, so a huge bank can't stall a tick. */
@@ -574,6 +577,9 @@ export const gameReducer = (
         },
       };
     }
+
+    case 'SKIP':
+      return catchUp(state, action.seconds);
 
     case 'MARK_SAVED':
       return { ...state, lastSaved: action.at };

@@ -12,7 +12,6 @@ import {
   JOB_IDS,
   PLOT_IDS,
   RESOURCES,
-  BUFFS,
   CHRYSALIS,
   DEVOTION,
   DEVOTION_LEVELS,
@@ -20,9 +19,7 @@ import {
   MARKET,
   RESOURCE_IDS,
   TRADE_GOODS,
-  TIMING,
   UPGRADE_IDS,
-  WONDER,
   BuildingId,
   UPGRADES,
   UpgradeId,
@@ -33,7 +30,6 @@ import { withLog } from './log';
 import { normalizeJobs } from './reducer';
 import {
   GameState,
-  OfflineSummary,
   PlotState,
   SAVE_VERSION,
   TEXT_SIZES,
@@ -46,7 +42,7 @@ import {
   emptyPlot,
   mergeDeep,
 } from './state';
-import { advanceBy } from './tick';
+import { catchUp } from './offline';
 
 export const SAVE_KEY = 'butterflyClickerSave';
 /** The oldest builds stored each resource under its own key. */
@@ -397,69 +393,7 @@ export const applyOfflineProgress = (
   now = Date.now()
 ): GameState => {
   if (state.lastSaved === null) return state;
-  const elapsed = Math.min(
-    TIMING.maxOfflineSec,
-    Math.max(0, (now - state.lastSaved) / 1000)
-  );
-  if (elapsed <= 0) return state;
-  // Away long enough, chrysalises overwinter: they wait, then all open
-  // together now that you're back, and set off Mass Emergence.
-  const overwinter = elapsed >= CHRYSALIS.overwinterSec;
-  let after = advanceBy(state, elapsed, {
-    events: false,
-    holdChrysalises: overwinter,
-  });
-  let overwintered = 0;
-  if (overwinter) {
-    const plots = { ...after.plots };
-    for (const id of PLOT_IDS) {
-      const p = plots[id];
-      if (p.chrysalises <= 0) continue;
-      overwintered += p.chrysalises;
-      plots[id] = {
-        ...p,
-        butterflies: p.butterflies + p.chrysalises,
-        chrysalises: 0,
-      };
-    }
-    if (overwintered >= 1) {
-      after = {
-        ...after,
-        plots,
-        stats: {
-          ...after.stats,
-          butterfliesHatched: after.stats.butterfliesHatched + overwintered,
-        },
-        buffs: [
-          ...after.buffs.filter((b) => b.id !== 'massEmergence'),
-          {
-            id: 'massEmergence',
-            remaining: BUFFS.massEmergence.durationSec,
-          },
-        ],
-      };
-    }
-  }
-  if (elapsed < TIMING.minOfflineReportSec) return after;
-
-  const gained: OfflineSummary['gained'] = {};
-  for (const id of RESOURCE_IDS) {
-    const diff = after.resources[id] - state.resources[id];
-    if (diff >= 1) gained[id] = diff;
-  }
-  return {
-    ...after,
-    offlineSummary: {
-      seconds: elapsed,
-      gained,
-      butterfliesHatched:
-        after.stats.butterfliesHatched - state.stats.butterfliesHatched,
-      gnomesLeft: after.stats.gnomesLeft - state.stats.gnomesLeft,
-      wonderBuilt:
-        (after.devotion.progress - state.devotion.progress) / WONDER.labor,
-      overwintered,
-    },
-  };
+  return catchUp(state, (now - state.lastSaved) / 1000);
 };
 
 export const loadGame = (

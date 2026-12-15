@@ -138,6 +138,12 @@ const ResourceCard = ({ id }: { id: BaseResourceId }) => {
 
 const DevTools = () => {
   const { dispatch } = useGame();
+  // Off: Skip is time away (no random events, a summary). On: played live.
+  const [withEvents, setWithEvents] = useState(false);
+  const skip = (seconds: number) =>
+    dispatch(
+      withEvents ? { type: 'TICK', dt: seconds } : { type: 'SKIP', seconds }
+    );
   return (
     <details className="dev-tools">
       <summary>Dev tools</summary>
@@ -153,20 +159,20 @@ const DevTools = () => {
           Get {RESOURCES[id].label}!
         </button>
       ))}
-      <button
-        className="btn-ghost"
-        onClick={() => dispatch({ type: 'TICK', dt: 600 })}
-        type="button"
-      >
+      <button className="btn-ghost" onClick={() => skip(600)} type="button">
         Skip 10 minutes
       </button>
-      <button
-        className="btn-ghost"
-        onClick={() => dispatch({ type: 'TICK', dt: 3600 })}
-        type="button"
-      >
+      <button className="btn-ghost" onClick={() => skip(3600)} type="button">
         Skip 1 hour
       </button>
+      <label className="dev-toggle">
+        <input
+          checked={withEvents}
+          onChange={(e) => setWithEvents(e.target.checked)}
+          type="checkbox"
+        />{' '}
+        Random events while skipping
+      </label>
       <button
         className="btn-ghost"
         onClick={() => {

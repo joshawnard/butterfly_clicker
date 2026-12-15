@@ -237,3 +237,26 @@ describe('devotion', () => {
     expect(level({ deity: null, level: 4 })).toBe(0);
   });
 });
+
+describe('dev tools Skip', () => {
+  test('skipping is time away: no pests, and a summary of what changed', () => {
+    const s = makeState({
+      upgrades: ['gnomeVillage'],
+      resources: { water: 500 },
+      stats: { timePlayed: 3_600 },
+      plots: Object.fromEntries(
+        ['cabbage', 'clover', 'thistle', 'nettle'].map((id) => [
+          id,
+          { unlocked: true, plants: 10, kaleidoscopes: 2 },
+        ])
+      ),
+    });
+    const after = gameReducer(s, { type: 'SKIP', seconds: 3_600 });
+    for (const id of ['cabbage', 'clover', 'thistle', 'nettle'] as const) {
+      expect(after.plots[id].plants).toBe(10);
+    }
+    expect(after.log.some((e) => /Aphids|Wasps/.test(e.text))).toBe(false);
+    expect(after.offlineSummary?.seconds).toBe(3_600);
+    expect(after.offlineSummary?.gained.crystalis).toBeGreaterThan(0);
+  });
+});
