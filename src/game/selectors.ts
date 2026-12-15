@@ -18,6 +18,7 @@ import {
   GNOME_UPKEEP,
   mushroomUpgradeId,
   GROWTH,
+  EVENT_TUNING,
   JOBS,
   JOB_IDS,
   BaseResourceId,
@@ -364,6 +365,56 @@ export const hatchRate = (state: GameState, plot?: PlotId): number =>
   modified(state, 'hatchRate', GROWTH.hatchRate) *
   (plot ? PLOTS[plot].rarity : 1);
 
+/** Why a plot wants you: a release, a ready chrysalis, a seed to plant. */
+export type AttentionReason = 'release' | 'chrysalis' | 'plant';
+
+export const plotAttention = (
+  state: GameState,
+  plot: PlotId
+): AttentionReason[] => {
+  const p = state.plots[plot];
+  if (!p.unlocked) return [];
+  const reasons: AttentionReason[] = [];
+  if (Math.floor(p.butterflies) >= releaseCost(state, plot)) {
+    reasons.push('release');
+  }
+  if (p.readyIn <= 0 && p.chrysalises >= 1) reasons.push('chrysalis');
+  if (p.seeds > 0 && canAfford(state, plantCost(state, plot))) {
+    reasons.push('plant');
+  }
+  return reasons;
+};
+
+/** Plots with a release or a chrysalis waiting: the Garden tab's badge. */
+export const plotsNeedingYou = (state: GameState): number =>
+  PLOT_IDS.filter((id) => plotAttention(state, id).some((r) => r !== 'plant'))
+    .length;
+
+/** Groups Release all would release now, across every plot. */
+export const releasableGroups = (state: GameState): number => {
+  let groups = 0;
+  for (const id of PLOT_IDS) {
+    const p = state.plots[id];
+    if (!p.unlocked) continue;
+    let have = Math.floor(p.butterflies);
+    let k = p.kaleidoscopes;
+    for (let guard = 0; guard < 1_000; guard++) {
+      const cost = Math.ceil(
+        modified(
+          state,
+          'releaseCost',
+          releaseCostFormula(PLOTS[id].releaseBase, k)
+        )
+      );
+      if (have < cost) break;
+      have -= cost;
+      k++;
+      groups++;
+    }
+  }
+  return groups;
+};
+
 /** Rarer species' chrysalises hang longer before they open. */
 export const emergeRate = (_state: GameState, plot?: PlotId): number =>
   GROWTH.emergeRate * (plot ? PLOTS[plot].rarity : 1);
@@ -510,6 +561,30 @@ export const refineCapacity = (state: GameState, job: JobId): number => {
   return workers * def.refines.rate * jobEfficiency(state, job);
 };
 
+/** What one gnome in a job does right now, in a few words. */
+export const jobOutputLabel = (state: GameState, job: JobId): string => {
+  const def = JOBS[job];
+  const eff = jobEfficiency(state, job);
+  const fmt = (n: number) =>
+    n >= 100 ? String(Math.round(n)) : n.toFixed(n < 10 ? 2 : 1);
+  if (def.produces) {
+    const { resource, rate } = def.produces;
+    return `+${fmt(rate * eff)} ${RESOURCES[resource].icon}/s each`;
+  }
+  if (def.refines) {
+    const { from, to, rate, ratio } = def.refines;
+    return `${ratio} ${RESOURCES[from].icon} → 1 ${RESOURCES[to].icon}, ${fmt(rate * eff)} ${RESOURCES[from].icon}/s each`;
+  }
+  if (def.perWorkerEffect) {
+    return `+${Math.round(def.perWorkerEffect.value * 100)}% caterpillar spawning each`;
+  }
+  if (job === 'guardian') {
+    return `covers ${+(1 / EVENT_TUNING.guardiansPerPlot).toFixed(1)} planted plots each`;
+  }
+  if (job === 'builder') return `+${fmt(eff)} labor/s each`;
+  return '';
+};
+
 /** Net per-second change shown next to each resource. */
 export const resourceRates = (state: GameState): Record<ResourceId, number> => {
   const rates = Object.fromEntries(RESOURCE_IDS.map((id) => [id, 0])) as Record<
@@ -531,6 +606,27 @@ export const resourceRates = (state: GameState): Record<ResourceId, number> => {
     }
   }
   return rates;
+};
+
+/** Where a store is heading, and how soon it gets there. */
+export interface StorageOutlook {
+  kind: 'filling' | 'draining' | 'full' | 'steady' | 'unlimited';
+  /** Seconds until full (filling) or empty (draining). */
+  seconds: number;
+}
+
+export const storageOutlook = (
+  state: GameState,
+  id: ResourceId
+): StorageOutlook => {
+  const cap = resourceCap(state, id);
+  const amount = state.resources[id];
+  const rate = resourceRates(state)[id];
+  if (!Number.isFinite(cap)) return { kind: 'unlimited', seconds: Infinity };
+  if (rate >= 0 && amount >= cap - 1e-6) return { kind: 'full', seconds: 0 };
+  if (rate > 1e-9) return { kind: 'filling', seconds: (cap - amount) / rate };
+  if (rate < -1e-9) return { kind: 'draining', seconds: amount / -rate };
+  return { kind: 'steady', seconds: Infinity };
 };
 
 // -------------------------------------------------------- shop listings

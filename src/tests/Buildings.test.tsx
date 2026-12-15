@@ -165,5 +165,6 @@ describe('<MaterialsPanel />', () => {
     expect(screen.getByTestId('material-geodes')).not.toHaveTextContent(
       /^🌲Resin \(raw\)0 \//
     );
-  });
+    // 200 real clicks: slow under coverage.
+  }, 20_000);
 });

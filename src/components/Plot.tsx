@@ -32,10 +32,9 @@ const PLANT_PIXEL = 1.75;
 const BUTTERFLY_PIXEL = 1.25;
 
 const Plot = ({ plot }: { plot: PlotId }) => {
-  const { state, dispatch, fmt } = useGame();
+  const { state, dispatch } = useGame();
   const numberFormat = state.settings.numberFormat;
-  const { unlocked, seeds, plants, caterpillars, butterflies } =
-    state.plots[plot];
+  const { unlocked, plants, caterpillars } = state.plots[plot];
   const def = PLOTS[plot];
   const host = def.hostPlant;
   const band = BANDS.find((b) => b.id === def.band)!;
@@ -70,20 +69,17 @@ const Plot = ({ plot }: { plot: PlotId }) => {
 
   return (
     <article className="plot" data-testid={`unlocked-plot-section-${plot}`}>
-      <div className="plot-head">
-        <PlantSprite id={plot} pixel={PLANT_PIXEL} />
-        <div className="plot-title">
-          <h3>{host}</h3>
-          <span className="species">
-            <ButterflySprite id={plot} pixel={BUTTERFLY_PIXEL} animate />
-            {def.butterfly}
+      <div className="plot-head plot-head-rows">
+        <div className="plot-name-row">
+          <span className="plot-name-sprite">
+            <PlantSprite id={plot} pixel={PLANT_PIXEL} />
           </span>
+          <h3>{host}</h3>
+          <span className={`band-badge band-${def.band}`}>{band.rarity}</span>
         </div>
-        <span className={`band-badge band-${def.band}`}>{band.rarity}</span>
       </div>
 
-      <div className="plot-row">
-        <span data-testid={`inventory-item-${plot}-seeds`}>Seeds: {seeds}</span>
+      <div className="plot-actions">
         <button
           aria-label={`Buy ${host} seed`}
           className="btn-small"
@@ -92,14 +88,15 @@ const Plot = ({ plot }: { plot: PlotId }) => {
           onClick={() => dispatch({ type: 'BUY_SEED', plot })}
           type="button"
         >
-          Buy seed <CostLabel cost={cost} />
+          Seed <CostLabel cost={cost} />
         </button>
+        <PlantSeedButton plotName={plot} />
       </div>
 
-      <PlantSeedButton plotName={plot} />
-
       <div className="plot-stat plot-stat-row">
-        <span>Plants: {plants}</span>
+        <span className="plant-count" data-testid={`plants-${plot}`}>
+          <strong>{plants}</strong> {plants === 1 ? 'plant' : 'plants'}
+        </span>
         <span
           className="plot-water"
           data-testid={`plot-water-${plot}`}
@@ -109,9 +106,26 @@ const Plot = ({ plot }: { plot: PlotId }) => {
           <small> ({waterPerPlant(state, plot).toFixed(2)} each)</small>
         </span>
       </div>
+      <div className="plot-name-row species">
+        <span className="plot-name-sprite">
+          <ButterflySprite id={plot} pixel={PLANT_PIXEL} animate />
+        </span>
+        <span>{def.butterfly}</span>
+        <span
+          className="species-rate"
+          data-testid={`hatching-${plot}`}
+          title="Butterflies emerging from this plot's chrysalises each second"
+        >
+          {formatSmallRate(butterflyRate(state, plot), numberFormat)}/s
+        </span>
+      </div>
+      {maxed && (
+        <p className="hint plot-hint">Full: plant more {host} for more.</p>
+      )}
 
       {plants > 0 && (
-        <div className="plot-stat">
+        <div className="critters">
+          <ChrysalisRow plot={plot} />
           <div
             className="caterpillar-patch"
             data-testid={`caterpillars-${plot}`}
@@ -127,27 +141,6 @@ const Plot = ({ plot }: { plot: PlotId }) => {
               />
             ))}
           </div>
-          <ChrysalisRow plot={plot} />
-          <span
-            data-testid={`hatching-${plot}`}
-            title="Caterpillars on the plants, chrysalises waiting to open, and butterflies emerging each second"
-          >
-            🐛 {fmt(caterpillars)} / {fmt(cap)} · chrysalises{' '}
-            {fmt(state.plots[plot].chrysalises)} · 🦋{' '}
-            <strong>
-              {formatSmallRate(butterflyRate(state, plot), numberFormat)}
-            </strong>
-            /s
-          </span>
-        </div>
-      )}
-      {maxed && (
-        <p className="hint">Plant more {host} to get more caterpillars!</p>
-      )}
-
-      {butterflies >= 1 && (
-        <div className="plot-stat">
-          <span>Butterflies: {fmt(butterflies)}</span>
         </div>
       )}
 

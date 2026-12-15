@@ -1,0 +1,122 @@
+import { render, screen, within } from '@testing-library/react';
+
+import { GameProvider } from '../GameContext';
+import GardenStrip from '../components/GardenStrip';
+import { openTab, renderGame } from './renderGame';
+
+const busy = {
+  resources: { fertilizer: 500 },
+  plots: {
+    cabbage: {
+      unlocked: true,
+      plants: 2,
+      butterflies: 60,
+      chrysalises: 5,
+      readyIn: 0,
+    },
+    clover: { unlocked: true, plants: 2, butterflies: 1 },
+  },
+};
+
+describe('Garden tab', () => {
+  test('Release all releases every ready group', async () => {
+    const { user } = renderGame(busy);
+    const button = screen.getByTestId('release-all');
+    expect(button).toHaveTextContent(/Release all \(\d+ groups\)/);
+    await user.click(button);
+    expect(button).toBeDisabled();
+    expect(screen.getByTestId('flower-garden')).toHaveTextContent(
+      'Cabbage White'
+    );
+  });
+
+  test('the Garden tab counts the plots that need you', () => {
+    renderGame(busy);
+    expect(screen.getByRole('tab', { name: /Garden/ })).toHaveTextContent('1');
+  });
+
+  test('a folded band shows a summary and stays folded', async () => {
+    const { user } = renderGame(busy);
+    const band = screen.getByTestId('band-backyard');
+    await user.click(within(band).getByRole('button', { name: /Backyard/ }));
+    expect(screen.queryByTestId('unlocked-plot-section-cabbage')).toBeNull();
+    expect(screen.getByTestId('band-summary-backyard')).toHaveTextContent(
+      /🦋 [\d.]+\/s · 1 needs you/
+    );
+    await openTab(user, 'Progress');
+    await openTab(user, 'Garden');
+    expect(screen.queryByTestId('unlocked-plot-section-cabbage')).toBeNull();
+    await user.click(
+      within(screen.getByTestId('band-backyard')).getByRole('button', {
+        name: /Backyard/,
+      })
+    );
+    expect(
+      screen.getByTestId('unlocked-plot-section-cabbage')
+    ).toBeInTheDocument();
+  });
+
+  test('the Release button counts butterflies, then says Release when full', () => {
+    renderGame(busy);
+    expect(screen.getByTestId('release-have-cabbage')).toHaveTextContent(
+      /^Release$/
+    );
+    expect(screen.getByTestId('release-have-clover')).toHaveTextContent(/^1$/);
+    // Full buttons change colour.
+    expect(screen.getByTestId('move-kaleidoscope-cabbage')).toHaveClass(
+      'release-ready'
+    );
+    expect(screen.getByTestId('move-kaleidoscope-clover')).not.toHaveClass(
+      'release-ready'
+    );
+  });
+});
+
+describe('<GardenStrip />', () => {
+  test('sums up the garden in one line', () => {
+    render(
+      <GameProvider
+        initialState={{
+          plots: { cabbage: { unlocked: true, kaleidoscopes: 3 } },
+        }}
+        persist={false}
+        autoTick={false}
+      >
+        <GardenStrip />
+      </GameProvider>
+    );
+    const strip = screen.getByTestId('garden-strip');
+    expect(strip).toHaveTextContent('3 groups');
+    expect(strip.querySelectorAll('[data-sprite="cabbage"]')).toHaveLength(3);
+  });
+});
+
+describe('resource rates', () => {
+  test('a draining store says when it runs dry, in an amber chip', () => {
+    renderGame({
+      resources: { water: 10 },
+      plots: { cabbage: { unlocked: true, plants: 10 } },
+    });
+    expect(screen.getByTestId('rate-water')).toHaveClass('down');
+    expect(screen.getByTestId('rate-water')).toHaveTextContent(
+      /^▼ -[\d.]+\/s$/
+    );
+    expect(screen.getByTestId('outlook-water')).toHaveTextContent(/^empty in /);
+    expect(screen.getByTestId('outlook-water')).toHaveClass('soon');
+  });
+});
+
+describe('gnome jobs', () => {
+  test('each job says what it does and what one gnome makes', async () => {
+    const { user } = renderGame({
+      upgrades: ['gnomeVillage'],
+      plots: { cabbage: { unlocked: true } },
+    });
+    await openTab(user, 'Village');
+    const row = screen.getByTestId('job-composter');
+    expect(row).toHaveTextContent('Turns garden scraps into fertilizer.');
+    expect(screen.getByTestId('job-output-composter')).toHaveTextContent(
+      /🍂\/s each$/
+    );
+  });
+});

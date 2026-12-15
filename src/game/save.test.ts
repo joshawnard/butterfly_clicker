@@ -199,19 +199,36 @@ describe('sanitize', () => {
     expect(migrate({ version: 1 }, 1).settings).toEqual({
       numberFormat: 'short',
       textSize: 'compact',
+      collapsedBands: [],
     });
     expect(
       migrate(
         { version: 1, settings: { numberFormat: 'weird', textSize: 'huge' } },
         1
       ).settings
-    ).toEqual({ numberFormat: 'short', textSize: 'compact' });
+    ).toEqual({
+      numberFormat: 'short',
+      textSize: 'compact',
+      collapsedBands: [],
+    });
     expect(
       migrate(
         { version: 1, settings: { numberFormat: 'full', textSize: 'xlarge' } },
         1
       ).settings
-    ).toEqual({ numberFormat: 'full', textSize: 'xlarge' });
+    ).toEqual({ numberFormat: 'full', textSize: 'xlarge', collapsedBands: [] });
+  });
+
+  test('folded bands keep only real, unrepeated bands', () => {
+    expect(
+      migrate(
+        {
+          version: 4,
+          settings: { collapsedBands: ['backyard', 'nope', 'backyard', 3] },
+        },
+        1
+      ).settings.collapsedBands
+    ).toEqual(['backyard']);
   });
 
   test('non-objects give a fresh game', () => {

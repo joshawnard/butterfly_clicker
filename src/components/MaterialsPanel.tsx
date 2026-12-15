@@ -7,14 +7,16 @@ import {
   ResourceId,
   UPGRADES,
 } from '../game/config';
-import { formatRate } from '../game/format';
-import { isDiscovered, resourceCap, resourceRates } from '../game/selectors';
+import { isDiscovered, resourceCap, storageOutlook } from '../game/selectors';
 import ProgressBar from './ProgressBar';
+import RateChip, { SOON_SEC } from './RateChip';
 
 const MaterialRow = ({ id }: { id: ResourceId }) => {
   const { state, fmt } = useGame();
   const cap = resourceCap(state, id);
-  const rate = resourceRates(state)[id];
+  const outlook = storageOutlook(state, id);
+  const drainingSoon =
+    outlook.kind === 'draining' && outlook.seconds < SOON_SEC;
   const raw = RESOURCES[id].kind === 'raw';
   return (
     <div className="material" data-testid={`material-${id}`}>
@@ -32,12 +34,16 @@ const MaterialRow = ({ id }: { id: ResourceId }) => {
         <ProgressBar
           value={state.resources[id]}
           max={cap}
-          tone={raw ? 'var(--muted)' : 'var(--accent)'}
+          tone={
+            drainingSoon
+              ? 'var(--warn)'
+              : raw
+                ? 'var(--muted)'
+                : 'var(--accent)'
+          }
           label={`${RESOURCES[id].label} storage`}
         />
-        <small className={rate > 0 ? 'rate up' : 'rate'}>
-          {formatRate(rate)}/s
-        </small>
+        <RateChip id={id} />
       </div>
     </div>
   );

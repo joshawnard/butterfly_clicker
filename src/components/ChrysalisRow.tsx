@@ -16,15 +16,22 @@ const ChrysalisRow = ({ plot }: { plot: PlotId }) => {
   const { state, dispatch, fmt } = useGame();
   const [pops, setPops] = useState<{ key: number; text: string }[]>([]);
   const { chrysalises, readyIn } = state.plots[plot];
-  const shown = chrysalisesShown(chrysalises);
-  if (shown === 0) return null;
-  const [hanging, ready] = chrysalisSprites(plot);
+  // After a click, hold the row at exactly one fewer until the next is ready.
+  const [afterClick, setAfterClick] = useState<number | null>(null);
   const isReady = readyIn <= 0;
+  const shown = chrysalisesShown(chrysalises);
+  const hangingCount =
+    !isReady && afterClick !== null
+      ? Math.min(afterClick, shown)
+      : Math.max(0, shown - 1);
+  if (hangingCount === 0 && !isReady) return null;
+  const [hanging, ready] = chrysalisSprites(plot);
 
   const open = () => {
     const opened = Math.max(1, chrysalises * CHRYSALIS.clickShare);
     const bonus = CHRYSALIS.clickBonusSec * gardenIncome(state);
     dispatch({ type: 'OPEN_CHRYSALIS', plot });
+    setAfterClick(Math.max(0, shown - 1));
     setPops((p) => [
       ...p.slice(-2),
       {
@@ -36,6 +43,10 @@ const ChrysalisRow = ({ plot }: { plot: PlotId }) => {
 
   return (
     <div className="chrysalis-row" data-testid={`chrysalises-${plot}`}>
+      {/* The ready one hangs at the right end; opening it takes it off. */}
+      {Array.from({ length: hangingCount }, (_, i) => (
+        <CaterpillarSprite key={i} def={hanging} pixel={2.25} />
+      ))}
       {isReady && (
         <button
           aria-label={`Open a ready ${PLOTS[plot].butterfly} chrysalis`}
@@ -48,9 +59,6 @@ const ChrysalisRow = ({ plot }: { plot: PlotId }) => {
           <CaterpillarSprite def={ready} pixel={2.25} />
         </button>
       )}
-      {Array.from({ length: isReady ? shown - 1 : shown }, (_, i) => (
-        <CaterpillarSprite key={i} def={hanging} pixel={2.25} />
-      ))}
       {pops.map(({ key, text }) => (
         <span
           key={key}

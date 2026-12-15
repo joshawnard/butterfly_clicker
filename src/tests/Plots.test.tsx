@@ -50,9 +50,11 @@ describe('<Plots />', () => {
       await clickTimes(user, screen.getByTestId('buy-item-cabbage.seeds'), 3);
       await clickTimes(user, screen.getByTestId('plant-cabbage-seeds'), 3);
 
-      expect(screen.getByText('Plants: 3')).toBeInTheDocument();
+      expect(screen.getByTestId('plants-cabbage')).toHaveTextContent(
+        '3 plants'
+      );
       expect(screen.getByTestId('hatching-cabbage')).toHaveTextContent(
-        /^🐛 0 \/ 30 · chrysalises 0 · 🦋 0\.00\/s$/
+        /^0\.00\/s$/
       );
       expect(screen.getByTestId('caterpillars-cabbage').children).toHaveLength(
         0
@@ -65,7 +67,7 @@ describe('<Plots />', () => {
       });
 
       expect(
-        screen.getByText('Plant more Cabbage to get more caterpillars!')
+        screen.getByText('Full: plant more Cabbage for more.')
       ).toBeInTheDocument();
     });
   });
@@ -90,14 +92,15 @@ describe('<Plots />', () => {
     });
 
     const release = screen.getByTestId('move-kaleidoscope-cabbage');
-    expect(release).toHaveTextContent('Release 10');
+    expect(release).toHaveTextContent(/^Release$/);
     await user.click(release);
 
     const garden = screen.getByTestId('flower-garden');
     expect(within(garden).getByText('Cabbage White')).toBeInTheDocument();
     expect(garden).toHaveTextContent('Garden income 1');
     expect(garden.querySelector('[data-sprite="cabbage"]')).not.toBeNull();
-    expect(release).toHaveTextContent('Release 12');
+    // 10 left of the 12 the next group needs: the count, until it's full.
+    expect(release).toHaveTextContent(/^10$/);
     // Butterflies fly up out of the button. (jsdom fires no animationend,
     // so their cleanup is checked in the browser.)
     const flight = screen.getByTestId('release-flight-cabbage');
@@ -149,8 +152,9 @@ describe('<Plots />', () => {
     expect(sizes.size).toBe(3);
     // No chrysalises yet, so nothing emerging.
     expect(screen.getByTestId('hatching-clover')).toHaveTextContent(
-      /chrysalises 0 · 🦋 0\.00\/s$/
+      /^0\.00\/s$/
     );
+    expect(screen.queryByTestId('chrysalises-clover')).toBeNull();
   });
 
   test('chrysalises hang on the plot, and a ready one can be clicked open', async () => {
@@ -166,22 +170,28 @@ describe('<Plots />', () => {
       },
     });
     expect(screen.getByTestId('hatching-cabbage')).toHaveTextContent(
-      /chrysalises 40 · 🦋 2\.00\/s$/
+      /^2\.00\/s$/
     );
     expect(screen.getByTestId('garden-hatching')).toHaveTextContent(
       'Hatching 2.00 🦋/s'
     );
+    // Four drawn, the ready one at the right end...
     const row = screen.getByTestId('chrysalises-cabbage');
     expect(row.querySelectorAll('svg')).toHaveLength(4);
+    expect(row.lastElementChild).toBe(
+      screen.getByTestId('chrysalis-ready-cabbage')
+    );
     await user.click(
       screen.getByRole('button', {
         name: 'Open a ready Cabbage White chrysalis',
       })
     );
-    expect(screen.getByTestId('hatching-cabbage')).toHaveTextContent(
-      'chrysalises 32'
-    );
+    // ...and opening it takes exactly that one off.
+    expect(row.querySelectorAll('svg')).toHaveLength(3);
     expect(screen.queryByTestId('chrysalis-ready-cabbage')).toBeNull();
+    expect(screen.getByTestId('hatching-cabbage')).toHaveTextContent(
+      /^1\.60\/s$/
+    );
   });
 
   test('dry plots show a warning', () => {
@@ -228,9 +238,6 @@ describe('game loop', () => {
     await act(async () => {
       vi.advanceTimersByTime(5000);
     });
-    expect(screen.getByTestId('hatching-cabbage')).toHaveTextContent(
-      /^🐛 [1-9]/
-    );
     expect(
       screen.getByTestId('caterpillars-cabbage').children.length
     ).toBeGreaterThan(0);
