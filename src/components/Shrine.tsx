@@ -235,7 +235,7 @@ const Wonder = ({ deity }: { deity: DeityId }) => {
   );
 };
 
-/** Devotion titles, by level: one every few offerings. */
+/** Devotion titles, one per ten levels. */
 const DEVOTION_TITLES = [
   'Curious Visitor',
   'Occasional Offerer',
@@ -255,12 +255,15 @@ const Devotion = ({ deity }: { deity: DeityId }) => {
   const { state, dispatch } = useGame();
   const level = state.devotion.level;
   const cost = offeringCost(state);
+  const shownLevels = DEVOTION_LEVELS.filter((at) => at <= level + 20);
+  const hiddenLevels = DEVOTION_LEVELS.length - shownLevels.length;
   return (
     <section className="card devotion" data-testid="devotion">
       <div className="card-title-row">
         <h2 className="card-title">🙏 Devotion</h2>
         <span className="devotion-title" data-testid="devotion-level">
-          {DEVOTION_TITLES[level]} · {level}/{DEVOTION.maxLevel}
+          {DEVOTION_TITLES[Math.floor(level / 10)]} · {level}/
+          {DEVOTION.maxLevel}
         </span>
       </div>
       <ProgressBar
@@ -269,7 +272,12 @@ const Devotion = ({ deity }: { deity: DeityId }) => {
         tone="var(--butterfly)"
         label="Devotion"
       />
-      {cost ? (
+      {!state.devotion.complete ? (
+        <p className="hint" data-testid="devotion-locked">
+          Finish the {DEITIES[deity].wonder} and {DEITIES[deity].name} will
+          start accepting offerings.
+        </p>
+      ) : cost ? (
         <div className="devotion-offer">
           <button
             className="btn-primary"
@@ -288,7 +296,8 @@ const Devotion = ({ deity }: { deity: DeityId }) => {
         </p>
       )}
       <ul className="devotion-unlocks">
-        {DEVOTION_LEVELS.map((at) => {
+        {/* What's unlocked, plus the next two; the rest stay a surprise. */}
+        {shownLevels.map((at) => {
           const id = devotionUpgradeId(deity, at);
           const owned = hasUpgrade(state, id);
           return (
@@ -300,15 +309,16 @@ const Devotion = ({ deity }: { deity: DeityId }) => {
               <span className="devotion-at">Level {at}</span>{' '}
               <strong>{UPGRADES[id].label}</strong>
               <small> {UPGRADES[id].description}</small>
-              {owned
-                ? ' ✓'
-                : level >= at && (
-                    <small className="devotion-ready"> In Upgrades</small>
-                  )}
+              {owned && <span className="devotion-ready"> ✓</span>}
             </li>
           );
         })}
       </ul>
+      {hiddenLevels > 0 && (
+        <p className="hint devotion-more">
+          …and {hiddenLevels} more for the truly devoted.
+        </p>
+      )}
     </section>
   );
 };
@@ -337,8 +347,8 @@ const Shrine = () => {
           </div>
         </div>
       </section>
-      <Devotion deity={deity} />
       <Wonder deity={deity} />
+      <Devotion deity={deity} />
       <div className="renounce" data-testid="renounce">
         <ConfirmButton
           className="btn-small btn-ghost"

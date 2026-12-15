@@ -124,12 +124,32 @@ describe('gnome jobs', () => {
 describe('Flower Garden room', () => {
   test('shows groups against room, and warns when crowded', () => {
     renderGame({ plots: { cabbage: { unlocked: true, kaleidoscopes: 40 } } });
-    expect(screen.getByTestId('garden-room')).toHaveTextContent(
-      '40 / 25 groups'
+    expect(screen.getByTestId('garden-expand')).toHaveTextContent(
+      '40 / 25 groups · 15 earn half'
     );
     expect(screen.getByTestId('garden-crowded')).toHaveTextContent(
       'Crowded: 15 groups earn half'
     );
+  });
+
+  test('Expand is always there, and each one grows the garden', async () => {
+    const { user } = renderGame({
+      resources: { crystalis: 1e9 },
+      plots: { cabbage: { unlocked: true, kaleidoscopes: 40 } },
+    });
+    const expand = screen.getByTestId('expand-garden');
+    expect(expand).toHaveTextContent('Expand: Meadow Corner');
+    expect(screen.queryByTestId('garden-ground-0')).toBeNull();
+    await user.click(expand);
+    expect(screen.getByTestId('garden-ground-0')).toBeInTheDocument();
+    expect(screen.getByTestId('expand-garden')).toHaveTextContent(
+      'Expand: Hedgerow'
+    );
+    expect(screen.queryByTestId('garden-crowded')).toBeNull();
+    const scene = screen
+      .getByTestId('flower-garden')
+      .querySelector<HTMLElement>('.garden-scene')!;
+    expect(scene.style.getPropertyValue('--grown')).toBe('1');
   });
 
   test('no warning with room to spare', () => {

@@ -499,8 +499,9 @@ textarea {
 
 .garden-scene {
   position: relative;
-  /* Grows by up to 4rem as the swarm fills in (--fill is 0–1). */
-  height: calc(8.5rem + var(--fill, 0) * 4rem);
+  /* Grows by up to 4rem as the swarm fills in (--fill is 0–1), and by a
+     strip of ground for each expansion (--grown). */
+  height: calc(8.5rem + var(--fill, 0) * 4rem + var(--grown, 0) * 1.05rem);
   transition: height 0.6s ease;
   background: linear-gradient(var(--sky-top), var(--sky-bottom));
 }
@@ -1281,7 +1282,7 @@ textarea {
   }
 
   .garden-scene {
-    height: calc(7rem + var(--fill, 0) * 3rem);
+    height: calc(7rem + var(--fill, 0) * 3rem + var(--grown, 0) * 1.05rem);
   }
 }
 
@@ -2686,4 +2687,53 @@ textarea {
 .devotion-ready {
   color: var(--accent);
   font-weight: 700;
+}
+
+/* ---------- Garden expansions ---------- */
+/* Each expansion's strip of ground sits behind the last: higher, smaller
+   and a little hazier, and grows in when it's planted. */
+.garden-ground {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(1.55rem + var(--row) * 1.05rem);
+  overflow: hidden;
+  white-space: nowrap;
+  font-size: calc(1.05rem - var(--row) * 0.06rem);
+  letter-spacing: 0.25rem;
+  padding: 0 0.5rem;
+  opacity: calc(1 - var(--row) * 0.07);
+  transform-origin: bottom center;
+  animation: ground-grow 0.9s ease-out;
+  pointer-events: none;
+}
+
+@keyframes ground-grow {
+  from {
+    opacity: 0;
+    transform: scaleY(0.2) translateY(0.6rem);
+  }
+}
+
+.garden-expand {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem 0.75rem;
+  padding: 0.45rem 0.85rem 0;
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.garden-expand .btn-small {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .garden-ground {
+    animation: none;
+  }
 }

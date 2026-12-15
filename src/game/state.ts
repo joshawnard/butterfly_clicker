@@ -206,6 +206,8 @@ export interface GameState {
   hunger: HungerState;
   devotion: DevotionState;
   market: MarketState;
+  /** Times the Flower Garden has been expanded; each doubles its room. */
+  gardenExpansions: number;
   settings: Settings;
   /** ms timestamp of the last save; used for offline progress. */
   lastSaved: number | null;
@@ -261,6 +263,7 @@ export const createInitialState = (seed = Date.now()): GameState => ({
   hunger: fedHunger(),
   devotion: emptyDevotion(),
   market: emptyMarket(),
+  gardenExpansions: 0,
   settings: {
     numberFormat: 'short',
     textSize: 'compact',

@@ -19,9 +19,11 @@ import {
   mushroomUpgradeId,
   GROWTH,
   DEVOTION,
+  offeringNectarAt,
   roundPrice,
   EVENT_TUNING,
   GARDEN,
+  GARDEN_EXPANSIONS,
   JOBS,
   JOB_IDS,
   BaseResourceId,
@@ -495,9 +497,33 @@ export const gardenMultiplier = (state: GameState): number =>
   pollinatorMultiplier(state) *
   crowdingFactor(state);
 
-/** Butterfly groups the Flower Garden has room for. */
+/** Butterfly groups the Flower Garden has room for: doubled per expansion. */
 export const gardenRoom = (state: GameState): number =>
-  modified(state, 'gardenRoom', GARDEN.baseRoom);
+  GARDEN.baseRoom * 2 ** state.gardenExpansions;
+
+const ROMAN = ['II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
+
+/** Expansion number n (0 is the first): its name and Nectar price. */
+export const gardenExpansion = (n: number): { label: string; cost: Cost } => {
+  const named = GARDEN_EXPANSIONS[n];
+  const priceOf = (i: number) =>
+    PLOTS[PLOT_IDS[GARDEN_EXPANSIONS[i].priceAt - 1]].unlockCost / 4;
+  if (named) {
+    return { label: named.label, cost: { crystalis: roundPrice(priceOf(n)) } };
+  }
+  const last = GARDEN_EXPANSIONS.length - 1;
+  const extra = n - last;
+  return {
+    label: `${GARDEN_EXPANSIONS[last].label} ${ROMAN[extra - 1] ?? extra + 1}`,
+    cost: {
+      crystalis: roundPrice(priceOf(last) * GARDEN.lateGrowth ** extra),
+    },
+  };
+};
+
+/** The next expansion: always on offer, whatever you've unlocked. */
+export const nextExpansion = (state: GameState) =>
+  gardenExpansion(state.gardenExpansions);
 
 /**
  * Groups past the room earn only GARDEN.crowdedShare, so the whole garden
@@ -666,16 +692,24 @@ export const storageOutlook = (
   return { kind: 'steady', seconds: Infinity };
 };
 
-/** What the next offering to your deity costs, or null at the top level. */
+/**
+ * What the next offering to your deity costs: null before their wonder is
+ * finished, and at the top level.
+ */
 export const offeringCost = (state: GameState): Cost | null => {
   const deity = state.devotion.deity;
-  if (!deity || state.devotion.level >= DEVOTION.maxLevel) return null;
-  return Object.fromEntries(
-    Object.entries(DEVOTION.firstOffering[deity]).map(([id, n]) => [
-      id,
-      roundPrice((n as number) * DEVOTION.growth ** state.devotion.level),
-    ])
-  );
+  if (!deity || !state.devotion.complete) return null;
+  const level = state.devotion.level;
+  if (level >= DEVOTION.maxLevel) return null;
+  const nectar = offeringNectarAt(level);
+  if (deity === 'sun') {
+    return { crystalis: roundPrice(nectar * DEVOTION.sunNectarMult) };
+  }
+  const own = Object.entries(DEVOTION.firstResource[deity]!).map(([id, n]) => [
+    id,
+    roundPrice((n as number) * DEVOTION.resourceGrowth ** level),
+  ]);
+  return { crystalis: nectar, ...Object.fromEntries(own) };
 };
 
 // -------------------------------------------------------- shop listings
@@ -691,10 +725,13 @@ export const buildingCost = (state: GameState, id: BuildingId): Cost =>
 export const availableBuildings = (state: GameState): BuildingId[] =>
   BUILDING_IDS.filter((id) => meetsRequirement(state, BUILDINGS[id].requires));
 
+/** Upgrades on sale. Devotion upgrades aren't: offerings grant them. */
 export const availableUpgrades = (state: GameState): UpgradeId[] =>
   UPGRADE_IDS.filter(
     (id) =>
-      !hasUpgrade(state, id) && meetsRequirement(state, UPGRADES[id].requires)
+      !UPGRADES[id].devotion &&
+      !hasUpgrade(state, id) &&
+      meetsRequirement(state, UPGRADES[id].requires)
   );
 
 export type UpgradeGroup = ResourceId | 'species' | 'mushroomKinds' | 'wonder';

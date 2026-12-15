@@ -5,6 +5,9 @@ import {
   BuildingId,
   CHRYSALIS,
   DEVOTION,
+  DEVOTION_LEVELS,
+  DevotionLevel,
+  devotionUpgradeId,
   MARKET,
   TradeGood,
   Cost,
@@ -37,6 +40,8 @@ import {
   marketStock,
   maxBuy,
   maxSell,
+  nextExpansion,
+  gardenRoom,
   offeringCost,
   nectarIncome,
   sellPrice,
@@ -67,6 +72,8 @@ export type GameAction =
   | { type: 'RELEASE'; plot: PlotId }
   /** Release every group every plot can afford. */
   | { type: 'RELEASE_ALL' }
+  /** Expand the Flower Garden, doubling its room. */
+  | { type: 'EXPAND_GARDEN' }
   | { type: 'TOGGLE_BAND'; band: BandId }
   /** Click a plot's ready chrysalis open early. */
   | { type: 'OPEN_CHRYSALIS'; plot: PlotId }
@@ -299,6 +306,24 @@ export const gameReducer = (
       );
     }
 
+    case 'EXPAND_GARDEN': {
+      const { label, cost } = nextExpansion(state);
+      if (!canAfford(state, cost)) {
+        return notAffordable(state, `the ${label}`, cost);
+      }
+      const next = {
+        ...spend(state, cost),
+        gardenExpansions: state.gardenExpansions + 1,
+      };
+      return finish(
+        withLog(
+          next,
+          'event',
+          `🌼 The garden grows: the ${label} is planted. Room for ${formatNumber(gardenRoom(next))} groups.`
+        )
+      );
+    }
+
     case 'RELEASE_ALL': {
       let next = state;
       for (const plot of PLOT_IDS) {
@@ -460,13 +485,21 @@ export const gameReducer = (
         '{gift}',
         describeCost(cost)
       );
-      return finish(
-        withLog(
-          { ...spend(state, cost), devotion: { ...state.devotion, level } },
-          'event',
-          `🙏 ${line} Devotion ${level}/${DEVOTION.maxLevel}.`
-        )
+      let next = withLog(
+        { ...spend(state, cost), devotion: { ...state.devotion, level } },
+        'event',
+        `🙏 ${line} Devotion ${level}/${DEVOTION.maxLevel}.`
       );
+      // Every 10 levels, the deity's upgrade arrives on its own.
+      if ((DEVOTION_LEVELS as readonly number[]).includes(level)) {
+        const id = devotionUpgradeId(deity, level as DevotionLevel);
+        next = withLog(
+          { ...next, upgrades: [...next.upgrades, id] },
+          'event',
+          `✨ ${DEITIES[deity].name} grants ${UPGRADES[id].label}! ${UPGRADES[id].description}`
+        );
+      }
+      return finish(next);
     }
 
     case 'RENOUNCE_DEITY': {

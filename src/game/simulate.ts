@@ -52,6 +52,8 @@ import {
   speciesIncomePerGroup,
   gardenMultiplier,
   caterpillarCap,
+  gardenRoom,
+  totalKaleidoscopes,
 } from './selectors';
 import { GameState, createInitialState } from './state';
 import { advanceBy } from './tick';
@@ -379,6 +381,12 @@ const shop = (start: GameState, deity: DeityId = 'sun'): GameState => {
       if (!UPGRADES[id].species && id !== 'tradingPost') {
         state = tryUpgrade(state, id);
       }
+    }
+
+    // Keep the garden roomy: expand once it's four-fifths full.
+    if (totalKaleidoscopes(state) >= gardenRoom(state) * 0.8) {
+      const next = gameReducer(state, { type: 'EXPAND_GARDEN' });
+      if (next.gardenExpansions > state.gardenExpansions) state = next;
     }
 
     // The single best payback among plants, species upgrades and Lenses.

@@ -15,6 +15,8 @@ import {
   BUFFS,
   CHRYSALIS,
   DEVOTION,
+  DEVOTION_LEVELS,
+  devotionUpgradeId,
   MARKET,
   RESOURCE_IDS,
   TRADE_GOODS,
@@ -22,6 +24,7 @@ import {
   UPGRADE_IDS,
   WONDER,
   BuildingId,
+  UPGRADES,
   UpgradeId,
 } from './config';
 import { DEITY_IDS, DeityId } from './deities';
@@ -199,11 +202,14 @@ export const sanitize = (state: GameState): GameState => {
     },
     jobs: cleanRecord(JOB_IDS, state.jobs),
     buildings: cleanRecord(BUILDING_IDS, state.buildings),
-    upgrades: withWorkshopCrafts(
-      [...new Set(state.upgrades ?? [])].filter((id) =>
-        (UPGRADE_IDS as readonly string[]).includes(id)
+    upgrades: withDevotionUpgrades(
+      withWorkshopCrafts(
+        [...new Set(state.upgrades ?? [])].filter((id) =>
+          (UPGRADE_IDS as readonly string[]).includes(id)
+        ),
+        state.buildings
       ),
-      state.buildings
+      cleanDevotion(state.devotion)
     ),
     achievements: [...new Set(state.achievements ?? [])].filter(
       (id): id is AchievementId =>
@@ -216,6 +222,7 @@ export const sanitize = (state: GameState): GameState => {
     log: Array.isArray(state.log) ? state.log : [],
     devotion: cleanDevotion(state.devotion),
     market: cleanMarket(state.market),
+    gardenExpansions: Math.min(60, Math.floor(num(state.gardenExpansions))),
     rngSeed: num(state.rngSeed, fresh.rngSeed) >>> 0,
     offlineSummary: null,
     lastFind: null,
@@ -242,6 +249,19 @@ const cleanMarket = (m: Partial<MarketState> | undefined): MarketState => {
     nextShift: clamp(m.nextShift, 0, MARKET.shiftSec, MARKET.shiftSec),
     trades: Math.floor(num(m.trades)),
   };
+};
+
+/** Devotion upgrades match the level: earned ones kept, unearned ones gone. */
+const withDevotionUpgrades = (
+  upgrades: UpgradeId[],
+  devotion: DevotionState
+): UpgradeId[] => {
+  const earned: UpgradeId[] = devotion.deity
+    ? DEVOTION_LEVELS.filter((at) => devotion.level >= at).map((at) =>
+        devotionUpgradeId(devotion.deity!, at)
+      )
+    : [];
+  return [...upgrades.filter((id) => !UPGRADES[id].devotion), ...earned];
 };
 
 const isDeity = (v: unknown): v is DeityId =>
