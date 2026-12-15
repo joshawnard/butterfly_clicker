@@ -35,6 +35,7 @@ import {
   TEXT_SIZES,
   DevotionState,
   MarketState,
+  THEMES,
   createInitialState,
   emptyDevotion,
   emptyMarket,
@@ -183,6 +184,9 @@ export const sanitize = (state: GameState): GameState => {
       )
         ? state.settings.textSize
         : fresh.settings.textSize,
+      theme: (THEMES as readonly string[]).includes(state.settings?.theme)
+        ? state.settings.theme
+        : 'auto',
       collapsedBands: [
         ...new Set(
           (Array.isArray(state.settings?.collapsedBands)

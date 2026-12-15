@@ -200,6 +200,7 @@ describe('sanitize', () => {
       numberFormat: 'short',
       textSize: 'compact',
       collapsedBands: [],
+      theme: 'auto',
     });
     expect(
       migrate(
@@ -210,13 +211,28 @@ describe('sanitize', () => {
       numberFormat: 'short',
       textSize: 'compact',
       collapsedBands: [],
+      theme: 'auto',
     });
     expect(
       migrate(
         { version: 1, settings: { numberFormat: 'full', textSize: 'xlarge' } },
         1
       ).settings
-    ).toEqual({ numberFormat: 'full', textSize: 'xlarge', collapsedBands: [] });
+    ).toEqual({
+      numberFormat: 'full',
+      textSize: 'xlarge',
+      collapsedBands: [],
+      theme: 'auto',
+    });
+  });
+
+  test('the theme keeps light or dark, and anything else is auto', () => {
+    const theme = (value: unknown) =>
+      migrate({ version: 4, settings: { theme: value } }, 1).settings.theme;
+    expect(theme('dark')).toBe('dark');
+    expect(theme('light')).toBe('light');
+    expect(theme('neon')).toBe('auto');
+    expect(theme(undefined)).toBe('auto');
   });
 
   test('folded bands keep only real, unrepeated bands', () => {

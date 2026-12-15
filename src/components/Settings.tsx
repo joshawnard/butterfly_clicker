@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 
 import { useGame } from '../useGame';
 import { clearSave, exportSave, importSave } from '../game/save';
-import { TextSize } from '../game/state';
+import { TextSize, Theme } from '../game/state';
 
 const Settings = () => {
   const { state, dispatch, save } = useGame();
@@ -31,6 +31,20 @@ const Settings = () => {
   return (
     <section className="card settings" data-testid="settings">
       <h2 className="card-title">Settings</h2>
+
+      <label className="field">
+        Theme{' '}
+        <select
+          value={state.settings.theme}
+          onChange={(e) =>
+            dispatch({ type: 'SET_THEME', value: e.target.value as Theme })
+          }
+        >
+          <option value="auto">Auto (match your device)</option>
+          <option value="light">Light</option>
+          <option value="dark">Dark</option>
+        </select>
+      </label>
 
       <label className="field">
         Text size{' '}

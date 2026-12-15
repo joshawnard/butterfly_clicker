@@ -45,6 +45,17 @@ const TEXT_SCALE: Record<TextSize, string> = {
 };
 
 /** Everything is sized in rem, so the root font size scales the whole UI. */
+/** Light, dark or the device's choice, as data-theme on the page root. */
+const useTheme = () => {
+  const { state } = useGame();
+  const theme = state.settings.theme;
+  useEffect(() => {
+    const root = document.documentElement;
+    if (theme === 'auto') delete root.dataset.theme;
+    else root.dataset.theme = theme;
+  }, [theme]);
+};
+
 const useTextSize = () => {
   const { state } = useGame();
   const size = state.settings.textSize;
@@ -197,6 +208,7 @@ const useScrolledPast = () => {
 
 const Game = () => {
   useTextSize();
+  useTheme();
   const tabs = useTabs().filter((t) => t.visible);
   const [selected, setSelected] = useState<TabId>('garden');
   const active = tabs.some((t) => t.id === selected) ? selected : 'garden';
