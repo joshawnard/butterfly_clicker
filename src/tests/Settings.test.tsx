@@ -83,6 +83,19 @@ describe('<Settings />', () => {
     expect(amountOf('fertilizer')).toHaveTextContent(/^12,345$/);
   });
 
+  test('the theme setting picks light or dark, or follows the device', async () => {
+    const { user } = renderGame();
+    expect(document.documentElement.dataset.theme).toBeUndefined();
+    const settings = await openSettings(user);
+    const select = within(settings).getByRole('combobox', { name: /Theme/ });
+    await user.selectOptions(select, 'dark');
+    expect(document.documentElement.dataset.theme).toBe('dark');
+    await user.selectOptions(select, 'light');
+    expect(document.documentElement.dataset.theme).toBe('light');
+    await user.selectOptions(select, 'auto');
+    expect(document.documentElement.dataset.theme).toBeUndefined();
+  });
+
   test('text size scales the root font and defaults to compact', async () => {
     const { user } = renderGame();
     expect(document.documentElement.style.fontSize).toBe('81.25%');

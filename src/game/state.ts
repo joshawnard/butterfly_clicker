@@ -173,7 +173,12 @@ export interface Settings {
   textSize: TextSize;
   /** Bands of species folded to a one-line summary. */
   collapsedBands: BandId[];
+  /** Light or dark colours; auto follows the device. */
+  theme: Theme;
 }
+
+export const THEMES = ['auto', 'light', 'dark'] as const;
+export type Theme = (typeof THEMES)[number];
 
 export interface GameState {
   version: number;
@@ -257,6 +262,7 @@ export const createInitialState = (seed = Date.now()): GameState => ({
     numberFormat: 'short',
     textSize: 'compact',
     collapsedBands: [],
+    theme: 'auto',
   },
   lastSaved: null,
   offlineSummary: null,

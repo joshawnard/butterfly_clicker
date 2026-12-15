@@ -26,8 +26,10 @@
   color-scheme: light;
 }
 
+/* Dark colours: when the device prefers dark (unless Light is picked in
+   Settings), or whenever Dark is picked. */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme='light']) {
     --bg: #121811;
     --surface: #1a2219;
     --surface-2: #212b1f;
@@ -52,6 +54,32 @@
     --shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
     color-scheme: dark;
   }
+}
+
+:root[data-theme='dark'] {
+  --bg: #121811;
+  --surface: #1a2219;
+  --surface-2: #212b1f;
+  --border: #2f3b2c;
+  --text: #e6eee1;
+  --muted: #9aa894;
+  --accent: #5fb37f;
+  --accent-strong: #7cc99a;
+  --accent-soft: #213325;
+  --butterfly: #a78bfa;
+  --butterfly-soft: #2a2340;
+  --caterpillar: #86c26b;
+  --crystalis: #a78bfa;
+  --fertilizer: #c08a55;
+  --water: #5aa9ec;
+  --mushrooms: #e0876a;
+  --warn: #f59e0b;
+  --warn-soft: #33270f;
+  --danger: #f97316;
+  --sky-top: #1d2c44;
+  --sky-bottom: #1d2a1b;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+  color-scheme: dark;
 }
 
 body {
@@ -1419,10 +1447,15 @@ textarea {
 }
 
 @media (prefers-color-scheme: dark) {
-  .band-badge {
+  :root:not([data-theme='light']) .band-badge {
     background: color-mix(in srgb, var(--band-fg) 25%, transparent);
     color: color-mix(in srgb, var(--band-fg) 40%, white);
   }
+}
+
+:root[data-theme='dark'] .band-badge {
+  background: color-mix(in srgb, var(--band-fg) 25%, transparent);
+  color: color-mix(in srgb, var(--band-fg) 40%, white);
 }
 
 .habitat {
