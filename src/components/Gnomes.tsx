@@ -9,6 +9,7 @@ import {
   hasUpgrade,
   hireCost,
   housing,
+  jobOutputLabel,
   jobSlots,
   mushroomBalance,
   settlementTitle,
@@ -26,8 +27,14 @@ export const JobRow = ({ job }: { job: JobId }) => {
   const label = def.label;
 
   return (
-    <tr data-testid={`job-${job}`} title={def.description}>
-      <td>{label}</td>
+    <tr data-testid={`job-${job}`}>
+      <td className="job-name">
+        <div>{label}</div>
+        <small className="job-desc">{def.description}</small>
+        <small className="job-output" data-testid={`job-output-${job}`}>
+          {jobOutputLabel(state, job)}
+        </small>
+      </td>
       <td>
         <button
           aria-label={`Remove ${label}`}

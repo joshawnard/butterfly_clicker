@@ -19,6 +19,7 @@ import {
   UpgradeId,
 } from './config';
 import { DeityId } from './deities';
+import { BandId } from './species';
 
 export const SAVE_VERSION = 4;
 
@@ -170,6 +171,8 @@ export type TextSize = (typeof TEXT_SIZES)[number];
 export interface Settings {
   numberFormat: 'short' | 'full';
   textSize: TextSize;
+  /** Bands of species folded to a one-line summary. */
+  collapsedBands: BandId[];
 }
 
 export interface GameState {
@@ -250,7 +253,11 @@ export const createInitialState = (seed = Date.now()): GameState => ({
   hunger: fedHunger(),
   devotion: emptyDevotion(),
   market: emptyMarket(),
-  settings: { numberFormat: 'short', textSize: 'compact' },
+  settings: {
+    numberFormat: 'short',
+    textSize: 'compact',
+    collapsedBands: [],
+  },
   lastSaved: null,
   offlineSummary: null,
 });

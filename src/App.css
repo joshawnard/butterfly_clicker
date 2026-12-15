@@ -313,7 +313,7 @@ textarea {
 
 .resource-card {
   display: grid;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 0.3rem 0.5rem;
   padding: 0.5rem 0.6rem;
@@ -350,6 +350,7 @@ textarea {
 
 /* The headline total gets its own line, big enough to watch it climb. */
 .resource-amount-long {
+  grid-column: 1 / -1;
   margin: 0.1rem 0 0.15rem;
   font-size: 1.35rem;
   line-height: 1.15;
@@ -453,7 +454,7 @@ textarea {
 
 .material-sub {
   display: grid;
-  grid-template-columns: 1fr 3.2rem;
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: 0.5rem;
   align-items: center;
   text-align: right;
@@ -726,9 +727,7 @@ textarea {
 }
 
 .plot-title .species {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.2rem;
+  display: block;
 }
 
 .species-unknown {
@@ -2155,14 +2154,426 @@ textarea {
 }
 
 .chrysalis-pop {
-  left: 0.5rem;
+  top: -0.4rem;
+  right: 0;
+  left: auto;
+  z-index: 2;
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
   color: var(--butterfly);
   white-space: nowrap;
-  font-size: 0.85rem;
+  font-size: 0.9rem;
+  /* Long enough to read: rises, holds, then fades. */
+  animation: chrysalis-pop 2.4s ease-out forwards;
+}
+
+@keyframes chrysalis-pop {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0.3rem);
+  }
+  10% {
+    opacity: 1;
+    transform: translate(0, -0.6rem);
+  }
+  75% {
+    opacity: 1;
+    transform: translate(0, -1rem);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(0, -1.6rem);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .chrysalis-ready {
     animation: none;
   }
+}
+
+/* ---------- Garden tab: toolbar, rows, folding bands ---------- */
+.plots-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-bottom: 0.6rem;
+}
+
+.release-all-wrap {
+  position: relative;
+}
+
+.release-all-pop {
+  color: var(--butterfly);
+  white-space: nowrap;
+}
+
+.plot {
+  position: relative;
+}
+
+.band-toggle {
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  text-transform: inherit;
+  letter-spacing: inherit;
+  font-weight: 700;
+  color: inherit;
+  cursor: pointer;
+}
+
+.band-summary {
+  font-size: 0.8rem;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--muted);
+}
+
+.band-needs {
+  color: #b87510;
+  font-weight: 600;
+}
+
+.band-folded {
+  padding-bottom: 0.2rem;
+}
+
+/* Tabs stay reachable, with the garden strip above them once you scroll. */
+.sticky-head {
+  position: sticky;
+  top: var(--topbar-h, 3.6rem);
+  z-index: 5;
+  display: grid;
+  gap: 0.3rem;
+  margin: 0 -0.25rem;
+  padding: 0.25rem 0.25rem 0;
+  background: var(--bg);
+}
+
+.garden-strip-float {
+  position: absolute;
+  background: var(--surface);
+  top: calc(100% + 0.3rem);
+  left: 0.25rem;
+  right: 0.25rem;
+  box-shadow: var(--shadow);
+  border-radius: var(--radius);
+  animation: strip-in 0.2s ease-out;
+}
+
+@keyframes strip-in {
+  from {
+    opacity: 0;
+    transform: translateY(-0.4rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .garden-strip-float {
+    animation: none;
+  }
+}
+
+.garden-strip {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  height: 2.6rem;
+  padding: 0 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: linear-gradient(90deg, var(--sky-top), var(--sky-bottom));
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.garden-strip-stats {
+  flex: none;
+  white-space: nowrap;
+}
+
+.garden-strip-stats strong {
+  color: var(--butterfly);
+}
+
+.garden-strip-sky {
+  position: relative;
+  flex: 1;
+  height: 100%;
+  overflow: hidden;
+}
+
+.strip-sprite {
+  position: absolute;
+  top: 0.55rem;
+  animation: strip-flutter 5s ease-in-out infinite;
+}
+
+@keyframes strip-flutter {
+  0%,
+  100% {
+    transform: translate(0, 0);
+  }
+  50% {
+    transform: translate(12px, -4px);
+  }
+}
+
+.garden-strip-badges {
+  display: flex;
+  flex: none;
+  gap: 0.3rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .strip-sprite {
+    animation: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .garden-strip-badges {
+    display: none;
+  }
+}
+
+/* Rates read at a glance: a coloured chip and where the store is heading. */
+.rate-wrap {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.35rem;
+  min-width: 0;
+}
+
+.rate-chip,
+.outlook {
+  white-space: nowrap;
+}
+
+/* In narrow columns the outlook sits under the chip. */
+.resource-meta .rate-wrap,
+.material-sub .rate-wrap {
+  display: grid;
+  justify-items: start;
+}
+
+.material-sub .rate-wrap {
+  justify-items: end;
+}
+
+.resource-meta {
+  min-width: 0;
+}
+
+.rate-chip {
+  padding: 0 0.35rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--muted) 12%, transparent);
+  font-weight: 600;
+}
+
+.rate-chip.up {
+  color: #2f7d32;
+  background: color-mix(in srgb, #2f7d32 14%, transparent);
+}
+
+.rate-chip.down {
+  color: var(--warn);
+  background: color-mix(in srgb, var(--warn) 14%, transparent);
+}
+
+.outlook {
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.outlook.soon {
+  color: var(--warn);
+  font-weight: 700;
+}
+
+.outlook.is-full {
+  color: #2f7d32;
+}
+
+/* Each job says what it does, and what one gnome makes right now. */
+.job-name {
+  display: grid;
+  gap: 0.05rem;
+  padding-right: 0.5rem;
+}
+
+.job-desc {
+  color: var(--muted);
+  line-height: 1.25;
+}
+
+.job-output {
+  color: var(--accent);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Compact plot cards ---------- */
+/* Seed and Plant side by side; the Plant button keeps its note small. */
+.plot-actions {
+  display: flex;
+  gap: 0.35rem;
+  align-items: stretch;
+}
+
+.plot-actions > .btn-small {
+  flex: none;
+  white-space: nowrap;
+}
+
+.plot-actions .plant-btn {
+  flex: 1;
+  min-width: 0;
+  padding: 0.25rem 0.45rem;
+  gap: 0;
+  font-size: 0.85rem;
+  line-height: 1.2;
+}
+
+.plot-actions .plant-btn small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.75rem;
+}
+
+/* Caterpillars and chrysalises share one line under the plants. */
+/* Chrysalises hang on their own row; caterpillars sit just above Release. */
+.critters {
+  display: grid;
+  gap: 0.3rem;
+  min-height: 1.4rem;
+}
+
+.critters .chrysalis-row {
+  gap: 0.1rem 0.3rem;
+}
+
+.plot-hint {
+  margin: 0;
+  font-size: 0.8rem;
+}
+
+/* The Release button fills as butterflies gather toward the next group. */
+.release-fill {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.5rem;
+  background: linear-gradient(
+    90deg,
+    var(--butterfly) var(--fill),
+    color-mix(in srgb, var(--butterfly) 35%, var(--surface)) var(--fill)
+  );
+}
+
+.release-fill:disabled {
+  opacity: 1;
+  color: #fff;
+}
+
+.release-fill > span {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.release {
+  gap: 0.2rem;
+}
+
+.plant-count {
+  font-size: 0.9rem;
+}
+
+.plant-count strong {
+  font-size: 1.35rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.critters {
+  margin-top: auto;
+}
+
+.species-rate {
+  margin-left: 0.2rem;
+  color: var(--muted);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* A card's head: the host plant and its name, then the butterfly and its. */
+.plot-head-rows {
+  display: grid;
+  gap: 0.15rem;
+}
+
+.plot-name-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+/* Both sprites sit in the same centred box, so the names line up. */
+.plot-name-sprite {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 30px;
+  height: 30px;
+}
+
+.plot-name-row h3 {
+  margin: 0;
+}
+
+.plot-name-row .band-badge {
+  margin-left: auto;
+  align-self: center;
+}
+
+.plot-name-row.species {
+  color: var(--butterfly);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.plot-name-row.species .species-rate {
+  margin-left: auto;
+}
+
+.release-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.release-label .bsprite {
+  display: block;
+}
+
+/* Full: a group is ready, so the button changes colour to say so. */
+.release-fill.release-ready {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.release-fill.release-ready:hover:not(:disabled) {
+  background: var(--accent);
+  filter: brightness(1.1);
 }

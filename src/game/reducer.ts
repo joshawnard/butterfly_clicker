@@ -11,6 +11,7 @@ import {
   JOB_IDS,
   JobId,
   PLOTS,
+  PLOT_IDS,
   PlotId,
   RESOURCES,
   ResourceId,
@@ -19,6 +20,7 @@ import {
   wonderUpgradeId,
 } from './config';
 import { DEITIES, DeityId } from './deities';
+import { BandId } from './species';
 import { checkAchievements } from './achievements';
 import { formatNumber } from './format';
 import { withLog } from './log';
@@ -61,6 +63,9 @@ export type GameAction =
   | { type: 'BUY_SEED'; plot: PlotId }
   | { type: 'PLANT'; plot: PlotId }
   | { type: 'RELEASE'; plot: PlotId }
+  /** Release every group every plot can afford. */
+  | { type: 'RELEASE_ALL' }
+  | { type: 'TOGGLE_BAND'; band: BandId }
   /** Click a plot's ready chrysalis open early. */
   | { type: 'OPEN_CHRYSALIS'; plot: PlotId }
   | { type: 'HIRE_GNOME' }
@@ -289,6 +294,23 @@ export const gameReducer = (
       );
     }
 
+    case 'RELEASE_ALL': {
+      let next = state;
+      for (const plot of PLOT_IDS) {
+        if (!next.plots[plot].unlocked) continue;
+        for (let guard = 0; guard < 1_000; guard++) {
+          const p = next.plots[plot];
+          const cost = releaseCost(next, plot);
+          if (Math.floor(p.butterflies) < cost) break;
+          next = updatePlot(next, plot, {
+            butterflies: p.butterflies - cost,
+            kaleidoscopes: p.kaleidoscopes + 1,
+          });
+        }
+      }
+      return next === state ? state : finish(next);
+    }
+
     case 'HIRE_GNOME': {
       if (!hasUpgrade(state, 'gnomeVillage')) return state;
       if (state.population >= housing(state)) {
@@ -466,6 +488,19 @@ export const gameReducer = (
         ...state,
         settings: { ...state.settings, textSize: action.value },
       };
+
+    case 'TOGGLE_BAND': {
+      const folded = state.settings.collapsedBands;
+      return {
+        ...state,
+        settings: {
+          ...state.settings,
+          collapsedBands: folded.includes(action.band)
+            ? folded.filter((b) => b !== action.band)
+            : [...folded, action.band],
+        },
+      };
+    }
 
     case 'MARK_SAVED':
       return { ...state, lastSaved: action.at };

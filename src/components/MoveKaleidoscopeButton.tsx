@@ -3,12 +3,13 @@ import React, { useState } from 'react';
 import { useGame } from '../useGame';
 import { PlotId } from '../game/config';
 import {
+  butterflyRate,
   gardenMultiplier,
   releaseCost,
   speciesIncomePerGroup,
 } from '../game/selectors';
 import ButterflySprite from './ButterflySprite';
-import ProgressBar from './ProgressBar';
+import TickingNumber from './TickingNumber';
 
 /** Butterflies that fly up out of the button on each release. */
 const FLYERS = [-56, -26, 4, 30, 58];
@@ -29,22 +30,34 @@ const MoveKaleidoscopeButton = ({ plot }: { plot: PlotId }) => {
 
   return (
     <div className="release">
-      <ProgressBar
-        value={have}
-        max={cost}
-        tone="var(--butterfly)"
-        label="Butterflies toward the next release"
-      />
       <div className="release-launch">
         <button
-          className="btn-primary release-btn"
+          className={`btn-primary release-btn release-fill${have >= cost ? ' release-ready' : ''}`}
           data-testid={`move-kaleidoscope-${plot}`}
           disabled={have < cost}
           onClick={release}
-          title="Move a group of butterflies to the Flower Garden"
+          style={
+            {
+              '--fill': `${Math.min(100, (have / Math.max(1, cost)) * 100)}%`,
+            } as React.CSSProperties
+          }
+          title={`${fmt(have)} of ${fmt(cost)} butterflies for the next group. Each group earns ${fmt(income)} Nectar/s in the Flower Garden.`}
           type="button"
         >
-          Release {fmt(cost)} 🦋
+          {/* Butterflies on hand tick up; once a group's worth is in, it
+              says Release. */}
+          <span className="release-label" data-testid={`release-have-${plot}`}>
+            {have >= cost ? (
+              'Release'
+            ) : (
+              <TickingNumber
+                value={state.plots[plot].butterflies}
+                rate={butterflyRate(state, plot)}
+                format={fmt}
+              />
+            )}
+            <ButterflySprite id={plot} pixel={1} />
+          </span>
         </button>
         {flights.map((key) => (
           <span
@@ -75,7 +88,6 @@ const MoveKaleidoscopeButton = ({ plot }: { plot: PlotId }) => {
           </span>
         ))}
       </div>
-      <small className="hint">Each group earns {fmt(income)} Nectar/s</small>
     </div>
   );
 };

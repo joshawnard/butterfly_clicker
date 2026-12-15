@@ -2,14 +2,15 @@ import React, { useState } from 'react';
 
 import { useGame } from '../useGame';
 import { BASE_RESOURCE_IDS, BaseResourceId, RESOURCES } from '../game/config';
-import { formatRate } from '../game/format';
 import {
   clickPower,
   gatherPower,
   resourceCap,
   resourceRates,
+  storageOutlook,
 } from '../game/selectors';
 import ProgressBar from './ProgressBar';
+import RateChip, { SOON_SEC } from './RateChip';
 import TickingNumber from './TickingNumber';
 
 const TONES: Record<BaseResourceId, string> = {
@@ -44,6 +45,9 @@ const ResourceCard = ({ id }: { id: BaseResourceId }) => {
   const cap = resourceCap(state, id);
   const rate = resourceRates(state)[id];
   const full = amount >= cap;
+  const outlook = storageOutlook(state, id);
+  const drainingSoon =
+    outlook.kind === 'draining' && outlook.seconds < SOON_SEC;
   const perClick = gatherPower(state, id);
 
   const mine = () => {
@@ -86,7 +90,7 @@ const ResourceCard = ({ id }: { id: BaseResourceId }) => {
         <ProgressBar
           value={amount}
           max={cap}
-          tone={TONES[id]}
+          tone={drainingSoon ? 'var(--warn)' : TONES[id]}
           label={`${label} storage`}
         />
       )}
@@ -95,12 +99,7 @@ const ResourceCard = ({ id }: { id: BaseResourceId }) => {
           {Number.isFinite(cap) ? `/ ${fmt(cap)}` : 'no limit'}
           {full && ' full'}
         </span>
-        <span
-          className={rate > 0 ? 'rate up' : rate < 0 ? 'rate down' : 'rate'}
-          data-testid={`rate-${id}`}
-        >
-          {formatRate(rate)}/s
-        </span>
+        <RateChip id={id} brief />
       </div>
       <button
         aria-label={`${VERBS[id]} ${label}`}

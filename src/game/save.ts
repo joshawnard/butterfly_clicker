@@ -24,6 +24,7 @@ import {
   UpgradeId,
 } from './config';
 import { DEITY_IDS, DeityId } from './deities';
+import { BANDS } from './species';
 import { withLog } from './log';
 import { normalizeJobs } from './reducer';
 import {
@@ -182,6 +183,14 @@ export const sanitize = (state: GameState): GameState => {
       )
         ? state.settings.textSize
         : fresh.settings.textSize,
+      collapsedBands: [
+        ...new Set(
+          (Array.isArray(state.settings?.collapsedBands)
+            ? state.settings.collapsedBands
+            : []
+          ).filter((b) => BANDS.some((band) => band.id === b))
+        ),
+      ],
     },
     jobs: cleanRecord(JOB_IDS, state.jobs),
     buildings: cleanRecord(BUILDING_IDS, state.buildings),

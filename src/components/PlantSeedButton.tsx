@@ -20,12 +20,18 @@ const PlantSeedButton = ({ plotName }: { plotName: PlotId }) => {
   return (
     <button
       className="plant-btn"
+      title={`Plant a ${PLOTS[plotName].hostPlant} seed`}
       data-testid={`plant-${plotName}-seeds`}
       disabled={!hasSeed || !affordable}
       onClick={() => dispatch({ type: 'PLANT', plot: plotName })}
       type="button"
     >
-      <span>Plant {PLOTS[plotName].hostPlant} seed</span>
+      <span>
+        Plant
+        {hasSeed && (
+          <small className="plant-seeds"> ×{state.plots[plotName].seeds}</small>
+        )}
+      </span>
       <small>{note}</small>
     </button>
   );

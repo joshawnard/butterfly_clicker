@@ -1,8 +1,9 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 
 import Achievements from './components/Achievements';
 import Buildings from './components/Buildings';
 import FlowerGarden from './components/FlowerGarden';
+import GardenStrip from './components/GardenStrip';
 import Market from './components/Market';
 import Gnomes from './components/Gnomes';
 import MushroomGarden from './components/MushroomGarden';
@@ -27,6 +28,7 @@ import {
   availableBuildings,
   availableUpgrades,
   bestDeal,
+  plotsNeedingYou,
   canAfford,
   gardenIncome,
   hasUpgrade,
@@ -77,7 +79,14 @@ const useTabs = (): Tab[] => {
     canAfford(state, UPGRADES[id].cost)
   ).length;
   return [
-    { id: 'garden', label: 'Garden', icon: '🌱', visible: true },
+    {
+      id: 'garden',
+      label: 'Garden',
+      icon: '🌱',
+      visible: true,
+      // Plots with a release or a ready chrysalis waiting.
+      badge: plotsNeedingYou(state) || undefined,
+    },
     {
       id: 'village',
       label: 'Village',
@@ -126,9 +135,25 @@ const useTabs = (): Tab[] => {
 };
 
 const TopBar = () => {
+  // Things that stick under the top bar need its height, which changes
+  // with the text size setting.
+  const bar = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const el = bar.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(() =>
+      document.documentElement.style.setProperty(
+        '--topbar-h',
+        `${el.getBoundingClientRect().height}px`
+      )
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
   const { state, fmtRate } = useGame();
   return (
-    <header className="topbar">
+    <header ref={bar} className="topbar">
       <div className="brand">
         <img src={butterflyImg} alt="blue butterfly" height={32} />
         <h1>Butterfly Garden Clicker</h1>
@@ -145,11 +170,37 @@ const TopBar = () => {
   );
 };
 
+/**
+ * Watches a marker under the Flower Garden: once it has scrolled up out of
+ * view, the garden strip takes its place under the top bar.
+ */
+const useScrolledPast = () => {
+  const sentinel = useRef<HTMLDivElement>(null);
+  const [stuck, setStuck] = useState(false);
+  useEffect(() => {
+    const el = sentinel.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(
+      // Stuck once the marker is above the area under the top bar.
+      ([entry]) =>
+        setStuck(
+          !entry.isIntersecting &&
+            entry.boundingClientRect.top < (entry.rootBounds?.top ?? 0) + 1
+        ),
+      { rootMargin: '-60px 0px 0px 0px' }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+  return { sentinel, stuck };
+};
+
 const Game = () => {
   useTextSize();
   const tabs = useTabs().filter((t) => t.visible);
   const [selected, setSelected] = useState<TabId>('garden');
   const active = tabs.some((t) => t.id === selected) ? selected : 'garden';
+  const { sentinel, stuck } = useScrolledPast();
 
   return (
     <div className="App">
@@ -164,26 +215,35 @@ const Game = () => {
         <main className="main">
           <OfflineBanner />
           <FlowerGarden />
+          <div ref={sentinel} aria-hidden />
 
-          <nav className="tabs" role="tablist" aria-label="Game sections">
-            {tabs.map((tab) => (
-              <button
-                key={tab.id}
-                aria-controls={`panel-${tab.id}`}
-                aria-selected={active === tab.id}
-                className="tab"
-                id={`tab-${tab.id}`}
-                onClick={() => setSelected(tab.id)}
-                role="tab"
-                type="button"
-              >
-                <span aria-hidden>{tab.icon}</span> {tab.label}
-                {tab.badge !== undefined && (
-                  <span className="tab-badge">{tab.badge}</span>
-                )}
-              </button>
-            ))}
-          </nav>
+          <div className="sticky-head">
+            <nav className="tabs" role="tablist" aria-label="Game sections">
+              {tabs.map((tab) => (
+                <button
+                  key={tab.id}
+                  aria-controls={`panel-${tab.id}`}
+                  aria-selected={active === tab.id}
+                  className="tab"
+                  id={`tab-${tab.id}`}
+                  onClick={() => setSelected(tab.id)}
+                  role="tab"
+                  type="button"
+                >
+                  <span aria-hidden>{tab.icon}</span> {tab.label}
+                  {tab.badge !== undefined && (
+                    <span className="tab-badge">{tab.badge}</span>
+                  )}
+                </button>
+              ))}
+            </nav>
+            {/* Floats under the tabs, taking no space, so nothing jumps. */}
+            {stuck && (
+              <div className="garden-strip-float">
+                <GardenStrip />
+              </div>
+            )}
+          </div>
 
           <div
             aria-labelledby={`tab-${active}`}

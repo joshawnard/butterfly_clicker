@@ -24,9 +24,9 @@ describe('seeds', () => {
 
     await user.click(screen.getByRole('button', { name: 'Buy Cabbage seed' }));
 
-    expect(
-      screen.getByTestId('inventory-item-cabbage-seeds')
-    ).toHaveTextContent('Seeds: 1');
+    expect(screen.getByTestId('plant-cabbage-seeds')).toHaveTextContent(
+      'Plant ×1'
+    );
   });
 
   test("cannot buy when you can't afford", async () => {
@@ -40,9 +40,9 @@ describe('seeds', () => {
 
     expect(amountOf('crystalis')).toHaveTextContent(/^0$/);
     expect(screen.getByTestId('buy-item-cabbage.seeds')).toBeDisabled();
-    expect(
-      screen.getByTestId('inventory-item-cabbage-seeds')
-    ).toHaveTextContent('Seeds: 0');
+    expect(screen.getByTestId('plant-cabbage-seeds')).not.toHaveTextContent(
+      '×'
+    );
   });
 
   test('the plant button asks for a seed first', () => {
