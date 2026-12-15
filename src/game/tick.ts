@@ -9,9 +9,11 @@ import {
   GROWTH,
   JOBS,
   JOB_IDS,
+  MARKET,
   PLOT_IDS,
   ResourceId,
   TIMING,
+  TRADE_GOODS,
 } from './config';
 import { checkAchievements } from './achievements';
 import { updateEvents } from './events';
@@ -24,6 +26,7 @@ import {
   caterpillarSpawnPerPlant,
   gardenIncome,
   gnomeUpkeep,
+  hasUpgrade,
   hatchRate,
   jobProduction,
   jobRawDrop,
@@ -317,12 +320,42 @@ export const advance = (
     gardenIncome(next) * dt
   );
   updateEvents(next, dt, rng, options.events ?? true);
+  updateMarket(next, dt, rng);
   updateSighting(next, dt, rng, options.events ?? true);
   next.stats.timePlayed += dt;
   checkAchievements(next);
 
   next.rngSeed = rng.seed;
   return next;
+};
+
+/**
+ * The trader restocks toward full, and every MARKET.shiftSec each price
+ * takes a small random step, staying within 1 ± MARKET.drift.
+ */
+const updateMarket = (state: GameState, dt: number, rng: Rng) => {
+  if (!hasUpgrade(state, 'tradingPost')) return;
+  const market = {
+    ...state.market,
+    drift: { ...state.market.drift },
+    stock: { ...state.market.stock },
+  };
+  for (const g of TRADE_GOODS) {
+    market.stock[g] = Math.min(1, market.stock[g] + dt / MARKET.restockSec);
+  }
+  market.purse = Math.min(1, market.purse + dt / MARKET.restockSec);
+  market.nextShift -= dt;
+  while (market.nextShift <= 0) {
+    for (const g of TRADE_GOODS) {
+      const step = (2 * rng.next() - 1) * MARKET.driftStep;
+      market.drift[g] = Math.min(
+        1 + MARKET.drift,
+        Math.max(1 - MARKET.drift, market.drift[g] + step)
+      );
+    }
+    market.nextShift += MARKET.shiftSec;
+  }
+  state.market = market;
 };
 
 /** Advances `seconds` in steps no larger than TIMING.maxStepSec. */

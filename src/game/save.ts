@@ -12,7 +12,9 @@ import {
   JOB_IDS,
   PLOT_IDS,
   RESOURCES,
+  MARKET,
   RESOURCE_IDS,
+  TRADE_GOODS,
   TIMING,
   UPGRADE_IDS,
   WONDER,
@@ -29,8 +31,10 @@ import {
   SAVE_VERSION,
   TEXT_SIZES,
   DevotionState,
+  MarketState,
   createInitialState,
   emptyDevotion,
+  emptyMarket,
   emptyPlot,
   mergeDeep,
 } from './state';
@@ -190,10 +194,33 @@ export const sanitize = (state: GameState): GameState => {
     ),
     log: Array.isArray(state.log) ? state.log : [],
     devotion: cleanDevotion(state.devotion),
+    market: cleanMarket(state.market),
     rngSeed: num(state.rngSeed, fresh.rngSeed) >>> 0,
     offlineSummary: null,
     lastFind: null,
   });
+};
+
+/** Market state from a save: anything missing or out of range is reset. */
+const cleanMarket = (m: Partial<MarketState> | undefined): MarketState => {
+  const fresh = emptyMarket();
+  if (!isObject(m)) return fresh;
+  const clamp = (v: unknown, lo: number, hi: number, d: number) =>
+    Math.min(hi, Math.max(lo, num(v, d)));
+  return {
+    drift: Object.fromEntries(
+      TRADE_GOODS.map((g) => [
+        g,
+        clamp(m.drift?.[g], 1 - MARKET.drift, 1 + MARKET.drift, 1),
+      ])
+    ) as MarketState['drift'],
+    stock: Object.fromEntries(
+      TRADE_GOODS.map((g) => [g, clamp(m.stock?.[g], 0, 1, 1)])
+    ) as MarketState['stock'],
+    purse: clamp(m.purse, 0, 1, 1),
+    nextShift: clamp(m.nextShift, 0, MARKET.shiftSec, MARKET.shiftSec),
+    trades: Math.floor(num(m.trades)),
+  };
 };
 
 const isDeity = (v: unknown): v is DeityId =>

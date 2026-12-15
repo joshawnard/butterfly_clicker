@@ -367,8 +367,11 @@ const shop = (start: GameState, deity: DeityId = 'sun'): GameState => {
     }
 
     // Base upgrades: buy each once it's cheap relative to the bank.
+    // The bot never trades, so it skips the Trading Post too.
     for (const id of availableUpgrades(state)) {
-      if (!UPGRADES[id].species) state = tryUpgrade(state, id);
+      if (!UPGRADES[id].species && id !== 'tradingPost') {
+        state = tryUpgrade(state, id);
+      }
     }
 
     // The single best payback among plants, species upgrades and Lenses.

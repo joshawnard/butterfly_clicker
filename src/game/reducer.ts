@@ -3,6 +3,8 @@ import {
   BaseResourceId,
   CLICK_RAW,
   BuildingId,
+  MARKET,
+  TradeGood,
   Cost,
   JOBS,
   JOB_IDS,
@@ -24,7 +26,14 @@ import {
   canAfford,
   gatherPower,
   rawFindChance,
+  buyPrice,
   hasUpgrade,
+  marketGoods,
+  marketStock,
+  maxBuy,
+  maxSell,
+  nectarIncome,
+  sellPrice,
   hireCost,
   housing,
   isJobAvailable,
@@ -55,6 +64,8 @@ export type GameAction =
   /** count: how many to build, as many as you can afford (default 1). */
   | { type: 'BUILD'; building: BuildingId; count?: number }
   | { type: 'BUY_UPGRADE'; upgrade: UpgradeId }
+  /** amount > 0 buys, < 0 sells; Infinity buys Max, -Infinity sells All. */
+  | { type: 'TRADE'; good: TradeGood; amount: number }
   | { type: 'CHOOSE_DEITY'; deity: DeityId }
   | { type: 'RENOUNCE_DEITY' }
   | { type: 'CLICK_SIGHTING' }
@@ -90,6 +101,60 @@ const spend = (state: GameState, cost: Cost): GameState => {
     resources[id as ResourceId] -= amount as number;
   }
   return { ...state, resources };
+};
+
+/** Buys or sells at the Trading Post, as much as the request allows. */
+const trade = (
+  state: GameState,
+  good: TradeGood,
+  amount: number
+): GameState => {
+  if (!marketGoods(state).includes(good) || amount === 0) return state;
+  const label = RESOURCES[good].label;
+  if (amount > 0) {
+    const n = Math.min(Math.floor(amount), maxBuy(state, good));
+    if (n <= 0) {
+      return state.resources.crystalis < buyPrice(state, good)
+        ? notAffordable(state, `${label} at the Trading Post`, {
+            crystalis: buyPrice(state, good),
+          })
+        : state;
+    }
+    const stock = marketStock(state, good);
+    const spent = spend(state, { crystalis: buyPrice(state, good) * n });
+    return {
+      ...spent,
+      resources: { ...spent.resources, [good]: spent.resources[good] + n },
+      market: {
+        ...spent.market,
+        stock: {
+          ...spent.market.stock,
+          [good]: spent.market.stock[good] * (1 - n / Math.max(1, stock)),
+        },
+        trades: spent.market.trades + 1,
+      },
+    };
+  }
+  // Selling is paid from the trader's purse, which refills over time.
+  const n = Math.min(Math.floor(-amount), maxSell(state, good));
+  if (n <= 0) return state;
+  const paid = sellPrice(state, good) * n;
+  return {
+    ...state,
+    resources: {
+      ...state.resources,
+      [good]: state.resources[good] - n,
+      crystalis: state.resources.crystalis + paid,
+    },
+    market: {
+      ...state.market,
+      purse: Math.max(
+        0,
+        state.market.purse - paid / (MARKET.purseSec * nectarIncome(state))
+      ),
+      trades: state.market.trades + 1,
+    },
+  };
 };
 
 const updatePlot = (
@@ -256,6 +321,9 @@ export const gameReducer = (
       }
       return { ...state, jobs: { ...state.jobs, [job]: count + delta } };
     }
+
+    case 'TRADE':
+      return finish(trade(state, action.good, action.amount));
 
     case 'BUILD': {
       const def = BUILDINGS[action.building];

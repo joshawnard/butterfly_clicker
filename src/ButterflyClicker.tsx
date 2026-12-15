@@ -3,6 +3,7 @@ import React, { useEffect, useState } from 'react';
 import Achievements from './components/Achievements';
 import Buildings from './components/Buildings';
 import FlowerGarden from './components/FlowerGarden';
+import Market from './components/Market';
 import Gnomes from './components/Gnomes';
 import MushroomGarden from './components/MushroomGarden';
 import Shrine from './components/Shrine';
@@ -25,6 +26,7 @@ import { DeepPartial, GameState, TextSize } from './game/state';
 import {
   availableBuildings,
   availableUpgrades,
+  bestDeal,
   canAfford,
   gardenIncome,
   hasUpgrade,
@@ -52,7 +54,13 @@ const useTextSize = () => {
 };
 
 type TabId =
-  'garden' | 'village' | 'shrine' | 'upgrades' | 'progress' | 'settings';
+  | 'garden'
+  | 'village'
+  | 'market'
+  | 'shrine'
+  | 'upgrades'
+  | 'progress'
+  | 'settings';
 
 interface Tab {
   id: TabId;
@@ -77,6 +85,14 @@ const useTabs = (): Tab[] => {
       visible:
         hasUpgrade(state, 'gnomeVillage') ||
         availableBuildings(state).length > 0,
+    },
+    {
+      id: 'market',
+      label: 'Market',
+      icon: '🍄',
+      visible: hasUpgrade(state, 'tradingPost'),
+      // Nudge: a price well below usual right now.
+      badge: bestDeal(state) ? '🔥' : undefined,
     },
     {
       id: 'shrine',
@@ -185,6 +201,7 @@ const Game = () => {
                 </div>
               </>
             )}
+            {active === 'market' && <Market />}
             {active === 'shrine' && <Shrine />}
             {active === 'upgrades' && <Store />}
             {active === 'progress' && <Achievements />}

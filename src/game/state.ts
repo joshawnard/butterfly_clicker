@@ -11,6 +11,9 @@ import {
   PlotId,
   ResourceId,
   SIGHTING,
+  MARKET,
+  TRADE_GOODS,
+  TradeGood,
   STARTING_RESOURCES,
   UpgradeId,
 } from './config';
@@ -56,6 +59,34 @@ export const fedHunger = (): HungerState => ({
 });
 
 /** Your deity and its wonder. */
+/** The Trading Post's prices and stock. */
+export interface MarketState {
+  /** Each good's price relative to usual, within 1 ± MARKET.drift. */
+  drift: Record<TradeGood, number>;
+  /** How full the trader's stock of each good is, 0–1. */
+  stock: Record<TradeGood, number>;
+  /** How full the trader's purse is, 0–1; selling is paid from it. */
+  purse: number;
+  /** Seconds until prices next change. */
+  nextShift: number;
+  /** Trades made, for achievements. */
+  trades: number;
+}
+
+export const emptyMarket = (): MarketState => ({
+  drift: Object.fromEntries(TRADE_GOODS.map((g) => [g, 1])) as Record<
+    TradeGood,
+    number
+  >,
+  stock: Object.fromEntries(TRADE_GOODS.map((g) => [g, 1])) as Record<
+    TradeGood,
+    number
+  >,
+  purse: 1,
+  nextShift: MARKET.shiftSec,
+  trades: 0,
+});
+
 export interface DevotionState {
   deity: DeityId | null;
   /** Labor put into the wonder so far (see WONDER.labor). */
@@ -154,6 +185,7 @@ export interface GameState {
   dry: boolean;
   hunger: HungerState;
   devotion: DevotionState;
+  market: MarketState;
   settings: Settings;
   /** ms timestamp of the last save; used for offline progress. */
   lastSaved: number | null;
@@ -205,6 +237,7 @@ export const createInitialState = (seed = Date.now()): GameState => ({
   dry: false,
   hunger: fedHunger(),
   devotion: emptyDevotion(),
+  market: emptyMarket(),
   settings: { numberFormat: 'short', textSize: 'compact' },
   lastSaved: null,
   offlineSummary: null,
