@@ -3,7 +3,12 @@ import React, { useState } from 'react';
 import { useGame } from '../useGame';
 import { BASE_RESOURCE_IDS, BaseResourceId, RESOURCES } from '../game/config';
 import { formatRate } from '../game/format';
-import { clickPower, resourceCap, resourceRates } from '../game/selectors';
+import {
+  clickPower,
+  gatherPower,
+  resourceCap,
+  resourceRates,
+} from '../game/selectors';
 import ProgressBar from './ProgressBar';
 import TickingNumber from './TickingNumber';
 
@@ -39,7 +44,7 @@ const ResourceCard = ({ id }: { id: BaseResourceId }) => {
   const cap = resourceCap(state, id);
   const rate = resourceRates(state)[id];
   const full = amount >= cap;
-  const perClick = id === 'crystalis' ? clickPower(state) : 1;
+  const perClick = gatherPower(state, id);
 
   const mine = () => {
     dispatch({ type: 'MINE', resource: id });
