@@ -51,7 +51,12 @@ describe('<Plots />', () => {
       await clickTimes(user, screen.getByTestId('plant-cabbage-seeds'), 3);
 
       expect(screen.getByText('Plants: 3')).toBeInTheDocument();
-      expect(screen.getByText('Caterpillars: 0 / 30')).toBeInTheDocument();
+      expect(screen.getByTestId('hatching-cabbage')).toHaveTextContent(
+        /^🐛 0 \/ 30 · 🦋 0\.00\/s$/
+      );
+      expect(screen.getByTestId('caterpillars-cabbage').children).toHaveLength(
+        0
+      );
     });
 
     test('can reach maximum caterpillars', () => {
@@ -127,6 +132,30 @@ describe('<Plots />', () => {
     expect(screen.queryByTestId('garden-swarm')).toBeNull();
   });
 
+  test('plots show caterpillars in step with how full they are', () => {
+    renderGame({
+      plots: {
+        cabbage: { unlocked: true, plants: 3, caterpillars: 1 },
+        clover: { unlocked: true, plants: 20, caterpillars: 200 },
+      },
+    });
+    expect(screen.getByTestId('caterpillars-cabbage').children).toHaveLength(1);
+    // A full plot of many plants shows the most there's room for: 8.
+    const full = screen.getByTestId('caterpillars-clover');
+    expect(full.children).toHaveLength(8);
+    const sizes = new Set(
+      [...full.children].map((c) => c.getAttribute('data-instar'))
+    );
+    expect(sizes.size).toBe(3);
+    // 200 caterpillars hatching at 3% a second, for a common species.
+    expect(screen.getByTestId('hatching-clover')).toHaveTextContent(
+      /🦋 6\.00\/s$/
+    );
+    expect(screen.getByTestId('garden-hatching')).toHaveTextContent(
+      'Hatching 6.03 🦋/s'
+    );
+  });
+
   test('dry plots show a warning', () => {
     renderGame({
       dry: true,
@@ -171,7 +200,12 @@ describe('game loop', () => {
     await act(async () => {
       vi.advanceTimersByTime(5000);
     });
-    expect(screen.getByText(/Caterpillars: [1-9]/)).toBeInTheDocument();
+    expect(screen.getByTestId('hatching-cabbage')).toHaveTextContent(
+      /^🐛 [1-9]/
+    );
+    expect(
+      screen.getByTestId('caterpillars-cabbage').children.length
+    ).toBeGreaterThan(0);
   });
 });
 

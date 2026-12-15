@@ -76,6 +76,15 @@ export const formatLong = (
   return `${value < 0 ? '-' : ''}${scaled.toFixed(3)} ${WORDS[tier]}`;
 };
 
+/** Small rates with decimals (0.42, 3.1), bigger ones as usual. */
+export const formatSmallRate = (
+  value: number,
+  style: 'short' | 'full' = 'short'
+): string =>
+  Math.abs(value) >= 100
+    ? formatNumber(value, style, true)
+    : value.toFixed(Math.abs(value) < 10 ? 2 : 1);
+
 /** Per-second rates keep one decimal so small rates don't show as 0. */
 export const formatRate = (value: number): string => {
   if (Math.abs(value) >= 100) return formatNumber(value);
