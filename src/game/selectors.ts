@@ -20,6 +20,8 @@ import {
   GROWTH,
   JOBS,
   JOB_IDS,
+  BaseResourceId,
+  GatherResourceId,
   JobId,
   PLANT_GROWTH,
   PLOTS,
@@ -436,6 +438,33 @@ export const clickPower = (state: GameState): number =>
       gardenIncome(state) + jobProduction(state, 'crystalMiner')
     )
   );
+
+/** The gnomes whose output a gathering click can borrow. */
+const GATHER_JOB: Record<GatherResourceId, JobId> = {
+  fertilizer: 'composter',
+  water: 'waterCarrier',
+  mushrooms: 'forager',
+};
+
+/**
+ * What one click on a resource's button gathers: Nectar's click power, or
+ * for the others a flat amount plus some seconds of their gnomes' output.
+ */
+export const gatherPower = (
+  state: GameState,
+  resource: BaseResourceId
+): number => {
+  if (resource === 'crystalis') return clickPower(state);
+  const flat = modified(state, `gather.${resource}`, 1);
+  const sec = modified(state, `gatherSec.${resource}`, 0);
+  return flat + sec * jobProduction(state, GATHER_JOB[resource]);
+};
+
+/** Chance a click on this button turns up a raw good. */
+export const rawFindChance = (
+  state: GameState,
+  resource: BaseResourceId
+): number => modified(state, `rawChance.${resource}`, CLICK.rawChance);
 
 /** Base resource a job gathers per second right now. */
 export const jobProduction = (state: GameState, job: JobId): number => {

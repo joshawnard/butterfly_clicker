@@ -102,3 +102,15 @@ describe('the currency', () => {
     ).toBeInTheDocument();
   });
 });
+
+describe('gathering tools', () => {
+  test('the Compost button shows what a click gathers', () => {
+    renderGame({ upgrades: ['compostFork', 'compostFork2'] });
+    expect(
+      screen.getByRole('button', { name: 'Compost Fertilizer' })
+    ).toHaveTextContent('+7');
+    expect(
+      screen.getByRole('button', { name: 'Fetch Water' })
+    ).toHaveTextContent('+1');
+  });
+});

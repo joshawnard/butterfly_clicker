@@ -1,7 +1,6 @@
 import {
   BUILDINGS,
   BaseResourceId,
-  CLICK,
   CLICK_RAW,
   BuildingId,
   Cost,
@@ -23,7 +22,8 @@ import { withLog } from './log';
 import {
   buildingCost,
   canAfford,
-  clickPower,
+  gatherPower,
+  rawFindChance,
   hasUpgrade,
   hireCost,
   housing,
@@ -132,7 +132,7 @@ const mine = (state: GameState, resource: BaseResourceId): GameState => {
     resources: { ...state.resources },
     stats: { ...state.stats, clicks: state.stats.clicks + 1 },
   };
-  const amount = resource === 'crystalis' ? clickPower(state) : 1;
+  const amount = gatherPower(state, resource);
   const added = addCapped(next, resource, amount);
   if (resource === 'crystalis') next.stats.crystalisEarned += added;
   if (resource === 'mushrooms') next.stats.mushroomsForaged += added;
@@ -140,7 +140,7 @@ const mine = (state: GameState, resource: BaseResourceId): GameState => {
   // A small chance to turn up a raw good, from the very first click.
   const [roll, rngSeed] = nextRandom(state.rngSeed);
   next.rngSeed = rngSeed;
-  if (roll < CLICK.rawChance) {
+  if (roll < rawFindChance(state, resource)) {
     const raw = CLICK_RAW[resource];
     if (raw && addCapped(next, raw, 1) > 0) {
       next.lastFind = { from: resource, resource: raw, seq: next.stats.clicks };

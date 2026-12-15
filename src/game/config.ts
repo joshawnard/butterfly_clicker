@@ -23,6 +23,8 @@ export const RESOURCE_IDS = [
 ] as const;
 export type ResourceId = (typeof RESOURCE_IDS)[number];
 export type BaseResourceId = 'crystalis' | 'fertilizer' | 'water' | 'mushrooms';
+/** Base resources gathered by hand besides Nectar. */
+export type GatherResourceId = Exclude<BaseResourceId, 'crystalis'>;
 export const BASE_RESOURCE_IDS: BaseResourceId[] = [
   'crystalis',
   'fertilizer',
@@ -409,7 +411,13 @@ export type EffectTarget =
   | 'sightingDuration'
   | `income.${PlotId}`
   | `cap.${ResourceId}`
-  | `job.${JobId}`;
+  | `job.${JobId}`
+  /** Flat amount each Compost, Fetch or Forage click adds. */
+  | `gather.${GatherResourceId}`
+  /** Seconds of that resource's gnome output each click adds too. */
+  | `gatherSec.${GatherResourceId}`
+  /** Chance a click on this button turns up a raw good. */
+  | `rawChance.${BaseResourceId}`;
 
 /** add: base + value. mult: ×(1 + value), so 0.25 is +25% and -0.15 is −15%. */
 export interface Effect {
@@ -917,8 +925,70 @@ export type TieredUpgradeId =
   `${TieredBase}${(typeof TIER_LEVELS)[number]['level']}`;
 export type MushroomUpgradeId = `mushroom.${MushroomId}`;
 export type WonderUpgradeId = `wonder.${DeityId}`;
+/** Hand tools for each gathering button, three levels each. */
+export const GATHER_TOOLS = [
+  {
+    resource: 'fertilizer',
+    base: 'compostFork',
+    label: 'Compost Fork',
+    unit: 'Fertilizer',
+    workers: 'Composters',
+    raw: 'wormCastings',
+    discover: 'wormFarming',
+  },
+  {
+    resource: 'water',
+    base: 'yokeAndPails',
+    label: 'Yoke and Pails',
+    unit: 'Water',
+    workers: 'Water Carriers',
+    raw: 'clay',
+    discover: 'riverbankDigging',
+  },
+  {
+    resource: 'mushrooms',
+    base: 'foragersBasket',
+    label: "Forager's Basket",
+    unit: 'Mushrooms',
+    workers: 'Foragers',
+    raw: 'geodes',
+    discover: 'geodeSifting',
+  },
+] as const satisfies readonly {
+  resource: GatherResourceId;
+  base: string;
+  label: string;
+  unit: string;
+  workers: string;
+  raw: ResourceId;
+  discover: BaseUpgradeId;
+}[];
+
+/**
+ * What each level adds per click: a flat amount, seconds of the gnomes'
+ * output (so clicks keep pace with the village), and whether that button's
+ * raw-good finds double. Unlocks at `plots`; Nectar follows the tier curve.
+ */
+export const GATHER_TOOL_LEVELS = [
+  { level: 1, numeral: '', flat: 1, sec: 0, finds: false, plots: 2 },
+  { level: 2, numeral: ' II', flat: 5, sec: 1, finds: false, plots: 5 },
+  { level: 3, numeral: ' III', flat: 25, sec: 2, finds: true, plots: 9 },
+] as const;
+
+type GatherToolBase = (typeof GATHER_TOOLS)[number]['base'];
+export type GatherUpgradeId = GatherToolBase | `${GatherToolBase}${2 | 3}`;
+export const gatherUpgradeId = (
+  base: GatherToolBase,
+  level: 1 | 2 | 3
+): GatherUpgradeId => (level === 1 ? base : `${base}${level}`);
+export const GATHER_UPGRADE_IDS: GatherUpgradeId[] = GATHER_TOOLS.flatMap(
+  ({ base }) =>
+    GATHER_TOOL_LEVELS.map(({ level }) => gatherUpgradeId(base, level))
+);
+
 export type UpgradeId =
   | BaseUpgradeId
+  | GatherUpgradeId
   | TieredUpgradeId
   | SpeciesUpgradeId
   | MushroomUpgradeId
@@ -943,6 +1013,7 @@ export const WONDER_UPGRADE_IDS: WonderUpgradeId[] =
 
 export const UPGRADE_IDS: UpgradeId[] = [
   ...BASE_UPGRADE_IDS,
+  ...GATHER_UPGRADE_IDS,
   ...TIERED_UPGRADE_IDS,
   ...MUSHROOM_UPGRADE_IDS,
   ...WONDER_UPGRADE_IDS,
@@ -1499,8 +1570,57 @@ const WONDER_UPGRADES = Object.fromEntries(
   })
 ) as Record<WonderUpgradeId, UpgradeDef>;
 
+const GATHER_UPGRADES = Object.fromEntries(
+  GATHER_TOOLS.flatMap((tool) =>
+    GATHER_TOOL_LEVELS.map(({ level, numeral, flat, sec, finds, plots }) => {
+      const id = gatherUpgradeId(tool.base, level);
+      const parts = [`+${flat} ${tool.unit} per click`];
+      if (sec > 0) {
+        parts.push(
+          `plus ${sec} second${sec > 1 ? 's' : ''} of your ${tool.workers}' work`
+        );
+      }
+      const finds_ =
+        finds && CLICK_RAW[tool.resource]
+          ? ' Raw goods turn up twice as often.'
+          : '';
+      const def: UpgradeDef = {
+        id,
+        label: `${tool.label}${numeral}`,
+        description: `${parts.join(', ')}.${finds_}`,
+        cost:
+          level === 1
+            ? { crystalis: 1_000, [tool.resource]: 50 }
+            : {
+                crystalis: PLOTS[PLOT_IDS[plots - 1]].unlockCost,
+                [tool.raw]: level === 2 ? 40 : 160,
+              },
+        requires:
+          level === 1
+            ? { plotsUnlocked: plots }
+            : {
+                upgrades: [
+                  gatherUpgradeId(tool.base, (level - 1) as 1 | 2),
+                  tool.discover,
+                ],
+                plotsUnlocked: plots,
+              },
+        effects: [
+          add(`gather.${tool.resource}`, flat),
+          ...(sec > 0 ? [add(`gatherSec.${tool.resource}`, sec)] : []),
+          ...(finds && CLICK_RAW[tool.resource]
+            ? [mult(`rawChance.${tool.resource}`, 1)]
+            : []),
+        ],
+      };
+      return [id, def];
+    })
+  )
+) as Record<GatherUpgradeId, UpgradeDef>;
+
 export const UPGRADES: Record<UpgradeId, UpgradeDef> = {
   ...BASE_UPGRADES,
+  ...GATHER_UPGRADES,
   ...TIERED_UPGRADES,
   ...MUSHROOM_UPGRADES,
   ...WONDER_UPGRADES,
