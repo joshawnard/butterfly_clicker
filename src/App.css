@@ -1876,3 +1876,235 @@ textarea {
   display: block;
   margin-top: 0.2rem;
 }
+
+/* ---------- The Toadstool Market ---------- */
+.market-stall {
+  display: block;
+  image-rendering: pixelated;
+  overflow: visible;
+}
+
+/* Gills sway: the second frame flicks on and off over the first. */
+.stall-gillsB {
+  animation: stall-gills 1.2s steps(1, end) infinite;
+}
+
+@keyframes stall-gills {
+  0% {
+    opacity: 0;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+/* The foxfire lantern breathes. */
+.stall-glow {
+  animation: stall-glow 3s ease-in-out infinite;
+}
+
+@keyframes stall-glow {
+  0%,
+  100% {
+    opacity: 0.25;
+  }
+  50% {
+    opacity: 0.85;
+  }
+}
+
+/* The trader blinks every few seconds, and once more on each trade. */
+.stall-blink {
+  opacity: 0;
+  animation: stall-blink 4.2s steps(1, end) 1.3s infinite;
+}
+
+@keyframes stall-blink {
+  0%,
+  94% {
+    opacity: 0;
+  }
+  95% {
+    opacity: 1;
+  }
+}
+
+.stall-nod .stall-blink {
+  animation: stall-blink-once 0.4s steps(1, end);
+}
+
+@keyframes stall-blink-once {
+  0% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* A button mushroom bobs now and then. */
+.stall-bob {
+  animation: stall-bob 5s ease-in-out infinite;
+}
+
+@keyframes stall-bob {
+  0%,
+  80%,
+  100% {
+    transform: translateY(0);
+  }
+  88% {
+    transform: translateY(-0.7px);
+  }
+}
+
+/* Spores drift down from the gills and fade. */
+.stall-spore {
+  opacity: 0;
+  animation: stall-spore 6.5s ease-out infinite;
+}
+
+@keyframes stall-spore {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0);
+  }
+  12% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(2px, 8px);
+  }
+}
+
+/* Each trade puffs a little cloud of spores from the cap. */
+.stall-puff rect {
+  animation: stall-puff 0.9s ease-out forwards;
+}
+
+@keyframes stall-puff {
+  from {
+    opacity: 1;
+    transform: translate(0, 0);
+  }
+  to {
+    opacity: 0;
+    transform: translate(var(--dx), -4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stall-gillsB,
+  .stall-glow,
+  .stall-blink,
+  .stall-bob,
+  .stall-spore,
+  .stall-puff rect {
+    animation: none;
+  }
+
+  .stall-gillsB,
+  .stall-blink,
+  .stall-spore,
+  .stall-puff {
+    display: none;
+  }
+
+  .stall-glow {
+    opacity: 0.5;
+  }
+}
+
+.market-head {
+  display: flex;
+  gap: 1rem;
+  align-items: flex-end;
+  margin-bottom: 0.4rem;
+}
+
+.market-stall-wrap {
+  position: relative;
+  flex: none;
+}
+
+.market-pop {
+  top: 1.2rem;
+  color: var(--mushrooms);
+  white-space: nowrap;
+  font-size: 0.85rem;
+}
+
+.market-note {
+  margin: 0.2rem 0 0;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--warn);
+}
+
+.market-table td {
+  vertical-align: top;
+}
+
+.market-good {
+  width: 40%;
+  min-width: 9rem;
+}
+
+.market-good .bar {
+  margin: 0.2rem 0;
+}
+
+.market-price {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.market-price small.up {
+  color: var(--good, #3f8f3a);
+}
+
+.market-price small.down {
+  color: var(--warn);
+}
+
+.market-buttons {
+  display: flex;
+  gap: 0.25rem;
+  margin-top: 0.2rem;
+}
+
+@media (max-width: 760px) {
+  .market-head {
+    align-items: center;
+  }
+
+  .market-table tr {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.3rem 0.6rem;
+    padding: 0.35rem 0;
+    border-top: 1px solid var(--border);
+  }
+
+  .market-table td {
+    border: none;
+    padding: 0;
+  }
+
+  .market-good {
+    grid-column: 1 / -1;
+  }
+
+  .market-table td:last-child {
+    text-align: left;
+  }
+}
+
+.market-purse {
+  display: grid;
+  gap: 0.15rem;
+  max-width: 16rem;
+  margin-top: 0.3rem;
+  font-size: 0.85rem;
+}

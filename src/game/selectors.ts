@@ -24,9 +24,12 @@ import {
   GatherResourceId,
   JobId,
   PLANT_GROWTH,
+  MARKET,
   PLOTS,
   POLLINATOR_BONUS,
   PLOT_IDS,
+  TRADE_GOODS,
+  TradeGood,
   PlotId,
   RESOURCES,
   RESOURCE_IDS,
@@ -613,3 +616,99 @@ export const renounceCost = (state: GameState): Cost => ({
     WONDER.renounceMult *
     2 ** state.devotion.renounced,
 });
+
+// ------------------------------------------------------------------ market
+
+/** Nectar you make a second: the garden plus Nectar Gatherers. */
+export const nectarIncome = (state: GameState): number =>
+  Math.max(1, gardenIncome(state) + jobProduction(state, 'crystalMiner'));
+
+/**
+ * How fast you make a good, before anything uses it up: gnomes gathering,
+ * finding or refining it, and buildings like the Spring Well.
+ */
+export const grossProduction = (state: GameState, good: ResourceId): number => {
+  let rate = buildingProduction(state, good);
+  for (const job of JOB_IDS) {
+    const def = JOBS[job];
+    if (def.produces?.resource === good) rate += jobProduction(state, job);
+    if (def.rawDrop?.resource === good) rate += jobRawDrop(state, job);
+    if (def.refines?.to === good) {
+      rate += refineCapacity(state, job) / def.refines.ratio;
+    }
+  }
+  return rate;
+};
+
+/** What active events do to a good's price (Rainstorm: water half price). */
+const eventPriceFactor = (state: GameState, good: TradeGood): number =>
+  state.events.active.reduce(
+    (f, e) => f * (MARKET.eventPrices[e.id]?.[good] ?? 1),
+    1
+  );
+
+/**
+ * Nectar for one unit, before drift: what you'd earn while your gnomes make
+ * one. It's also what "usual" means for the 🔥 deal.
+ */
+export const usualPrice = (state: GameState, good: TradeGood): number =>
+  (MARKET.premium * nectarIncome(state)) /
+  Math.max(MARKET.minRate, grossProduction(state, good));
+
+export const buyPrice = (state: GameState, good: TradeGood): number =>
+  usualPrice(state, good) *
+  state.market.drift[good] *
+  eventPriceFactor(state, good);
+
+/** Selling pays a quarter of the buy price (more during a Festival). */
+export const sellShare = (state: GameState): number =>
+  state.events.active.some((e) => e.id === 'festival')
+    ? MARKET.festivalSellShare
+    : MARKET.sellShare;
+
+export const sellPrice = (state: GameState, good: TradeGood): number =>
+  buyPrice(state, good) * sellShare(state);
+
+/** Units the trader has of a good: a share of your storage cap. */
+export const marketStock = (state: GameState, good: TradeGood): number =>
+  Math.floor(
+    state.market.stock[good] * MARKET.stockShare * resourceCap(state, good)
+  );
+
+/** Nectar the trader can pay out right now. */
+export const traderPurse = (state: GameState): number =>
+  state.market.purse * MARKET.purseSec * nectarIncome(state);
+
+/** Most units you can sell: what you have, and what the purse covers. */
+export const maxSell = (state: GameState, good: TradeGood): number =>
+  Math.max(
+    0,
+    Math.min(
+      Math.floor(state.resources[good]),
+      Math.floor(traderPurse(state) / sellPrice(state, good))
+    )
+  );
+
+/** Most units you can buy: stock, storage room and Nectar all allow it. */
+export const maxBuy = (state: GameState, good: TradeGood): number => {
+  const room = Math.floor(resourceCap(state, good) - state.resources[good]);
+  const affordable = Math.floor(
+    state.resources.crystalis / buyPrice(state, good)
+  );
+  return Math.max(0, Math.min(marketStock(state, good), room, affordable));
+};
+
+/** Goods on sale: discovered ones, once the Trading Post is built. */
+export const marketGoods = (state: GameState): TradeGood[] =>
+  hasUpgrade(state, 'tradingPost')
+    ? TRADE_GOODS.filter((g) => isDiscovered(state, g))
+    : [];
+
+/** The good furthest below its usual price, for the 🔥 marker. */
+export const bestDeal = (state: GameState): TradeGood | null => {
+  const goods = marketGoods(state);
+  if (goods.length === 0) return null;
+  const ratio = (g: TradeGood) => buyPrice(state, g) / usualPrice(state, g);
+  const best = goods.reduce((a, b) => (ratio(b) < ratio(a) ? b : a));
+  return ratio(best) < 1 ? best : null;
+};

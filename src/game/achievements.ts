@@ -32,6 +32,8 @@ export const MILESTONE_CHECKS: Record<
   swarm: (s) => s.stats.butterfliesHatched >= 1000,
   gardenOfWonders: (s) => totalKaleidoscopes(s) >= 25,
   tycoon: (s) => s.stats.crystalisEarned >= 100_000,
+  openForBusiness: (s) => s.market.trades >= 1,
+  marketRegular: (s) => s.market.trades >= 100,
 };
 
 export const passesTest = (state: GameState, test: AchievementTest) => {

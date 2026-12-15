@@ -841,6 +841,7 @@ export const BASE_UPGRADE_IDS = [
   'keenEyes',
   'longWings',
   'shrine',
+  'tradingPost',
 ] as const;
 export type BaseUpgradeId = (typeof BASE_UPGRADE_IDS)[number];
 
@@ -1286,6 +1287,18 @@ const BASE_UPGRADES: Record<BaseUpgradeId, UpgradeDef> = {
     requires: { plotsUnlocked: 5 },
     effects: [mult('sightingDuration', 1)],
   },
+  tradingPost: {
+    id: 'tradingPost',
+    label: 'Trading Post',
+    description:
+      'A trader sets up shop under a giant toadstool: buy and sell any resource for Nectar.',
+    cost: { crystalis: PLOTS[PLOT_IDS[4]].unlockCost, clay: 30 },
+    requires: {
+      upgrades: ['gnomeVillage', 'riverbankDigging'],
+      plotsUnlocked: 5,
+    },
+    effects: [],
+  },
   shrine: {
     id: 'shrine',
     label: 'Raise a Shrine',
@@ -1643,6 +1656,8 @@ export const MILESTONE_ACHIEVEMENT_IDS = [
   'swarm',
   'gardenOfWonders',
   'tycoon',
+  'openForBusiness',
+  'marketRegular',
 ] as const;
 export type MilestoneAchievementId = (typeof MILESTONE_ACHIEVEMENT_IDS)[number];
 export type AchievementId = string;
@@ -1729,6 +1744,8 @@ const MILESTONE_ACHIEVEMENTS: AchievementDef[] = [
     'Have 25 butterfly groups in the garden.'
   ),
   milestone('tycoon', 'Tycoon', `Earn 100,000 ${CURRENCY_NAME} in total.`),
+  milestone('openForBusiness', 'Open for Business', 'Make your first trade.'),
+  milestone('marketRegular', 'Market Regular', 'Make 100 trades.'),
 ];
 
 const minor = (
@@ -1936,6 +1953,49 @@ export const BUFFS: Record<BuffId, BuffDef> = {
 };
 
 // ------------------------------------------------------------------ events
+
+// ------------------------------------------------------------------ market
+
+/** Everything the Trading Post buys and sells: every resource but Nectar. */
+export const TRADE_GOODS = RESOURCE_IDS.filter(
+  (id): id is Exclude<ResourceId, 'crystalis'> => id !== 'crystalis'
+);
+export type TradeGood = Exclude<ResourceId, 'crystalis'>;
+
+/**
+ * Market tuning. A good's usual buy price is the Nectar you'd earn while
+ * your gnomes make one unit: your Nectar income ÷ how fast you make the
+ * good (at least minRate a second). Buying saves the wait at the going rate.
+ * Selling pays a share of that, out of the trader's purse, so selling can
+ * never out-earn the garden.
+ */
+export const MARKET = {
+  /** Buy price as a multiple of the time-to-produce value. */
+  premium: 1,
+  /** Goods you make slower than this are priced as if made at this rate. */
+  minRate: 1,
+  /** Selling pays this share of the buy price, so trading can't loop. */
+  sellShare: 0.25,
+  /** During a Festival, selling pays this share instead. */
+  festivalSellShare: 0.4,
+  /** Prices drift up to ±drift around their usual level... */
+  drift: 0.3,
+  /** ...by at most this much each time they change... */
+  driftStep: 0.15,
+  /** ...every this many seconds. */
+  shiftSec: 600,
+  /** The trader's purse holds this many seconds of your Nectar income... */
+  purseSec: 60,
+  /** The trader carries this share of your storage cap of each good... */
+  stockShare: 0.1,
+  /** ...and restocks (goods and purse) from empty over this many seconds. */
+  restockSec: 600,
+  /** Events that move one good's price: Rainstorm water, wasp-hit pantry. */
+  eventPrices: {
+    rainstorm: { water: 0.5 },
+    waspRaid: { mushrooms: 1.5 },
+  } as Partial<Record<string, Partial<Record<TradeGood, number>>>>,
+};
 
 export const EVENT_IDS = [
   'aphids',
