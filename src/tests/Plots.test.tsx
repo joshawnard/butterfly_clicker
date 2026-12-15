@@ -81,8 +81,9 @@ describe('<Plots />', () => {
         pricklyAsh: { unlocked: true, seeds: 1 },
       },
     });
-    expect(screen.getByTestId('plant-pricklyAsh-seeds')).toHaveTextContent(
-      'build more Compost Bins'
+    expect(screen.getByTestId('plant-pricklyAsh-seeds')).toHaveAttribute(
+      'title',
+      expect.stringContaining('build more Compost Bins')
     );
   });
 

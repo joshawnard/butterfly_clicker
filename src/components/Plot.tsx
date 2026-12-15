@@ -79,20 +79,6 @@ const Plot = ({ plot }: { plot: PlotId }) => {
         </div>
       </div>
 
-      <div className="plot-actions">
-        <button
-          aria-label={`Buy ${host} seed`}
-          className="btn-small"
-          data-testid={`buy-item-${plot}.seeds`}
-          disabled={!canAfford(state, cost)}
-          onClick={() => dispatch({ type: 'BUY_SEED', plot })}
-          type="button"
-        >
-          Seed <CostLabel cost={cost} />
-        </button>
-        <PlantSeedButton plotName={plot} />
-      </div>
-
       <div className="plot-stat plot-stat-row">
         <span className="plant-count" data-testid={`plants-${plot}`}>
           <strong>{plants}</strong> {plants === 1 ? 'plant' : 'plants'}
@@ -105,6 +91,21 @@ const Plot = ({ plot }: { plot: PlotId }) => {
           💧 {plotWaterUse(state, plot).toFixed(plants > 0 ? 1 : 0)}/s
           <small> ({waterPerPlant(state, plot).toFixed(2)} each)</small>
         </span>
+      </div>
+      <div className="seed-pill" role="group" aria-label={`${host} seeds`}>
+        <button
+          aria-label={`Buy ${host} seed`}
+          className="pill-half pill-seed"
+          data-testid={`buy-item-${plot}.seeds`}
+          disabled={!canAfford(state, cost)}
+          onClick={() => dispatch({ type: 'BUY_SEED', plot })}
+          title={`Buy a ${host} seed`}
+          type="button"
+        >
+          <span className="pill-label">Seed</span>
+          <CostLabel cost={cost} />
+        </button>
+        <PlantSeedButton plotName={plot} />
       </div>
       <div className="plot-name-row species">
         <span className="plot-name-sprite">

@@ -1301,21 +1301,6 @@ textarea {
   }
 }
 
-.plant-btn {
-  display: grid;
-  gap: 0.1rem;
-  text-align: center;
-}
-
-.plant-btn span {
-  font-weight: 600;
-  text-transform: capitalize;
-}
-
-.plant-btn small {
-  color: var(--muted);
-}
-
 /* ---------- Sprites ---------- */
 
 .bsprite {
@@ -2456,34 +2441,6 @@ textarea {
 }
 
 /* ---------- Compact plot cards ---------- */
-/* Seed and Plant side by side; the Plant button keeps its note small. */
-.plot-actions {
-  display: flex;
-  gap: 0.35rem;
-  align-items: stretch;
-}
-
-.plot-actions > .btn-small {
-  flex: none;
-  white-space: nowrap;
-}
-
-.plot-actions .plant-btn {
-  flex: 1;
-  min-width: 0;
-  padding: 0.25rem 0.45rem;
-  gap: 0;
-  font-size: 0.85rem;
-  line-height: 1.2;
-}
-
-.plot-actions .plant-btn small {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 0.75rem;
-}
-
 /* Caterpillars and chrysalises share one line under the plants. */
 /* Chrysalises hang on their own row; caterpillars sit just above Release. */
 .critters {
@@ -2609,4 +2566,50 @@ textarea {
 .release-fill.release-ready:hover:not(:disabled) {
   background: var(--accent);
   filter: brightness(1.1);
+}
+
+/* Seed | Plant: one rounded pill split down the middle, easy to read. */
+.seed-pill {
+  display: flex;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--surface-2);
+}
+
+.pill-half {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.05rem;
+  min-width: 0;
+  padding: 0.3rem 0.5rem;
+  line-height: 1.15;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+
+.pill-half + .pill-half {
+  border-left: 1px solid var(--border);
+}
+
+.pill-half:hover:not(:disabled) {
+  background: var(--accent-soft);
+}
+
+.pill-half:disabled {
+  opacity: 0.55;
+}
+
+.pill-label {
+  font-weight: 700;
+}
+
+.plant-seeds {
+  color: var(--accent);
 }
