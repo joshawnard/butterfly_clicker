@@ -120,3 +120,20 @@ describe('gnome jobs', () => {
     );
   });
 });
+
+describe('Flower Garden room', () => {
+  test('shows groups against room, and warns when crowded', () => {
+    renderGame({ plots: { cabbage: { unlocked: true, kaleidoscopes: 40 } } });
+    expect(screen.getByTestId('garden-room')).toHaveTextContent(
+      '40 / 25 groups'
+    );
+    expect(screen.getByTestId('garden-crowded')).toHaveTextContent(
+      'Crowded: 15 groups earn half'
+    );
+  });
+
+  test('no warning with room to spare', () => {
+    renderGame({ plots: { cabbage: { unlocked: true, kaleidoscopes: 10 } } });
+    expect(screen.queryByTestId('garden-crowded')).toBeNull();
+  });
+});

@@ -108,6 +108,8 @@ export interface DevotionState {
   renounced: number;
   /** Every wonder you've ever finished, kept through renouncing. */
   wondersBuilt: DeityId[];
+  /** Offerings made to your deity, 0 to DEVOTION.maxLevel. */
+  level: number;
 }
 
 export const emptyDevotion = (): DevotionState => ({
@@ -118,6 +120,7 @@ export const emptyDevotion = (): DevotionState => ({
   stalled: null,
   renounced: 0,
   wondersBuilt: [],
+  level: 0,
 });
 
 export interface ActiveEvent {

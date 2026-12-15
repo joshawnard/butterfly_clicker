@@ -14,6 +14,7 @@ import {
   RESOURCES,
   BUFFS,
   CHRYSALIS,
+  DEVOTION,
   MARKET,
   RESOURCE_IDS,
   TRADE_GOODS,
@@ -270,6 +271,7 @@ const cleanDevotion = (
         ? d.stalled!
         : null,
     renounced: Math.floor(num(d.renounced)),
+    level: deity ? Math.min(DEVOTION.maxLevel, Math.floor(num(d.level))) : 0,
     wondersBuilt: [
       ...new Set(
         (Array.isArray(d.wondersBuilt) ? d.wondersBuilt : []).filter(isDeity)

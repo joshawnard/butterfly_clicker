@@ -58,3 +58,38 @@ export const DEITIES: Record<DeityId, DeityDef> = {
     gift: 'Great Fairy Ring',
   },
 };
+
+/**
+ * What each deity does with an offering, picked by devotion level. `{gift}`
+ * is the offering, e.g. "400 Mushrooms".
+ */
+export const OFFERING_LINES: Record<DeityId, string[]> = {
+  sun: [
+    'Aurelia accepts {gift} and turns slightly more golden.',
+    'Aurelia hums a sunny tune. It is mostly the word "warm".',
+    'Aurelia polishes her wings with {gift}. Blinding.',
+    'Aurelia declares today a second noon. Nobody objects.',
+    'Aurelia accepts {gift} and does a slow, smug twirl.',
+  ],
+  water: [
+    'Rillwen accepts {gift} and stands on one leg about it.',
+    'Rillwen pours {gift} into the pond, then a little on a gnome.',
+    'Rillwen gives a long, approving stare. Then another.',
+    'Rillwen splashes happily. Several gnomes are now damp.',
+    'Rillwen accepts {gift} and catches an imaginary fish in celebration.',
+  ],
+  earth: [
+    'Old Mother Loam accepts {gift} and tucks it in for the night.',
+    'Old Mother Loam wriggles with delight. The soil wriggles back.',
+    'Old Mother Loam says {gift} smells "just like home".',
+    'Old Mother Loam hums a lullaby for the beetles.',
+    'Old Mother Loam accepts {gift} and composts a compliment.',
+  ],
+  fungi: [
+    'Sporrick accepts {gift} and puts one on his head.',
+    'Sporrick declares {gift} "acceptably damp".',
+    'Sporrick knights a passing slug in your honour.',
+    'Sporrick releases a celebratory cloud of spores. Everyone sneezes.',
+    'Sporrick accepts {gift} and adds them to his crown collection.',
+  ],
+};

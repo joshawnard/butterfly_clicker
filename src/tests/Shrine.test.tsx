@@ -118,6 +118,33 @@ describe('the Shrine tab', () => {
     );
   });
 
+  test('offerings raise devotion, and level 3 unlocks a silly upgrade', async () => {
+    const { user } = renderGame({
+      ...withShrine,
+      resources: { ...RICH, mushrooms: 5_000 },
+      buildings: { gnomeHut: 4, mushroomBasket: 30 },
+      devotion: { deity: 'fungi' },
+    });
+    await openTab(user, 'Shrine');
+    const devotion = screen.getByTestId('devotion');
+    expect(screen.getByTestId('devotion-level')).toHaveTextContent(
+      'Curious Visitor · 0/10'
+    );
+    for (let i = 0; i < 3; i++) {
+      await user.click(screen.getByTestId('make-offering'));
+    }
+    expect(screen.getByTestId('devotion-level')).toHaveTextContent('3/10');
+    expect(screen.getByTestId('devotion-unlock-3')).toHaveClass('unlocked');
+    expect(
+      within(devotion).getByText('Mushroom Hat Parade')
+    ).toBeInTheDocument();
+    expect(screen.getByTestId('journal')).toHaveTextContent('Sporrick');
+    await openTab(user, 'Upgrades');
+    expect(
+      screen.getByRole('button', { name: /Mushroom Hat Parade/ })
+    ).toBeInTheDocument();
+  });
+
   test('renouncing asks first, then empties the shrine', async () => {
     const { user } = renderGame({ ...withShrine, devotion: { deity: 'sun' } });
     await openTab(user, 'Shrine');

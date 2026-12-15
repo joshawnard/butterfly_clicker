@@ -3,7 +3,10 @@ import React, { useState } from 'react';
 import { useGame } from '../useGame';
 import {
   DEITY_KINDS,
+  DEVOTION,
+  DEVOTION_LEVELS,
   RESOURCES,
+  devotionUpgradeId,
   UPGRADES,
   wonderUpgradeId,
 } from '../game/config';
@@ -13,6 +16,7 @@ import { formatDuration } from '../game/format';
 import {
   canAfford,
   hasUpgrade,
+  offeringCost,
   renounceCost,
   wonderEta,
   wonderLaborRate,
@@ -231,6 +235,84 @@ const Wonder = ({ deity }: { deity: DeityId }) => {
   );
 };
 
+/** Devotion titles, by level: one every few offerings. */
+const DEVOTION_TITLES = [
+  'Curious Visitor',
+  'Occasional Offerer',
+  'Regular',
+  'Devotee',
+  'Enthusiast',
+  'True Believer',
+  'Zealot',
+  'Fan Club President',
+  'Very, Very Devoted',
+  'Slightly Too Devoted',
+  'Chosen One',
+];
+
+/** Offerings to your deity, and the upgrades they unlock. */
+const Devotion = ({ deity }: { deity: DeityId }) => {
+  const { state, dispatch } = useGame();
+  const level = state.devotion.level;
+  const cost = offeringCost(state);
+  return (
+    <section className="card devotion" data-testid="devotion">
+      <div className="card-title-row">
+        <h2 className="card-title">🙏 Devotion</h2>
+        <span className="devotion-title" data-testid="devotion-level">
+          {DEVOTION_TITLES[level]} · {level}/{DEVOTION.maxLevel}
+        </span>
+      </div>
+      <ProgressBar
+        value={level}
+        max={DEVOTION.maxLevel}
+        tone="var(--butterfly)"
+        label="Devotion"
+      />
+      {cost ? (
+        <div className="devotion-offer">
+          <button
+            className="btn-primary"
+            data-testid="make-offering"
+            disabled={!canAfford(state, cost)}
+            onClick={() => dispatch({ type: 'MAKE_OFFERING' })}
+            type="button"
+          >
+            Make an offering
+          </button>{' '}
+          <CostLabel cost={cost} />
+        </div>
+      ) : (
+        <p className="hint">
+          {DEITIES[deity].name} could not possibly be more pleased.
+        </p>
+      )}
+      <ul className="devotion-unlocks">
+        {DEVOTION_LEVELS.map((at) => {
+          const id = devotionUpgradeId(deity, at);
+          const owned = hasUpgrade(state, id);
+          return (
+            <li
+              key={at}
+              className={level >= at ? 'unlocked' : ''}
+              data-testid={`devotion-unlock-${at}`}
+            >
+              <span className="devotion-at">Level {at}</span>{' '}
+              <strong>{UPGRADES[id].label}</strong>
+              <small> {UPGRADES[id].description}</small>
+              {owned
+                ? ' ✓'
+                : level >= at && (
+                    <small className="devotion-ready"> In Upgrades</small>
+                  )}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+};
+
 const Shrine = () => {
   const { state, dispatch } = useGame();
   if (!hasUpgrade(state, 'shrine')) return null;
@@ -255,20 +337,21 @@ const Shrine = () => {
           </div>
         </div>
       </section>
+      <Devotion deity={deity} />
       <Wonder deity={deity} />
       <div className="renounce" data-testid="renounce">
         <ConfirmButton
           className="btn-small btn-ghost"
           label={`Renounce ${def.name}`}
-          confirmLabel="Renounce: lose the blessing, the wonder and its gift"
+          confirmLabel="Renounce: lose the blessing, devotion, the wonder and its gift"
           disabled={!canAfford(state, cost)}
           onConfirm={() => dispatch({ type: 'RENOUNCE_DEITY' })}
           testId="renounce-deity"
         />{' '}
         <CostLabel cost={cost} />
         <small className="hint renounce-note">
-          Renouncing loses the blessing, the wonder and its gift. Materials
-          already used are not returned.
+          Renouncing loses the blessing, your devotion and its upgrades, the
+          wonder and its gift. Materials and offerings are not returned.
         </small>
       </div>
     </div>

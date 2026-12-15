@@ -18,7 +18,10 @@ import {
   GNOME_UPKEEP,
   mushroomUpgradeId,
   GROWTH,
+  DEVOTION,
+  roundPrice,
   EVENT_TUNING,
+  GARDEN,
   JOBS,
   JOB_IDS,
   BaseResourceId,
@@ -170,7 +173,8 @@ export const meetsRequirement = (state: GameState, req: Requirement): boolean =>
     (req.deity === 'any'
       ? state.devotion.deity !== null
       : state.devotion.deity === req.deity)) &&
-  (req.wonder === undefined || state.devotion.complete === req.wonder);
+  (req.wonder === undefined || state.devotion.complete === req.wonder) &&
+  (req.devotion === undefined || state.devotion.level >= req.devotion);
 
 export const canAfford = (state: GameState, cost: Cost): boolean =>
   Object.entries(cost).every(
@@ -322,6 +326,11 @@ export const seedCost = (state: GameState, plot: PlotId): Cost => ({
   ),
 });
 
+/**
+ * Fertilizer and water to plant one more: each plant in a plot costs
+ * ×PLANT_GROWTH the last. Water savings (Clay Irrigation, Rillwen) cut the
+ * water to settle it in, as they cut what plants drink.
+ */
 export const plantCost = (state: GameState, plot: PlotId): Cost => ({
   fertilizer: Math.ceil(
     modified(
@@ -329,6 +338,17 @@ export const plantCost = (state: GameState, plot: PlotId): Cost => ({
       'plantFertilizerCost',
       scaledCost(
         PLOTS[plot].plantFertilizerBase,
+        state.plots[plot].plants,
+        PLANT_GROWTH
+      )
+    )
+  ),
+  water: Math.ceil(
+    modified(
+      state,
+      'plantWaterUse',
+      scaledCost(
+        PLOTS[plot].plantWaterBase,
         state.plots[plot].plants,
         PLANT_GROWTH
       )
@@ -471,7 +491,24 @@ export const pollinatorMultiplier = (state: GameState): number =>
  * and the pollinator bonus.
  */
 export const gardenMultiplier = (state: GameState): number =>
-  modified(state, 'gardenIncome', 1) * pollinatorMultiplier(state);
+  modified(state, 'gardenIncome', 1) *
+  pollinatorMultiplier(state) *
+  crowdingFactor(state);
+
+/** Butterfly groups the Flower Garden has room for. */
+export const gardenRoom = (state: GameState): number =>
+  modified(state, 'gardenRoom', GARDEN.baseRoom);
+
+/**
+ * Groups past the room earn only GARDEN.crowdedShare, so the whole garden
+ * earns this share of what it would with room for everyone.
+ */
+export const crowdingFactor = (state: GameState): number => {
+  const groups = totalKaleidoscopes(state);
+  const room = gardenRoom(state);
+  if (groups <= room) return 1;
+  return (room + (groups - room) * GARDEN.crowdedShare) / groups;
+};
 
 export const speciesIncome = (state: GameState, plot: PlotId): number =>
   state.plots[plot].kaleidoscopes *
@@ -629,6 +666,18 @@ export const storageOutlook = (
   return { kind: 'steady', seconds: Infinity };
 };
 
+/** What the next offering to your deity costs, or null at the top level. */
+export const offeringCost = (state: GameState): Cost | null => {
+  const deity = state.devotion.deity;
+  if (!deity || state.devotion.level >= DEVOTION.maxLevel) return null;
+  return Object.fromEntries(
+    Object.entries(DEVOTION.firstOffering[deity]).map(([id, n]) => [
+      id,
+      roundPrice((n as number) * DEVOTION.growth ** state.devotion.level),
+    ])
+  );
+};
+
 // -------------------------------------------------------- shop listings
 
 export const buildingCost = (state: GameState, id: BuildingId): Cost =>
@@ -654,7 +703,7 @@ export type UpgradeGroup = ResourceId | 'species' | 'mushroomKinds' | 'wonder';
 export const upgradeGroup = (id: UpgradeId): UpgradeGroup => {
   if (UPGRADES[id].species) return 'species';
   if (UPGRADES[id].mushroom) return 'mushroomKinds';
-  if (UPGRADES[id].wonder) return 'wonder';
+  if (UPGRADES[id].wonder || UPGRADES[id].devotion) return 'wonder';
   const ids = Object.keys(UPGRADES[id].cost) as ResourceId[];
   return ids.find((r) => RESOURCES[r].kind !== 'base') ?? 'crystalis';
 };

@@ -40,8 +40,9 @@ describe('<Plots />', () => {
     });
 
     test('can plant seeds to increase plants', async () => {
+      // Planting takes fertilizer and water to settle each plant in.
       const { user } = renderGame({
-        resources: { crystalis: 1000, fertilizer: 500 },
+        resources: { crystalis: 1000, fertilizer: 500, water: 500 },
       });
 
       await user.click(

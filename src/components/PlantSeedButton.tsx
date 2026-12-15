@@ -10,14 +10,19 @@ const PlantSeedButton = ({ plotName }: { plotName: PlotId }) => {
   const { state, dispatch, fmt } = useGame();
   const cost = plantCost(state, plotName);
   const fertilizer = cost.fertilizer ?? 0;
+  const water = cost.water ?? 0;
   const affordable = canAfford(state, cost);
   const tooBig = fertilizer > resourceCap(state, 'fertilizer');
+  const tooWet = water > resourceCap(state, 'water');
   const seeds = state.plots[plotName].seeds;
   const host = PLOTS[plotName].hostPlant;
 
   // Why it can't plant, for the tooltip.
   let why = `Plant a ${host} seed`;
-  if (!affordable) why = `Need 🍂 ${fmt(fertilizer)} fertilizer`;
+  if (!affordable) {
+    why = `Need 🍂 ${fmt(fertilizer)} fertilizer and 💧 ${fmt(water)} water`;
+  }
+  if (tooWet) why = `Needs 💧 ${fmt(water)}: build more Water Troughs`;
   if (tooBig) why = `Needs 🍂 ${fmt(fertilizer)}: build more Compost Bins`;
   if (seeds < 1) why = 'Buy a seed first';
 

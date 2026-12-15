@@ -2613,3 +2613,77 @@ textarea {
 .plant-seeds {
   color: var(--accent);
 }
+
+/* Plant can cost fertilizer and water: give it more room, and let its
+   costs wrap onto a second line rather than spill out of the pill. */
+.pill-plant {
+  flex: 1.6;
+}
+
+.pill-half .cost {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  column-gap: 0.25rem;
+  font-size: 0.85rem;
+  white-space: normal;
+}
+
+.pill-half .cost > span {
+  white-space: nowrap;
+}
+
+/* The garden's room, and a warning once it's crowded. */
+.garden-room.over {
+  color: var(--warn);
+  font-weight: 700;
+}
+
+.badge-crowded {
+  background: var(--warn-soft);
+  color: var(--warn);
+  font-weight: 700;
+}
+
+/* ---------- Devotion ---------- */
+.devotion-title {
+  color: var(--butterfly);
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+
+.devotion-offer {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.5rem 0;
+}
+
+.devotion-unlocks {
+  display: grid;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.88rem;
+}
+
+.devotion-unlocks li {
+  opacity: 0.55;
+}
+
+.devotion-unlocks li.unlocked {
+  opacity: 1;
+}
+
+.devotion-at {
+  display: inline-block;
+  min-width: 4.2rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.devotion-ready {
+  color: var(--accent);
+  font-weight: 700;
+}

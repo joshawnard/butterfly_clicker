@@ -11,6 +11,7 @@ import {
 } from '../game/scene';
 import {
   gardenIncome,
+  gardenRoom,
   speciesIncome,
   totalButterflyRate,
 } from '../game/selectors';
@@ -58,6 +59,7 @@ const FlowerGarden = () => {
   const sprites = spread(allocateSprites(counts));
   const total = counts.reduce((n, [, c]) => n + c, 0);
   const swarmSize = sceneCount(total) - MAX_SPRITES;
+  const room = gardenRoom(state);
   // Only changes when releases change, so the swarm keeps flying smoothly.
   const swarmKey =
     swarmSize > 0 ? spread(allocateSprites(counts, swarmSize)).join(',') : '';
@@ -78,6 +80,14 @@ const FlowerGarden = () => {
             <div className="garden-income">
               Garden income <strong>{fmtRate(gardenIncome(state))}</strong>{' '}
               Nectar/s
+              <span
+                className={`garden-room${total > room ? ' over' : ''}`}
+                data-testid="garden-room"
+                title="Butterfly groups in the garden, and the room it has"
+              >
+                {' · '}
+                {fmt(total)} / {fmt(room)} groups
+              </span>
               <span className="garden-hatching" data-testid="garden-hatching">
                 {' · '}Hatching{' '}
                 <strong>
@@ -91,6 +101,15 @@ const FlowerGarden = () => {
             </div>
           </div>
           <div className="garden-events">
+            {total > room && (
+              <span
+                className="badge badge-crowded"
+                data-testid="garden-crowded"
+                title="Groups past the garden's room earn half. Expand the garden in Upgrades."
+              >
+                Crowded: {fmt(total - room)} groups earn half
+              </span>
+            )}
             {state.buffs.map((b) => (
               <span key={b.id} className="badge badge-buff">
                 {BUFFS[b.id].label}: {BUFFS[b.id].description} ·{' '}

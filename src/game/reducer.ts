@@ -4,6 +4,7 @@ import {
   CLICK_RAW,
   BuildingId,
   CHRYSALIS,
+  DEVOTION,
   MARKET,
   TradeGood,
   Cost,
@@ -19,7 +20,7 @@ import {
   UpgradeId,
   wonderUpgradeId,
 } from './config';
-import { DEITIES, DeityId } from './deities';
+import { DEITIES, DeityId, OFFERING_LINES } from './deities';
 import { BandId } from './species';
 import { checkAchievements } from './achievements';
 import { formatNumber } from './format';
@@ -36,6 +37,7 @@ import {
   marketStock,
   maxBuy,
   maxSell,
+  offeringCost,
   nectarIncome,
   sellPrice,
   hireCost,
@@ -77,6 +79,8 @@ export type GameAction =
   | { type: 'TRADE'; good: TradeGood; amount: number }
   | { type: 'CHOOSE_DEITY'; deity: DeityId }
   | { type: 'RENOUNCE_DEITY' }
+  /** Offer your deity their resource, for a devotion level. */
+  | { type: 'MAKE_OFFERING' }
   | { type: 'CLICK_SIGHTING' }
   | { type: 'LOAD'; state: GameState }
   | { type: 'RESET'; seed?: number }
@@ -439,6 +443,32 @@ export const gameReducer = (
       );
     }
 
+    case 'MAKE_OFFERING': {
+      const deity = state.devotion.deity;
+      const cost = offeringCost(state);
+      if (!deity || !cost) return state;
+      if (!canAfford(state, cost)) {
+        return notAffordable(
+          state,
+          `an offering to ${DEITIES[deity].name}`,
+          cost
+        );
+      }
+      const level = state.devotion.level + 1;
+      const lines = OFFERING_LINES[deity];
+      const line = lines[(level - 1) % lines.length].replace(
+        '{gift}',
+        describeCost(cost)
+      );
+      return finish(
+        withLog(
+          { ...spend(state, cost), devotion: { ...state.devotion, level } },
+          'event',
+          `🙏 ${line} Devotion ${level}/${DEVOTION.maxLevel}.`
+        )
+      );
+    }
+
     case 'RENOUNCE_DEITY': {
       const current = state.devotion.deity;
       if (!current) return state;
@@ -451,8 +481,11 @@ export const gameReducer = (
           {
             ...spend(state, cost),
             jobs: { ...state.jobs, builder: 0 },
+            // The wonder's gift and devotion upgrades go with the deity.
             upgrades: state.upgrades.filter(
-              (id) => id !== wonderUpgradeId(current)
+              (id) =>
+                id !== wonderUpgradeId(current) &&
+                UPGRADES[id].devotion !== current
             ),
             devotion: {
               ...emptyDevotion(),
