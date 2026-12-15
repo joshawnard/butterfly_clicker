@@ -28,6 +28,12 @@ const OfflineBanner = () => {
         {summary.butterfliesHatched >= 1 && (
           <li>🦋 {fmt(summary.butterfliesHatched)} butterflies hatched</li>
         )}
+        {(summary.overwintered ?? 0) >= 1 && (
+          <li data-testid="offline-overwintered">
+            🌸 {fmt(summary.overwintered!)} overwintered chrysalises opened
+            together: Mass Emergence!
+          </li>
+        )}
         {(summary.gnomesLeft ?? 0) > 0 && (
           <li className="warn">
             🍄 {summary.gnomesLeft} hungry{' '}

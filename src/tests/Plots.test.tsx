@@ -52,7 +52,7 @@ describe('<Plots />', () => {
 
       expect(screen.getByText('Plants: 3')).toBeInTheDocument();
       expect(screen.getByTestId('hatching-cabbage')).toHaveTextContent(
-        /^🐛 0 \/ 30 · 🦋 0\.00\/s$/
+        /^🐛 0 \/ 30 · chrysalises 0 · 🦋 0\.00\/s$/
       );
       expect(screen.getByTestId('caterpillars-cabbage').children).toHaveLength(
         0
@@ -147,13 +147,41 @@ describe('<Plots />', () => {
       [...full.children].map((c) => c.getAttribute('data-instar'))
     );
     expect(sizes.size).toBe(3);
-    // 200 caterpillars hatching at 3% a second, for a common species.
+    // No chrysalises yet, so nothing emerging.
     expect(screen.getByTestId('hatching-clover')).toHaveTextContent(
-      /🦋 6\.00\/s$/
+      /chrysalises 0 · 🦋 0\.00\/s$/
+    );
+  });
+
+  test('chrysalises hang on the plot, and a ready one can be clicked open', async () => {
+    const { user } = renderGame({
+      plots: {
+        cabbage: {
+          unlocked: true,
+          plants: 3,
+          caterpillars: 10,
+          chrysalises: 40,
+          readyIn: 0,
+        },
+      },
+    });
+    expect(screen.getByTestId('hatching-cabbage')).toHaveTextContent(
+      /chrysalises 40 · 🦋 2\.00\/s$/
     );
     expect(screen.getByTestId('garden-hatching')).toHaveTextContent(
-      'Hatching 6.03 🦋/s'
+      'Hatching 2.00 🦋/s'
     );
+    const row = screen.getByTestId('chrysalises-cabbage');
+    expect(row.querySelectorAll('svg')).toHaveLength(4);
+    await user.click(
+      screen.getByRole('button', {
+        name: 'Open a ready Cabbage White chrysalis',
+      })
+    );
+    expect(screen.getByTestId('hatching-cabbage')).toHaveTextContent(
+      'chrysalises 32'
+    );
+    expect(screen.queryByTestId('chrysalis-ready-cabbage')).toBeNull();
   });
 
   test('dry plots show a warning', () => {

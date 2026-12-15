@@ -8,6 +8,7 @@ import {
   WONDER,
   GROWTH,
   JOBS,
+  CHRYSALIS,
   JOB_IDS,
   MARKET,
   PLOT_IDS,
@@ -24,6 +25,7 @@ import { Rng } from './rng';
 import {
   buildingProduction,
   caterpillarSpawnPerPlant,
+  emergeRate,
   gardenIncome,
   gnomeUpkeep,
   hasUpgrade,
@@ -45,6 +47,8 @@ export interface AdvanceOptions {
   events?: boolean;
   /** Largest step for `advanceBy`; the pacing bot uses coarser steps. */
   maxStepSec?: number;
+  /** Chrysalises wait instead of opening (overwintering while away). */
+  holdChrysalises?: boolean;
 }
 
 /** Copies the parts of state a tick mutates. */
@@ -272,7 +276,8 @@ const growPlots = (
   state: GameState,
   dt: number,
   waterFactor: number,
-  rng: Rng
+  rng: Rng,
+  hold = false
 ) => {
   const capPerPlant = modified(
     state,
@@ -292,10 +297,25 @@ const growPlots = (
       capPerPlant,
       dt
     );
-    const newButterflies = hatched(plot.caterpillars, hatch, dt);
-    plot.caterpillars -= newButterflies;
-    plot.butterflies += newButterflies;
-    state.stats.butterfliesHatched += newButterflies;
+    // Caterpillars pupate into chrysalises, which later open.
+    const pupated = hatched(plot.caterpillars, hatch, dt);
+    plot.caterpillars -= pupated;
+    plot.chrysalises += pupated;
+  }
+  for (const id of PLOT_IDS) {
+    const plot = state.plots[id];
+    if (!plot.unlocked) continue;
+    if (!hold) {
+      const opened = hatched(plot.chrysalises, emergeRate(state, id), dt);
+      plot.chrysalises -= opened;
+      plot.butterflies += opened;
+      state.stats.butterfliesHatched += opened;
+    }
+    // A chrysalis is ready to click open every CHRYSALIS.readySec.
+    plot.readyIn =
+      plot.chrysalises >= 1
+        ? Math.max(0, plot.readyIn - dt)
+        : CHRYSALIS.readySec;
   }
 };
 
@@ -313,7 +333,7 @@ export const advance = (
   runBuildings(next, dt);
   applyGnomeUpkeep(next, dt);
   buildWonder(next, dt);
-  growPlots(next, dt, waterPlants(next, dt), rng);
+  growPlots(next, dt, waterPlants(next, dt), rng, options.holdChrysalises);
   next.stats.crystalisEarned += addCapped(
     next,
     'crystalis',
