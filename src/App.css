@@ -1008,6 +1008,21 @@ textarea {
   font-size: 0.9rem;
 }
 
+/* A long cost wraps between its parts, so Buy stays inside the card. */
+.upgrade-foot .cost {
+  flex: 1;
+  min-width: 0;
+  white-space: normal;
+}
+
+.upgrade-foot .cost > span {
+  white-space: nowrap;
+}
+
+.upgrade-foot .btn-small {
+  flex: none;
+}
+
 /* ---------- Progress ---------- */
 .achievement-grid {
   list-style: none;
@@ -2810,5 +2825,49 @@ textarea {
 @media (prefers-reduced-motion: reduce) {
   .gather-dock {
     animation: none;
+  }
+}
+
+/* Phones: the garden's header stacks, so the income line keeps its width
+   instead of being squeezed beside the badges, and the sky starts below it. */
+@media (max-width: 760px) {
+  .garden-head {
+    flex-direction: column;
+    gap: 0.3rem;
+    padding: 0.5rem 0.7rem;
+  }
+
+  .garden-events {
+    justify-content: flex-start;
+  }
+
+  .garden-events .badge {
+    font-size: 0.72rem;
+    padding: 0.1rem 0.45rem;
+  }
+
+  /* Shorter badges: the buff's name and time, not its whole effect. The
+     Expand bar under the garden already says when it's crowded. */
+  .badge-detail,
+  .badge-crowded {
+    display: none;
+  }
+
+  /* The header sits on its own band of sky, above the butterflies, and
+     the scene is taller to make room for it. */
+  .garden-head {
+    background: linear-gradient(
+      var(--sky-top),
+      color-mix(in srgb, var(--sky-top) 80%, transparent)
+    );
+    z-index: 2;
+  }
+
+  .garden-scene {
+    height: calc(9.6rem + var(--fill, 0) * 3rem + var(--grown, 0) * 1.05rem);
+  }
+
+  .garden-sky {
+    top: 5.2rem;
   }
 }

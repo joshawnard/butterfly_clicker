@@ -148,8 +148,11 @@ const FlowerGarden = () => {
             )}
             {state.buffs.map((b) => (
               <span key={b.id} className="badge badge-buff">
-                {BUFFS[b.id].label}: {BUFFS[b.id].description} ·{' '}
-                {formatDuration(b.remaining)}
+                {BUFFS[b.id].label}
+                <span className="badge-detail">
+                  : {BUFFS[b.id].description}
+                </span>{' '}
+                · {formatDuration(b.remaining)}
               </span>
             ))}
             {state.events.active.map((e) => (
