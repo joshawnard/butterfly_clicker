@@ -173,7 +173,7 @@ export interface PlotDef {
  */
 export const TIER_CURVE = {
   unlockBase: 50,
-  unlockGrowth: 5.5,
+  unlockGrowth: 5.52,
   unlockAccel: 0.9875,
   incomeBase: 1,
   incomeGrowth: 1.9,
@@ -567,7 +567,7 @@ export const JOBS: Record<JobId, JobDef> = {
     id: 'gardener',
     label: 'Gardener',
     description:
-      'Tends the plots: +5% caterpillar spawning each. About 1 per planted plot keeps aphids off.',
+      'Tends the plots: +5% caterpillar spawning each. 1 per planted plot turns away half of aphid swarms and blunts the rest.',
     requires: VILLAGE,
     perWorkerEffect: { target: 'caterpillarSpawn', op: 'mult', value: 0.05 },
   },
@@ -575,7 +575,7 @@ export const JOBS: Record<JobId, JobDef> = {
     id: 'guardian',
     label: 'Guardian',
     description:
-      'Guards against wasp raids. About 1 for every 2 planted plots keeps them off.',
+      'Guards against wasp raids. 1 for every 2 planted plots turns away half of raids and blunts the rest.',
     requires: { upgrades: ['waspWatch'] },
   },
   gemCutter: {
@@ -1574,9 +1574,9 @@ export const DEITY_KINDS: Record<DeityId, DeityKind> = {
       crystalis: roundPrice(PLOTS[PLOT_IDS[9]].unlockCost * 25),
       prisms: 2_000,
     },
-    gift: 'Garden income +20%, Nectar Gatherers ×2.',
+    gift: 'Garden income +15%, Nectar Gatherers ×2.',
     giftCost: { crystalis: PLOTS[PLOT_IDS[12]].unlockCost },
-    giftEffects: [mult('gardenIncome', 0.2), mult('job.crystalMiner', 1)],
+    giftEffects: [mult('gardenIncome', 0.15), mult('job.crystalMiner', 1)],
   },
   water: {
     blessing: 'Water Carriers +50%, water storage ×1.5.',
@@ -2399,14 +2399,19 @@ export const EVENT_ROLL = {
 };
 
 export const EVENTS: Record<EventId, EventDef> = {
-  aphids: { id: 'aphids', label: 'Aphids', weight: 3, cooldownSec: 300 },
+  aphids: { id: 'aphids', label: 'Aphids', weight: 1, cooldownSec: 900 },
   rainstorm: {
     id: 'rainstorm',
     label: 'Rainstorm',
     weight: 3,
     cooldownSec: 240,
   },
-  waspRaid: { id: 'waspRaid', label: 'Wasp raid', weight: 2, cooldownSec: 420 },
+  waspRaid: {
+    id: 'waspRaid',
+    label: 'Wasp raid',
+    weight: 1,
+    cooldownSec: 1200,
+  },
   festival: {
     id: 'festival',
     label: 'Butterfly festival',
@@ -2437,6 +2442,8 @@ export const EVENT_TUNING = {
   guardiansPerPlot: 0.5,
   /** Defenders never stop more than this share of a raid. */
   maxProtection: 0.9,
+  /** At full cover, defenders turn away this share of raids before they land. */
+  maxRepel: 0.5,
   crystalVeinSeconds: 30,
   crystalVeinMinimum: 50,
 };

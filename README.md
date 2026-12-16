@@ -25,7 +25,7 @@ As the garden grows:
 - **Village upgrades** come back as II, III and IV later in the game, for steeply more refined goods.
 - **Rare sightings**: every few minutes a shimmering butterfly crosses the garden. Click it in time for a windfall, ×7 income for 77 seconds, or ×777 click power for 13 seconds.
 - **Achievements** each add a little garden income. The **Field Guide** collects facts about every species you find.
-- **Random events**: rainstorms, festivals and nectar flows help; once the village opens, pests hurt. **Aphids** kill about 30% of the plants on two plots, and **wasp raids** kill most caterpillars and eat butterflies you haven't released. Gardeners (about 1 per planted plot) and Guardians (about 1 per 2 planted plots) stop up to 90% of the damage.
+- **Random events**: rainstorms, festivals and nectar flows help; once the village opens, pests hurt. **Aphids** kill about 30% of the plants on two plots, and **wasp raids** kill most caterpillars and eat butterflies you haven't released. Pests come about every half hour. Gardeners (1 per planted plot) and Guardians (1 per 2 planted plots) turn away half of them outright and stop up to 90% of the damage from the rest.
 - **Caterpillars** settle about two-thirds full, where spawning meets hatching: spawning bonuses raise output until a plot fills, then hatching and cap bonuses do. Bonuses to a workshop also speed up finding the raw goods it uses, so its supply keeps up.
 - **Offline progress**: up to 8 hours while you're away (no events or sightings).
 
