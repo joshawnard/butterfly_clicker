@@ -182,3 +182,40 @@ describe('dev tools Skip', () => {
     ).toBeNull();
   });
 });
+
+describe('gather dock', () => {
+  test('appears once the Gather card scrolls away, and gathers', async () => {
+    // Pretend the Gather card has scrolled up out of view.
+    class AwayObserver {
+      constructor(private cb: IntersectionObserverCallback) {}
+      observe() {
+        this.cb(
+          [
+            {
+              isIntersecting: false,
+              boundingClientRect: { top: -500 },
+            } as IntersectionObserverEntry,
+          ],
+          this as unknown as IntersectionObserver
+        );
+      }
+      disconnect() {}
+    }
+    vi.stubGlobal('IntersectionObserver', AwayObserver);
+    try {
+      const { user } = renderGame();
+      const dock = await screen.findByTestId('gather-dock');
+      await user.click(
+        within(dock).getByRole('button', { name: 'Compost Fertilizer' })
+      );
+      expect(screen.getByTestId('amount-fertilizer')).toHaveTextContent('1');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  test('stays hidden while the Gather card is in view', () => {
+    renderGame();
+    expect(screen.queryByTestId('gather-dock')).toBeNull();
+  });
+});

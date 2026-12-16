@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 
 import { useGame } from '../useGame';
 import { BASE_RESOURCE_IDS, BaseResourceId, RESOURCES } from '../game/config';
@@ -188,12 +188,81 @@ const DevTools = () => {
   );
 };
 
+/** One small icon button in the dock: gathers like the card's button. */
+const DockButton = ({ id }: { id: BaseResourceId }) => {
+  const { state, dispatch, fmt } = useGame();
+  const [pops, setPops] = useState<Pop[]>([]);
+  const perClick = gatherPower(state, id);
+  const { label, icon } = RESOURCES[id];
+  return (
+    <button
+      aria-label={`${VERBS[id]} ${label}`}
+      className="dock-btn"
+      data-testid={`dock-${id}`}
+      onClick={() => {
+        dispatch({ type: 'MINE', resource: id });
+        setPops((p) => [
+          ...p.slice(-3),
+          { key: ++popSeq, text: `+${fmt(perClick)}` },
+        ]);
+      }}
+      style={{ '--tone': TONES[id] } as React.CSSProperties}
+      type="button"
+    >
+      <span aria-hidden>{icon}</span>
+      {pops.map(({ key, text }) => (
+        <span
+          key={key}
+          className="pop dock-pop"
+          aria-hidden
+          onAnimationEnd={() =>
+            setPops((p) => p.filter((pop) => pop.key !== key))
+          }
+        >
+          {text}
+        </span>
+      ))}
+    </button>
+  );
+};
+
+/**
+ * On phones the Gather card scrolls away with the page. Once it's out of
+ * view, a slim dock pinned to the bottom keeps every gather button in reach.
+ */
+const GatherDock = ({ shown }: { shown: boolean }) =>
+  shown ? (
+    <nav className="gather-dock" aria-label="Gather" data-testid="gather-dock">
+      {BASE_RESOURCE_IDS.map((id) => (
+        <DockButton key={id} id={id} />
+      ))}
+    </nav>
+  ) : null;
+
+/** True once the element has scrolled up out of view. */
+const useScrolledAway = () => {
+  const ref = useRef<HTMLDivElement>(null);
+  const [away, setAway] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(([entry]) =>
+      setAway(!entry.isIntersecting && entry.boundingClientRect.top < 0)
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+  return { ref, away };
+};
+
 const ResourceBar = () => {
   const { state, fmt } = useGame();
+  const { ref, away } = useScrolledAway();
   return (
     <section className="card gather" data-testid="resource-bar">
       <h2 className="card-title">Gather</h2>
-      <div className="resource-list">
+      <GatherDock shown={away} />
+      <div className="resource-list" ref={ref}>
         {BASE_RESOURCE_IDS.map((id) => (
           <ResourceCard key={id} id={id} />
         ))}

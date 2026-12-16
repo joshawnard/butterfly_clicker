@@ -2744,3 +2744,71 @@ textarea {
   gap: 0.3rem;
   font-size: 0.85rem;
 }
+
+/* ---------- Gather dock (phones) ---------- */
+/* Pinned to the bottom once the Gather card scrolls away; hidden on wider
+   screens, where the Gather column stays in view. */
+.gather-dock {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  .gather-dock {
+    position: fixed;
+    left: 0.5rem;
+    right: 0.5rem;
+    bottom: calc(0.5rem + env(safe-area-inset-bottom, 0px));
+    z-index: 20;
+    display: flex;
+    gap: 0.35rem;
+    padding: 0.3rem;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+    animation: dock-in 0.2s ease-out;
+  }
+
+  .layout {
+    padding-bottom: 4rem;
+  }
+}
+
+.dock-btn {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  min-height: 2.6rem;
+  padding: 0.2rem 0.4rem;
+  border: none;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--tone) 16%, transparent);
+  font-size: 1.15rem;
+  touch-action: manipulation;
+}
+
+.dock-btn:active {
+  transform: scale(0.94);
+}
+
+.dock-pop {
+  top: -0.6rem;
+  font-size: 0.85rem;
+  color: var(--tone);
+}
+
+@keyframes dock-in {
+  from {
+    opacity: 0;
+    transform: translateY(1rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gather-dock {
+    animation: none;
+  }
+}
