@@ -118,6 +118,50 @@ describe('the Shrine tab', () => {
     );
   });
 
+  test('offerings wait for the wonder', async () => {
+    const { user } = renderGame({
+      ...withShrine,
+      devotion: { deity: 'fungi' },
+    });
+    await openTab(user, 'Shrine');
+    expect(screen.getByTestId('devotion-locked')).toHaveTextContent(
+      'Finish the Fairy Ring Cathedral'
+    );
+    expect(screen.queryByTestId('make-offering')).toBeNull();
+  });
+
+  test('offerings raise devotion, and level 10 unlocks an upgrade', async () => {
+    const { user } = renderGame({
+      ...withShrine,
+      resources: { ...RICH, crystalis: 1e30, mushrooms: 20_000 },
+      buildings: { gnomeHut: 4, mushroomBasket: 100 },
+      devotion: { deity: 'fungi', complete: true, level: 9 },
+    });
+    await openTab(user, 'Shrine');
+    const devotion = screen.getByTestId('devotion');
+    expect(screen.getByTestId('devotion-level')).toHaveTextContent(
+      'Curious Visitor · 9/100'
+    );
+    await user.click(screen.getByTestId('make-offering'));
+    expect(screen.getByTestId('devotion-level')).toHaveTextContent(
+      'Occasional Offerer · 10/100'
+    );
+    expect(screen.getByTestId('devotion-unlock-10')).toHaveClass('unlocked');
+    expect(
+      within(devotion).getByText('Mushroom Hat Parade')
+    ).toBeInTheDocument();
+    expect(devotion).toHaveTextContent('more for the truly devoted');
+    // Granted on the spot: ticked here, and nothing to buy.
+    expect(screen.getByTestId('devotion-unlock-10')).toHaveTextContent('✓');
+    expect(screen.getByTestId('journal')).toHaveTextContent(
+      'Sporrick grants Mushroom Hat Parade'
+    );
+    await openTab(user, 'Upgrades');
+    expect(
+      screen.queryByRole('button', { name: /Mushroom Hat Parade/ })
+    ).toBeNull();
+  });
+
   test('renouncing asks first, then empties the shrine', async () => {
     const { user } = renderGame({ ...withShrine, devotion: { deity: 'sun' } });
     await openTab(user, 'Shrine');

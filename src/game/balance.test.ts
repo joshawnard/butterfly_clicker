@@ -302,7 +302,7 @@ describe('planting', () => {
 });
 
 describe('rarer plants drink more water', () => {
-  test('each species drinks ×1.1 what the one before does', () => {
+  test('each species drinks ×1.15 what the one before does', () => {
     const s = makeState();
     expect(waterPerPlant(s, 'cabbage')).toBeCloseTo(GROWTH.plantWaterUse);
     PLOT_IDS.slice(1).forEach((id, i) => {
@@ -310,8 +310,8 @@ describe('rarer plants drink more water', () => {
         TIER_CURVE.waterGrowth
       );
     });
-    // The 20th species' plants drink about 6× the first's.
-    expect(PLOTS.nickerbean.waterMult).toBeCloseTo(1.1 ** 19);
+    // The 20th species' plants drink about 14× the first's.
+    expect(PLOTS.nickerbean.waterMult).toBeCloseTo(1.15 ** 19);
   });
 
   test('a plot drinks plants × its rate; the garden adds them up', () => {
@@ -322,7 +322,7 @@ describe('rarer plants drink more water', () => {
       },
     });
     expect(plotWaterUse(s, 'cabbage')).toBeCloseTo(10 * 0.08);
-    expect(plotWaterUse(s, 'milkweed')).toBeCloseTo(2 * 0.08 * 1.1 ** 8);
+    expect(plotWaterUse(s, 'milkweed')).toBeCloseTo(2 * 0.08 * 1.15 ** 8);
     expect(plantWaterUse(s)).toBeCloseTo(
       plotWaterUse(s, 'cabbage') + plotWaterUse(s, 'milkweed')
     );
@@ -337,7 +337,7 @@ describe('rarer plants drink more water', () => {
 });
 
 describe('late-game water relief', () => {
-  test('Clay Irrigation II–IV each cut another 20%', () => {
+  test('Clay Irrigation II–IV each cut another 10%', () => {
     const levels = [
       'clayIrrigation',
       'clayIrrigation2',
@@ -348,10 +348,10 @@ describe('late-game water relief', () => {
     for (let i = 0; i < levels.length; i++) {
       const s = makeState({ upgrades: levels.slice(0, i + 1) });
       expect(waterPerPlant(s, 'cabbage')).toBeCloseTo(expected);
-      expected *= 0.8;
+      expected *= 0.9;
     }
     expect(UPGRADES.clayIrrigation3.description).toBe(
-      'Plants use another 20% less water.'
+      'Plants use another 10% less water.'
     );
     expect(UPGRADES.clayIrrigation4.cost.clayPots).toBe(30 * 64);
     expect(UPGRADES.clayIrrigation4.requires).toEqual({

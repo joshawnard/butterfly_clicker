@@ -49,7 +49,7 @@ describe('seeds', () => {
     renderGame({ plots: { cabbage: { unlocked: true } } });
     const plant = screen.getByTestId('plant-cabbage-seeds');
     expect(plant).toBeDisabled();
-    expect(plant).toHaveTextContent('Buy a seed first');
+    expect(plant).toHaveAttribute('title', 'Buy a seed first');
   });
 });
 

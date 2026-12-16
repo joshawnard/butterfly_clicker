@@ -120,3 +120,137 @@ describe('gnome jobs', () => {
     );
   });
 });
+
+describe('Flower Garden room', () => {
+  test('shows groups against room, and warns when crowded', () => {
+    renderGame({ plots: { cabbage: { unlocked: true, kaleidoscopes: 40 } } });
+    expect(screen.getByTestId('garden-expand')).toHaveTextContent(
+      '40 / 25 groups · 15 earn half'
+    );
+    expect(screen.getByTestId('garden-crowded')).toHaveTextContent(
+      'Crowded: 15 groups earn half'
+    );
+  });
+
+  test('Expand is always there, and each one grows the garden', async () => {
+    const { user } = renderGame({
+      resources: { crystalis: 1e9 },
+      plots: { cabbage: { unlocked: true, kaleidoscopes: 40 } },
+    });
+    const expand = screen.getByTestId('expand-garden');
+    expect(expand).toHaveTextContent('Expand: Meadow Corner');
+    expect(screen.queryByTestId('garden-ground-0')).toBeNull();
+    await user.click(expand);
+    expect(screen.getByTestId('garden-ground-0')).toBeInTheDocument();
+    expect(screen.getByTestId('expand-garden')).toHaveTextContent(
+      'Expand: Hedgerow'
+    );
+    expect(screen.queryByTestId('garden-crowded')).toBeNull();
+    const scene = screen
+      .getByTestId('flower-garden')
+      .querySelector<HTMLElement>('.garden-scene')!;
+    expect(scene.style.getPropertyValue('--grown')).toBe('1');
+  });
+
+  test('no warning with room to spare', () => {
+    renderGame({ plots: { cabbage: { unlocked: true, kaleidoscopes: 10 } } });
+    expect(screen.queryByTestId('garden-crowded')).toBeNull();
+  });
+});
+
+describe('dev tools Skip', () => {
+  test('skips as time away by default, or live with the box ticked', async () => {
+    const { user } = renderGame({
+      resources: { crystalis: 0 },
+      plots: { cabbage: { unlocked: true, kaleidoscopes: 2 } },
+    });
+    await user.click(screen.getByText('Dev tools'));
+    const box = screen.getByRole('checkbox', {
+      name: 'Random events while skipping',
+    });
+    expect(box).not.toBeChecked();
+    await user.click(screen.getByRole('button', { name: 'Skip 10 minutes' }));
+    expect(
+      screen.getByRole('dialog', { name: 'While you were away' })
+    ).toHaveTextContent('10m');
+    await user.click(screen.getByRole('button', { name: 'Nice' }));
+    await user.click(box);
+    expect(box).toBeChecked();
+    await user.click(screen.getByRole('button', { name: 'Skip 10 minutes' }));
+    expect(
+      screen.queryByRole('dialog', { name: 'While you were away' })
+    ).toBeNull();
+  });
+});
+
+describe('gather dock', () => {
+  test('appears once the Gather card scrolls away, and gathers', async () => {
+    // Pretend the Gather card has scrolled up out of view.
+    class AwayObserver {
+      constructor(private cb: IntersectionObserverCallback) {}
+      observe() {
+        this.cb(
+          [
+            {
+              isIntersecting: false,
+              boundingClientRect: { top: -500 },
+            } as IntersectionObserverEntry,
+          ],
+          this as unknown as IntersectionObserver
+        );
+      }
+      disconnect() {}
+    }
+    vi.stubGlobal('IntersectionObserver', AwayObserver);
+    try {
+      const { user } = renderGame();
+      const dock = await screen.findByTestId('gather-dock');
+      // Amounts on every button.
+      expect(screen.getByTestId('dock-amount-crystalis')).toHaveTextContent(
+        '0'
+      );
+      await user.click(
+        within(dock).getByRole('button', { name: 'Compost Fertilizer' })
+      );
+      expect(screen.getByTestId('amount-fertilizer')).toHaveTextContent('1');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  test('lists found materials with their amounts', async () => {
+    class AwayObserver {
+      constructor(private cb: IntersectionObserverCallback) {}
+      observe() {
+        this.cb(
+          [
+            {
+              isIntersecting: false,
+              boundingClientRect: { top: -500 },
+            } as IntersectionObserverEntry,
+          ],
+          this as unknown as IntersectionObserver
+        );
+      }
+      disconnect() {}
+    }
+    vi.stubGlobal('IntersectionObserver', AwayObserver);
+    try {
+      renderGame({ resources: { geodes: 120, fertilizer: 12_345 } });
+      await screen.findByTestId('gather-dock');
+      expect(screen.getByTestId('dock-material-geodes')).toHaveTextContent(
+        '120'
+      );
+      expect(screen.getByTestId('dock-amount-fertilizer')).toHaveTextContent(
+        '12.3K'
+      );
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  test('stays hidden while the Gather card is in view', () => {
+    renderGame();
+    expect(screen.queryByTestId('gather-dock')).toBeNull();
+  });
+});

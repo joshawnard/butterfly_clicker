@@ -52,6 +52,8 @@ import {
   speciesIncomePerGroup,
   gardenMultiplier,
   caterpillarCap,
+  gardenRoom,
+  totalKaleidoscopes,
 } from './selectors';
 import { GameState, createInitialState } from './state';
 import { advanceBy } from './tick';
@@ -254,6 +256,13 @@ const desiredJobs = (state: GameState): Record<JobId, number> => {
     'gardener',
     Math.ceil(planted * EVENT_TUNING.gardenersPerPlot * DEFENDER_COVER)
   );
+  // Seeds waiting for water to settle them in: fetch harder too.
+  const waterShort = PLOT_IDS.some(
+    (id) =>
+      state.plots[id].seeds > 0 &&
+      plantCost(state, id).water! > state.resources.water
+  );
+  if (waterShort) take('waterCarrier', Math.ceil(left * 0.35));
   take('composter', Math.ceil(left * (fertilizerShort ? 0.6 : 0.4)));
   take('crystalMiner', Math.ceil(left * 0.6));
   take('gardener', left);
@@ -374,6 +383,12 @@ const shop = (start: GameState, deity: DeityId = 'sun'): GameState => {
       }
     }
 
+    // Keep the garden roomy: expand once it's four-fifths full.
+    if (totalKaleidoscopes(state) >= gardenRoom(state) * 0.8) {
+      const next = gameReducer(state, { type: 'EXPAND_GARDEN' });
+      if (next.gardenExpansions > state.gardenExpansions) state = next;
+    }
+
     // The single best payback among plants, species upgrades and Lenses.
     const best = candidates(state)
       .filter((c) => canSpend(state, c.cost))
@@ -394,6 +409,17 @@ const shop = (start: GameState, deity: DeityId = 'sun'): GameState => {
       state.resources.fertilizer >= fertCap * 0.7
     ) {
       state = buildCheapest(state, ['compostBin', 'leafSilo']);
+    }
+    // The same for the water to settle new plants in.
+    const waterNeed = Math.max(
+      0,
+      ...PLOT_IDS.filter((id) => state.plots[id].unlocked).map(
+        (id) => plantCost(state, id).water!
+      )
+    );
+    const waterCap = resourceCap(state, 'water');
+    if (waterNeed > waterCap * 0.8 && state.resources.water >= waterCap * 0.7) {
+      state = buildCheapest(state, ['waterTrough', 'rainBarrel']);
     }
     const short = storageShortfall(state);
     if (short.some((id) => RESOURCES[id].kind !== 'base')) {

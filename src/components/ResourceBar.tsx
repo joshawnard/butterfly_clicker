@@ -1,9 +1,10 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 
 import { useGame } from '../useGame';
 import { BASE_RESOURCE_IDS, BaseResourceId, RESOURCES } from '../game/config';
 import {
   clickPower,
+  discoveredMaterials,
   gatherPower,
   resourceCap,
   resourceRates,
@@ -138,6 +139,12 @@ const ResourceCard = ({ id }: { id: BaseResourceId }) => {
 
 const DevTools = () => {
   const { dispatch } = useGame();
+  // Off: Skip is time away (no random events, a summary). On: played live.
+  const [withEvents, setWithEvents] = useState(false);
+  const skip = (seconds: number) =>
+    dispatch(
+      withEvents ? { type: 'TICK', dt: seconds } : { type: 'SKIP', seconds }
+    );
   return (
     <details className="dev-tools">
       <summary>Dev tools</summary>
@@ -153,20 +160,20 @@ const DevTools = () => {
           Get {RESOURCES[id].label}!
         </button>
       ))}
-      <button
-        className="btn-ghost"
-        onClick={() => dispatch({ type: 'TICK', dt: 600 })}
-        type="button"
-      >
+      <button className="btn-ghost" onClick={() => skip(600)} type="button">
         Skip 10 minutes
       </button>
-      <button
-        className="btn-ghost"
-        onClick={() => dispatch({ type: 'TICK', dt: 3600 })}
-        type="button"
-      >
+      <button className="btn-ghost" onClick={() => skip(3600)} type="button">
         Skip 1 hour
       </button>
+      <label className="dev-toggle">
+        <input
+          checked={withEvents}
+          onChange={(e) => setWithEvents(e.target.checked)}
+          type="checkbox"
+        />{' '}
+        Random events while skipping
+      </label>
       <button
         className="btn-ghost"
         onClick={() => {
@@ -182,12 +189,105 @@ const DevTools = () => {
   );
 };
 
+/** One small icon button in the dock: gathers like the card's button. */
+const DockButton = ({ id }: { id: BaseResourceId }) => {
+  const { state, dispatch, fmt } = useGame();
+  const [pops, setPops] = useState<Pop[]>([]);
+  const perClick = gatherPower(state, id);
+  const { label, icon } = RESOURCES[id];
+  return (
+    <button
+      aria-label={`${VERBS[id]} ${label}`}
+      className="dock-btn"
+      data-testid={`dock-${id}`}
+      onClick={() => {
+        dispatch({ type: 'MINE', resource: id });
+        setPops((p) => [
+          ...p.slice(-3),
+          { key: ++popSeq, text: `+${fmt(perClick)}` },
+        ]);
+      }}
+      style={{ '--tone': TONES[id] } as React.CSSProperties}
+      type="button"
+    >
+      <span aria-hidden>{icon}</span>
+      <span className="dock-amount" data-testid={`dock-amount-${id}`}>
+        {fmt(state.resources[id])}
+      </span>
+      {pops.map(({ key, text }) => (
+        <span
+          key={key}
+          className="pop dock-pop"
+          aria-hidden
+          onAnimationEnd={() =>
+            setPops((p) => p.filter((pop) => pop.key !== key))
+          }
+        >
+          {text}
+        </span>
+      ))}
+    </button>
+  );
+};
+
+/**
+ * On phones the Gather card scrolls away with the page. Once it's out of
+ * view, a slim dock pinned to the bottom keeps every gather button in reach.
+ */
+const GatherDock = ({ shown }: { shown: boolean }) => {
+  const { state, fmt } = useGame();
+  if (!shown) return null;
+  // Materials you've found, so upgrade costs can be checked at a glance.
+  const materials = discoveredMaterials(state);
+  return (
+    <div className="gather-dock" data-testid="gather-dock">
+      {materials.length > 0 && (
+        <div className="dock-materials" data-testid="dock-materials">
+          {materials.map((id) => (
+            <span
+              key={id}
+              className="dock-chip"
+              title={RESOURCES[id].label}
+              data-testid={`dock-material-${id}`}
+            >
+              {RESOURCES[id].icon} {fmt(state.resources[id])}
+            </span>
+          ))}
+        </div>
+      )}
+      <nav className="dock-buttons" aria-label="Gather">
+        {BASE_RESOURCE_IDS.map((id) => (
+          <DockButton key={id} id={id} />
+        ))}
+      </nav>
+    </div>
+  );
+};
+
+/** True once the element has scrolled up out of view. */
+const useScrolledAway = () => {
+  const ref = useRef<HTMLDivElement>(null);
+  const [away, setAway] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(([entry]) =>
+      setAway(!entry.isIntersecting && entry.boundingClientRect.top < 0)
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+  return { ref, away };
+};
+
 const ResourceBar = () => {
   const { state, fmt } = useGame();
+  const { ref, away } = useScrolledAway();
   return (
     <section className="card gather" data-testid="resource-bar">
       <h2 className="card-title">Gather</h2>
-      <div className="resource-list">
+      <GatherDock shown={away} />
+      <div className="resource-list" ref={ref}>
         {BASE_RESOURCE_IDS.map((id) => (
           <ResourceCard key={id} id={id} />
         ))}

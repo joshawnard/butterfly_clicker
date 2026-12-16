@@ -156,6 +156,8 @@ export interface PlotDef {
   seedCost: number;
   /** Fertilizer for the first plant; each later plant costs ×PLANT_GROWTH. */
   plantFertilizerBase: number;
+  /** Water to settle the first plant in; each one after costs ×PLANT_GROWTH. */
+  plantWaterBase: number;
   /** Multiplies GROWTH.plantWaterUse for this species' plants. */
   waterMult: number;
   /** Butterflies for the first release; release k costs base × RELEASE_GROWTH^k. */
@@ -182,7 +184,12 @@ export const TIER_CURVE = {
   releaseBase: 10,
   releaseGrowth: 1.25,
   /** Each species' plants drink ×waterGrowth what the previous one's do. */
-  waterGrowth: 1.1,
+  waterGrowth: 1.15,
+  /**
+   * Water to settle a new plant in, as a share of its fertilizer price.
+   * Planting costs water as well as fertilizer, so water is a real cost.
+   */
+  waterInShare: 0.5,
   /** Refined goods for the first species that needs habitat. */
   habitatBase: 20,
   habitatGrowth: 1.55,
@@ -199,6 +206,29 @@ export const PLANT_GROWTH = 1.2;
  * so even the commonest butterflies keep nudging the total up.
  */
 export const POLLINATOR_BONUS = 0.002;
+
+/**
+ * The Flower Garden has room for so many butterfly groups. Groups past the
+ * room still earn, but only at crowdedShare: expand the garden to keep up.
+ */
+export const GARDEN = { baseRoom: 25, crowdedShare: 0.5, lateGrowth: 50 };
+
+/**
+ * Garden expansions, in order. Each doubles the room and is always on offer,
+ * however far you've got. `priceAt` anchors its price to a species (a
+ * quarter of that species' Nectar price), so expansions keep pace with the
+ * tier curve; past the last one they carry on, each GARDEN.lateGrowth dearer.
+ */
+export const GARDEN_EXPANSIONS = [
+  { label: 'Meadow Corner', priceAt: 2 },
+  { label: 'Hedgerow', priceAt: 4 },
+  { label: 'Wildflower Field', priceAt: 6 },
+  { label: 'Prairie Strip', priceAt: 8 },
+  { label: 'Pollinator Meadow', priceAt: 10 },
+  { label: 'Butterfly Sanctuary', priceAt: 13 },
+  { label: 'Nature Reserve', priceAt: 16 },
+  { label: 'Wild Valley', priceAt: 19 },
+] as const;
 
 export const RELEASE_GROWTH = 1.12;
 
@@ -272,6 +302,11 @@ export const PLOTS = Object.fromEntries(
       seedCost: Math.max(1, roundPrice(unlockCost * TIER_CURVE.seedShare)),
       plantFertilizerBase: roundPrice(
         TIER_CURVE.fertilizerBase * TIER_CURVE.fertilizerGrowth ** i
+      ),
+      plantWaterBase: roundPrice(
+        TIER_CURVE.fertilizerBase *
+          TIER_CURVE.fertilizerGrowth ** i *
+          TIER_CURVE.waterInShare
       ),
       releaseBase: roundPrice(
         TIER_CURVE.releaseBase * TIER_CURVE.releaseGrowth ** i
@@ -442,6 +477,8 @@ export interface Requirement {
   deity?: DeityId | 'any';
   /** true: your deity's wonder is finished; false: it isn't yet. */
   wonder?: boolean;
+  /** At least this devotion level to your deity. */
+  devotion?: number;
 }
 
 // -------------------------------------------------------------------- jobs
@@ -909,8 +946,8 @@ export const TIERED_LINES = [
   {
     base: 'clayIrrigation',
     goods: { clayPots: 30 },
-    description: 'Plants use another 20% less water.',
-    effects: [{ target: 'plantWaterUse', op: 'mult', value: -0.2 }],
+    description: 'Plants use another 10% less water.',
+    effects: [{ target: 'plantWaterUse', op: 'mult', value: -0.1 }],
   },
 ] as const satisfies readonly {
   base: BaseUpgradeId;
@@ -932,6 +969,7 @@ export type TieredUpgradeId =
   `${TieredBase}${(typeof TIER_LEVELS)[number]['level']}`;
 export type MushroomUpgradeId = `mushroom.${MushroomId}`;
 export type WonderUpgradeId = `wonder.${DeityId}`;
+export type DevotionUpgradeId = `devotion.${DeityId}.${number}`;
 /** Hand tools for each gathering button, three levels each. */
 export const GATHER_TOOLS = [
   {
@@ -995,6 +1033,7 @@ export const GATHER_UPGRADE_IDS: GatherUpgradeId[] = GATHER_TOOLS.flatMap(
 
 export type UpgradeId =
   | BaseUpgradeId
+  | DevotionUpgradeId
   | GatherUpgradeId
   | TieredUpgradeId
   | SpeciesUpgradeId
@@ -1024,6 +1063,11 @@ export const UPGRADE_IDS: UpgradeId[] = [
   ...TIERED_UPGRADE_IDS,
   ...MUSHROOM_UPGRADE_IDS,
   ...WONDER_UPGRADE_IDS,
+  ...DEITY_IDS.flatMap((deity) =>
+    [10, 20, 30, 40, 50, 60, 70, 80, 90, 100].map(
+      (level) => `devotion.${deity}.${level}` as DevotionUpgradeId
+    )
+  ),
   ...SPECIES_UPGRADE_IDS,
 ];
 
@@ -1040,6 +1084,8 @@ export interface UpgradeDef {
   mushroom?: MushroomId;
   /** The gift a deity's finished wonder unlocks. */
   wonder?: DeityId;
+  /** Unlocked by devotion to this deity; lost on renouncing. */
+  devotion?: DeityId;
 }
 
 const mult = (target: EffectTarget, value: number): Effect => ({
@@ -1589,6 +1635,311 @@ const WONDER_UPGRADES = Object.fromEntries(
   })
 ) as Record<WonderUpgradeId, UpgradeDef>;
 
+/**
+ * Devotion: endgame offerings once your deity's wonder stands. Each costs
+ * Nectar (×nectarGrowth per level) and, for Rillwen, Loam and Sporrick, a
+ * little of their own resource. A deity upgrade unlocks every 10 levels.
+ */
+export const DEVOTION = {
+  maxLevel: 100,
+  /** Each offering's Nectar is ×this the last. */
+  nectarGrowth: 1.2,
+  /** Each offering's deity resource is ×this the last. */
+  resourceGrowth: 1.04,
+  /** The first offering's Nectar: a quarter of the 12th species' price. */
+  firstNectar: roundPrice(PLOTS[PLOT_IDS[11]].unlockCost / 4),
+  /** Aurelia takes only Nectar, so twice as much of it. */
+  sunNectarMult: 2,
+  /** The first offering's own resource, for the other deities. */
+  firstResource: {
+    water: { water: 2_000 },
+    earth: { fertilizer: 3_000 },
+    fungi: { mushrooms: 1_000 },
+  } satisfies Partial<Record<DeityId, Cost>>,
+};
+
+export const DEVOTION_LEVELS = [
+  10, 20, 30, 40, 50, 60, 70, 80, 90, 100,
+] as const;
+export type DevotionLevel = (typeof DEVOTION_LEVELS)[number];
+
+/** The Nectar part of the offering made at `level` (0 is the first). */
+export const offeringNectarAt = (level: number) =>
+  roundPrice(DEVOTION.firstNectar * DEVOTION.nectarGrowth ** level);
+
+interface DevotionUpgrade {
+  label: string;
+  description: string;
+  effects: Effect[];
+}
+
+const allJobs = (value: number) =>
+  JOB_IDS.map((job) => mult(`job.${job}`, value));
+
+export const DEVOTION_UPGRADES_BY_DEITY: Record<DeityId, DevotionUpgrade[]> = {
+  sun: [
+    {
+      label: 'Sunbathing Lessons',
+      description:
+        'Aurelia teaches the butterflies to bask properly: garden income +25%.',
+      effects: [mult('gardenIncome', 0.25)],
+    },
+    {
+      label: 'Disco Ball of Noon',
+      description:
+        'A glittering sun-ball spins over the hillside: Nectar Gatherers +100%.',
+      effects: [mult('job.crystalMiner', 1)],
+    },
+    {
+      label: 'Sunscreen for Butterflies',
+      description: 'Tiny bottles, tiny hats: garden income +40%.',
+      effects: [mult('gardenIncome', 0.4)],
+    },
+    {
+      label: 'Golden Hour (All Day)',
+      description:
+        'The light is perfect, permanently: clicks gather twice as much.',
+      effects: [mult('clickPower', 1)],
+    },
+    {
+      label: 'Solar Panels Made of Wings',
+      description: 'Ethically sourced, gently flapping: garden income +60%.',
+      effects: [mult('gardenIncome', 0.6)],
+    },
+    {
+      label: 'Heliotrope Fan Club',
+      description:
+        'The flowers all turn to watch Aurelia, and so do the chrysalises: hatching +30%.',
+      effects: [mult('hatchRate', 0.3)],
+    },
+    {
+      label: 'A Second Sun (Small)',
+      description: 'Pocket-sized, very warm: garden income +80%.',
+      effects: [mult('gardenIncome', 0.8)],
+    },
+    {
+      label: 'Moth Ball (Formal)',
+      description: 'Black tie, white wings, everyone dances: every job +25%.',
+      effects: allJobs(0.25),
+    },
+    {
+      label: "Aurelia's Encore Tour",
+      description: 'She plays every meadow twice: garden income +100%.',
+      effects: [mult('gardenIncome', 1)],
+    },
+    {
+      label: 'Solar Flare-Up',
+      description:
+        'Aurelia does a little twirl and the whole sky glows: garden income ×2, releases cost 25% less.',
+      effects: [mult('gardenIncome', 1), mult('releaseCost', -0.25)],
+    },
+  ],
+  water: [
+    {
+      label: 'Puddle-Jumping League',
+      description:
+        'Gnomes compete to splash every plant: plants drink 15% less.',
+      effects: [mult('plantWaterUse', -0.15)],
+    },
+    {
+      label: 'Heron Yoga',
+      description:
+        'One-legged stretches at dawn: Water Carriers +100%, hatching +15%.',
+      effects: [mult('job.waterCarrier', 1), mult('hatchRate', 0.15)],
+    },
+    {
+      label: 'Synchronized Splashing',
+      description: 'Judges give it a 10: garden income +30%.',
+      effects: [mult('gardenIncome', 0.3)],
+    },
+    {
+      label: 'Rain Dance Recital',
+      description: 'Mostly stomping, very effective: water storage doubled.',
+      effects: [mult('cap.water', 1)],
+    },
+    {
+      label: 'Duck Diplomacy',
+      description:
+        'The ducks agree to stop eating caterpillars: caterpillars spawn +30%.',
+      effects: [mult('caterpillarSpawn', 0.3)],
+    },
+    {
+      label: 'Rainbow Polishing Crew',
+      description: 'Every rainbow, buffed to a shine: garden income +50%.',
+      effects: [mult('gardenIncome', 0.5)],
+    },
+    {
+      label: 'Pond Spa Membership',
+      description: 'Cucumber slices for everyone: happiness +15.',
+      effects: [add('happiness', 15)],
+    },
+    {
+      label: 'The Great Splash',
+      description:
+        'Rillwen belly-flops into the pond: plants drink 15% less, garden income +40%.',
+      effects: [mult('plantWaterUse', -0.15), mult('gardenIncome', 0.4)],
+    },
+    {
+      label: 'Monsoon Mixtape',
+      description: 'Track 1 is just rain. So is track 2: hatching +40%.',
+      effects: [mult('hatchRate', 0.4)],
+    },
+    {
+      label: "Rillwen's Bathtub of Plenty",
+      description:
+        'It never empties and nobody asks why: garden income ×2, plants drink 10% less.',
+      effects: [mult('gardenIncome', 1), mult('plantWaterUse', -0.1)],
+    },
+  ],
+  earth: [
+    {
+      label: 'Worm Choir',
+      description:
+        'The worms sing (badly) as the gnomes compost: Composters +50%.',
+      effects: [mult('job.composter', 0.5)],
+    },
+    {
+      label: 'Compost Poetry Slam',
+      description:
+        'Odes to rot inspire thrift: planting needs 15% less fertilizer.',
+      effects: [mult('plantFertilizerCost', -0.15)],
+    },
+    {
+      label: 'Beetle Ballet',
+      description: 'Swan Lake, but crunchier: caterpillars spawn +25%.',
+      effects: [mult('caterpillarSpawn', 0.25)],
+    },
+    {
+      label: 'Root Massage Parlour',
+      description: 'The plants have never been so relaxed: garden income +30%.',
+      effects: [mult('gardenIncome', 0.3)],
+    },
+    {
+      label: 'Mole Marching Band',
+      description:
+        'They dig as they drum: room for 20% more caterpillars per plant.',
+      effects: [mult('caterpillarCapPerPlant', 0.2)],
+    },
+    {
+      label: 'Seed Sommelier',
+      description:
+        '"Notes of soil, with a crunchy finish": seeds cost half as much.',
+      effects: [mult('seedCost', -0.5)],
+    },
+    {
+      label: 'Mud Spa Weekend',
+      description:
+        'Old Mother Loam hosts a mud bath: garden income +50%, caterpillars spawn +20%.',
+      effects: [mult('gardenIncome', 0.5), mult('caterpillarSpawn', 0.2)],
+    },
+    {
+      label: 'Underground Rave',
+      description: 'The beat drops, so do the worms: every job +25%.',
+      effects: allJobs(0.25),
+    },
+    {
+      label: 'Earthquake (Gentle)',
+      description:
+        'Just a little shimmy to make room: fertilizer storage doubled.',
+      effects: [mult('cap.fertilizer', 1)],
+    },
+    {
+      label: "Old Mother Loam's Bedtime Story",
+      description:
+        'Everything in the garden sleeps soundly and grows: garden income ×2, room for 30% more caterpillars.',
+      effects: [mult('gardenIncome', 1), mult('caterpillarCapPerPlant', 0.3)],
+    },
+  ],
+  fungi: [
+    {
+      label: 'Mushroom Hat Parade',
+      description:
+        'Every gnome wears a toadstool on their head: happiness +10.',
+      effects: [add('happiness', 10)],
+    },
+    {
+      label: 'Spore Karaoke Night',
+      description:
+        'Sporrick sings until dawn: Foragers +100%, gnomes eat 15% less.',
+      effects: [mult('job.forager', 1), mult('gnomeUpkeep', -0.15)],
+    },
+    {
+      label: 'Fairy Ring Line Dancing',
+      description: 'Step, step, spore: garden income +30%.',
+      effects: [mult('gardenIncome', 0.3)],
+    },
+    {
+      label: 'Truffle Treasure Hunt',
+      description:
+        'The gnomes find a cellar full of shelves: mushroom storage doubled.',
+      effects: [mult('cap.mushrooms', 1)],
+    },
+    {
+      label: 'Glow-in-the-Dark Disco',
+      description:
+        'Rare butterflies come to see the lights: rare sightings 30% sooner.',
+      effects: [mult('sightingDelay', -0.3)],
+    },
+    {
+      label: 'The Great Fungal Network',
+      description: 'Everyone is connected now, somehow: every job +20%.',
+      effects: allJobs(0.2),
+    },
+    {
+      label: 'Slime Mold Speed Dating',
+      description: 'Surprisingly romantic: hatching +30%.',
+      effects: [mult('hatchRate', 0.3)],
+    },
+    {
+      label: 'The Toadstool Throne Gets Polished',
+      description:
+        "It's so shiny everyone works harder: every job +25%, garden income +40%.",
+      effects: [...allJobs(0.25), mult('gardenIncome', 0.4)],
+    },
+    {
+      label: 'Spore Storm',
+      description: 'Achoo! Everything blooms at once: garden income +60%.',
+      effects: [mult('gardenIncome', 0.6)],
+    },
+    {
+      label: "Sporrick's Infinite Buffet",
+      description:
+        'Nobody leaves hungry, ever again: garden income ×2, gnomes eat 30% less.',
+      effects: [mult('gardenIncome', 1), mult('gnomeUpkeep', -0.3)],
+    },
+  ],
+};
+
+export const devotionUpgradeId = (
+  deity: DeityId,
+  level: DevotionLevel
+): DevotionUpgradeId => `devotion.${deity}.${level}`;
+
+export const DEVOTION_UPGRADE_IDS: DevotionUpgradeId[] = DEITY_IDS.flatMap(
+  (deity) => DEVOTION_LEVELS.map((level) => devotionUpgradeId(deity, level))
+);
+
+/** Granted by offerings: see MAKE_OFFERING. */
+const DEVOTION_UPGRADES = Object.fromEntries(
+  DEITY_IDS.flatMap((deity) =>
+    DEVOTION_LEVELS.map((level, i) => {
+      const id = devotionUpgradeId(deity, level);
+      const u = DEVOTION_UPGRADES_BY_DEITY[deity][i];
+      const def: UpgradeDef = {
+        id,
+        label: u.label,
+        description: u.description,
+        // Granted on reaching the level, never bought.
+        cost: {},
+        requires: { deity, devotion: level },
+        effects: u.effects,
+        devotion: deity,
+      };
+      return [id, def];
+    })
+  )
+) as Record<DevotionUpgradeId, UpgradeDef>;
+
 const GATHER_UPGRADES = Object.fromEntries(
   GATHER_TOOLS.flatMap((tool) =>
     GATHER_TOOL_LEVELS.map(({ level, numeral, flat, sec, finds, plots }) => {
@@ -1639,6 +1990,7 @@ const GATHER_UPGRADES = Object.fromEntries(
 
 export const UPGRADES: Record<UpgradeId, UpgradeDef> = {
   ...BASE_UPGRADES,
+  ...DEVOTION_UPGRADES,
   ...GATHER_UPGRADES,
   ...TIERED_UPGRADES,
   ...MUSHROOM_UPGRADES,

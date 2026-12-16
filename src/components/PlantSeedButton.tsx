@@ -3,36 +3,43 @@ import React from 'react';
 import { useGame } from '../useGame';
 import { PLOTS, PlotId } from '../game/config';
 import { canAfford, plantCost, resourceCap } from '../game/selectors';
+import CostLabel from './CostLabel';
 
+/** The Plant half of a plot's seed pill: seeds in hand and what it costs. */
 const PlantSeedButton = ({ plotName }: { plotName: PlotId }) => {
   const { state, dispatch, fmt } = useGame();
   const cost = plantCost(state, plotName);
   const fertilizer = cost.fertilizer ?? 0;
+  const water = cost.water ?? 0;
   const affordable = canAfford(state, cost);
   const tooBig = fertilizer > resourceCap(state, 'fertilizer');
-  const hasSeed = state.plots[plotName].seeds > 0;
+  const tooWet = water > resourceCap(state, 'water');
+  const seeds = state.plots[plotName].seeds;
+  const host = PLOTS[plotName].hostPlant;
 
-  let note = `🍂 ${fmt(fertilizer)} fertilizer`;
-  if (!affordable) note = `Need 🍂 ${fmt(fertilizer)} fertilizer`;
-  if (tooBig) note = `Needs 🍂 ${fmt(fertilizer)}: build more Compost Bins`;
-  if (!hasSeed) note = 'Buy a seed first';
+  // Why it can't plant, for the tooltip.
+  let why = `Plant a ${host} seed`;
+  if (!affordable) {
+    why = `Need 🍂 ${fmt(fertilizer)} fertilizer and 💧 ${fmt(water)} water`;
+  }
+  if (tooWet) why = `Needs 💧 ${fmt(water)}: build more Water Troughs`;
+  if (tooBig) why = `Needs 🍂 ${fmt(fertilizer)}: build more Compost Bins`;
+  if (seeds < 1) why = 'Buy a seed first';
 
   return (
     <button
-      className="plant-btn"
-      title={`Plant a ${PLOTS[plotName].hostPlant} seed`}
+      aria-label={`Plant ${host} seed`}
+      className="pill-half pill-plant"
       data-testid={`plant-${plotName}-seeds`}
-      disabled={!hasSeed || !affordable}
+      disabled={seeds < 1 || !affordable}
       onClick={() => dispatch({ type: 'PLANT', plot: plotName })}
+      title={why}
       type="button"
     >
-      <span>
-        Plant
-        {hasSeed && (
-          <small className="plant-seeds"> ×{state.plots[plotName].seeds}</small>
-        )}
+      <span className="pill-label">
+        Plant{seeds > 0 && <span className="plant-seeds"> ×{seeds}</span>}
       </span>
-      <small>{note}</small>
+      <CostLabel cost={cost} />
     </button>
   );
 };

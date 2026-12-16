@@ -11,10 +11,15 @@ import {
 } from '../game/scene';
 import {
   gardenIncome,
+  canAfford,
+  gardenRoom,
+  nextExpansion,
+  totalKaleidoscopes,
   speciesIncome,
   totalButterflyRate,
 } from '../game/selectors';
 import ButterflySprite from './ButterflySprite';
+import CostLabel from './CostLabel';
 import GardenSwarm from './GardenSwarm';
 
 /** Deterministic spread so butterflies don't jump around on re-render. */
@@ -46,6 +51,44 @@ const Sighting = () => {
   );
 };
 
+/** A strip of ground for each expansion, nearest first. */
+const GROUND_ROWS = [
+  '🌼🌱🌼🌿🌼🌱🌼🌿🌼🌱🌼🌿🌼🌱🌼🌿🌼🌱🌼🌿',
+  '🌳🌿🌿🌳🌿🌿🌳🌿🌿🌳🌿🌿🌳🌿🌿🌳🌿🌿🌳🌿',
+  '🌸🌺🌷🌸🌺🌷🌸🌺🌷🌸🌺🌷🌸🌺🌷🌸🌺🌷🌸🌺',
+  '🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾',
+  '🌻🪻🌻🪻🌻🪻🌻🪻🌻🪻🌻🪻🌻🪻🌻🪻🌻🪻🌻🪻',
+  '🪷🌿🪷🌿🪷🌿🪷🌿🪷🌿🪷🌿🪷🌿🪷🌿🪷🌿🪷🌿',
+  '🌲🌳🌲🌲🌳🌲🌲🌳🌲🌲🌳🌲🌲🌳🌲🌲🌳🌲🌲🌳',
+  '⛰️🌲⛰️🌲⛰️🌲⛰️🌲⛰️🌲⛰️🌲⛰️🌲⛰️🌲⛰️🌲⛰️🌲',
+];
+
+/** Room in the garden, and the button that makes more of it. */
+const ExpandGarden = () => {
+  const { state, dispatch, fmt } = useGame();
+  const room = gardenRoom(state);
+  const groups = totalKaleidoscopes(state);
+  const { label, cost } = nextExpansion(state);
+  return (
+    <div className="garden-expand" data-testid="garden-expand">
+      <span className={groups > room ? 'garden-room over' : 'garden-room'}>
+        🌼 {fmt(groups)} / {fmt(room)} groups
+        {groups > room && <small> · {fmt(groups - room)} earn half</small>}
+      </span>
+      <button
+        className="btn-small"
+        data-testid="expand-garden"
+        disabled={!canAfford(state, cost)}
+        onClick={() => dispatch({ type: 'EXPAND_GARDEN' })}
+        title={`Plant the ${label}: room for ${fmt(room * 2)} groups`}
+        type="button"
+      >
+        Expand: {label} <CostLabel cost={cost} />
+      </button>
+    </div>
+  );
+};
+
 const FlowerGarden = () => {
   const { state, fmt, fmtRate } = useGame();
   const groups = PLOT_IDS.filter((id) => state.plots[id].kaleidoscopes > 0);
@@ -58,6 +101,7 @@ const FlowerGarden = () => {
   const sprites = spread(allocateSprites(counts));
   const total = counts.reduce((n, [, c]) => n + c, 0);
   const swarmSize = sceneCount(total) - MAX_SPRITES;
+  const room = gardenRoom(state);
   // Only changes when releases change, so the swarm keeps flying smoothly.
   const swarmKey =
     swarmSize > 0 ? spread(allocateSprites(counts, swarmSize)).join(',') : '';
@@ -66,9 +110,11 @@ const FlowerGarden = () => {
     <section className="garden" data-testid="flower-garden">
       <div
         className="garden-scene"
+        data-expansions={state.gardenExpansions}
         style={
           {
             '--fill': Math.max(0, swarmSize) / (MAX_SCENE - MAX_SPRITES),
+            '--grown': Math.min(state.gardenExpansions, GROUND_ROWS.length),
           } as React.CSSProperties
         }
       >
@@ -91,10 +137,22 @@ const FlowerGarden = () => {
             </div>
           </div>
           <div className="garden-events">
+            {total > room && (
+              <span
+                className="badge badge-crowded"
+                data-testid="garden-crowded"
+                title="Groups past the garden's room earn half. Expand the garden below."
+              >
+                Crowded: {fmt(total - room)} groups earn half
+              </span>
+            )}
             {state.buffs.map((b) => (
               <span key={b.id} className="badge badge-buff">
-                {BUFFS[b.id].label}: {BUFFS[b.id].description} ·{' '}
-                {formatDuration(b.remaining)}
+                {BUFFS[b.id].label}
+                <span className="badge-detail">
+                  : {BUFFS[b.id].description}
+                </span>{' '}
+                · {formatDuration(b.remaining)}
               </span>
             ))}
             {state.events.active.map((e) => (
@@ -120,11 +178,24 @@ const FlowerGarden = () => {
           </div>
           <Sighting />
         </div>
+        {/* Each expansion plants a new strip of ground behind the last. */}
+        {GROUND_ROWS.slice(0, state.gardenExpansions).map((row, i) => (
+          <div
+            key={i}
+            className="garden-ground"
+            data-testid={`garden-ground-${i}`}
+            style={{ '--row': i } as React.CSSProperties}
+            aria-hidden
+          >
+            {row.repeat(4)}
+          </div>
+        ))}
         <div className="garden-flowers" aria-hidden>
           🌸🌼🌷🌻🌸🌼🌷🌺🌼🌸🌷🌻🌼🌸🌷🌼
         </div>
       </div>
 
+      <ExpandGarden />
       {groups.length === 0 ? (
         <p className="hint garden-empty">
           Raise butterflies in a plot, then release them here to earn Nectar.

@@ -108,6 +108,8 @@ export interface DevotionState {
   renounced: number;
   /** Every wonder you've ever finished, kept through renouncing. */
   wondersBuilt: DeityId[];
+  /** Offerings made to your deity, 0 to DEVOTION.maxLevel. */
+  level: number;
 }
 
 export const emptyDevotion = (): DevotionState => ({
@@ -118,6 +120,7 @@ export const emptyDevotion = (): DevotionState => ({
   stalled: null,
   renounced: 0,
   wondersBuilt: [],
+  level: 0,
 });
 
 export interface ActiveEvent {
@@ -203,6 +206,8 @@ export interface GameState {
   hunger: HungerState;
   devotion: DevotionState;
   market: MarketState;
+  /** Times the Flower Garden has been expanded; each doubles its room. */
+  gardenExpansions: number;
   settings: Settings;
   /** ms timestamp of the last save; used for offline progress. */
   lastSaved: number | null;
@@ -258,6 +263,7 @@ export const createInitialState = (seed = Date.now()): GameState => ({
   hunger: fedHunger(),
   devotion: emptyDevotion(),
   market: emptyMarket(),
+  gardenExpansions: 0,
   settings: {
     numberFormat: 'short',
     textSize: 'compact',

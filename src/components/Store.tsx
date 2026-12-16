@@ -46,7 +46,7 @@ const UpgradeCard = ({ id }: { id: UpgradeId }) => {
 
 const groupHeading = (id: UpgradeGroup) =>
   id === 'wonder'
-    ? '🛕 Wonder'
+    ? '🛕 Shrine'
     : id === 'species'
       ? '🦋 Species upgrades'
       : id === 'mushroomKinds'

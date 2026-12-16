@@ -4,6 +4,10 @@ import {
   CLICK_RAW,
   BuildingId,
   CHRYSALIS,
+  DEVOTION,
+  DEVOTION_LEVELS,
+  DevotionLevel,
+  devotionUpgradeId,
   MARKET,
   TradeGood,
   Cost,
@@ -19,7 +23,8 @@ import {
   UpgradeId,
   wonderUpgradeId,
 } from './config';
-import { DEITIES, DeityId } from './deities';
+import { DEITIES, DeityId, OFFERING_LINES } from './deities';
+import { catchUp } from './offline';
 import { BandId } from './species';
 import { checkAchievements } from './achievements';
 import { formatNumber } from './format';
@@ -36,6 +41,9 @@ import {
   marketStock,
   maxBuy,
   maxSell,
+  nextExpansion,
+  gardenRoom,
+  offeringCost,
   nectarIncome,
   sellPrice,
   hireCost,
@@ -65,6 +73,8 @@ export type GameAction =
   | { type: 'RELEASE'; plot: PlotId }
   /** Release every group every plot can afford. */
   | { type: 'RELEASE_ALL' }
+  /** Expand the Flower Garden, doubling its room. */
+  | { type: 'EXPAND_GARDEN' }
   | { type: 'TOGGLE_BAND'; band: BandId }
   /** Click a plot's ready chrysalis open early. */
   | { type: 'OPEN_CHRYSALIS'; plot: PlotId }
@@ -77,6 +87,8 @@ export type GameAction =
   | { type: 'TRADE'; good: TradeGood; amount: number }
   | { type: 'CHOOSE_DEITY'; deity: DeityId }
   | { type: 'RENOUNCE_DEITY' }
+  /** Offer your deity their resource, for a devotion level. */
+  | { type: 'MAKE_OFFERING' }
   | { type: 'CLICK_SIGHTING' }
   | { type: 'LOAD'; state: GameState }
   | { type: 'RESET'; seed?: number }
@@ -85,6 +97,8 @@ export type GameAction =
   | { type: 'SET_TEXT_SIZE'; value: GameState['settings']['textSize'] }
   | { type: 'SET_THEME'; value: GameState['settings']['theme'] }
   | { type: 'MARK_SAVED'; at: number }
+  /** Dev tools: pass time as if you'd been away. */
+  | { type: 'SKIP'; seconds: number }
   | { type: 'CHEAT'; resource: ResourceId; amount: number };
 
 /** The most one Build Max click builds, so a huge bank can't stall a tick. */
@@ -295,6 +309,24 @@ export const gameReducer = (
       );
     }
 
+    case 'EXPAND_GARDEN': {
+      const { label, cost } = nextExpansion(state);
+      if (!canAfford(state, cost)) {
+        return notAffordable(state, `the ${label}`, cost);
+      }
+      const next = {
+        ...spend(state, cost),
+        gardenExpansions: state.gardenExpansions + 1,
+      };
+      return finish(
+        withLog(
+          next,
+          'event',
+          `🌼 The garden grows: the ${label} is planted. Room for ${formatNumber(gardenRoom(next))} groups.`
+        )
+      );
+    }
+
     case 'RELEASE_ALL': {
       let next = state;
       for (const plot of PLOT_IDS) {
@@ -439,6 +471,40 @@ export const gameReducer = (
       );
     }
 
+    case 'MAKE_OFFERING': {
+      const deity = state.devotion.deity;
+      const cost = offeringCost(state);
+      if (!deity || !cost) return state;
+      if (!canAfford(state, cost)) {
+        return notAffordable(
+          state,
+          `an offering to ${DEITIES[deity].name}`,
+          cost
+        );
+      }
+      const level = state.devotion.level + 1;
+      const lines = OFFERING_LINES[deity];
+      const line = lines[(level - 1) % lines.length].replace(
+        '{gift}',
+        describeCost(cost)
+      );
+      let next = withLog(
+        { ...spend(state, cost), devotion: { ...state.devotion, level } },
+        'event',
+        `🙏 ${line} Devotion ${level}/${DEVOTION.maxLevel}.`
+      );
+      // Every 10 levels, the deity's upgrade arrives on its own.
+      if ((DEVOTION_LEVELS as readonly number[]).includes(level)) {
+        const id = devotionUpgradeId(deity, level as DevotionLevel);
+        next = withLog(
+          { ...next, upgrades: [...next.upgrades, id] },
+          'event',
+          `✨ ${DEITIES[deity].name} grants ${UPGRADES[id].label}! ${UPGRADES[id].description}`
+        );
+      }
+      return finish(next);
+    }
+
     case 'RENOUNCE_DEITY': {
       const current = state.devotion.deity;
       if (!current) return state;
@@ -451,8 +517,11 @@ export const gameReducer = (
           {
             ...spend(state, cost),
             jobs: { ...state.jobs, builder: 0 },
+            // The wonder's gift and devotion upgrades go with the deity.
             upgrades: state.upgrades.filter(
-              (id) => id !== wonderUpgradeId(current)
+              (id) =>
+                id !== wonderUpgradeId(current) &&
+                UPGRADES[id].devotion !== current
             ),
             devotion: {
               ...emptyDevotion(),
@@ -508,6 +577,9 @@ export const gameReducer = (
         },
       };
     }
+
+    case 'SKIP':
+      return catchUp(state, action.seconds);
 
     case 'MARK_SAVED':
       return { ...state, lastSaved: action.at };
