@@ -205,10 +205,45 @@ describe('gather dock', () => {
     try {
       const { user } = renderGame();
       const dock = await screen.findByTestId('gather-dock');
+      // Amounts on every button.
+      expect(screen.getByTestId('dock-amount-crystalis')).toHaveTextContent(
+        '0'
+      );
       await user.click(
         within(dock).getByRole('button', { name: 'Compost Fertilizer' })
       );
       expect(screen.getByTestId('amount-fertilizer')).toHaveTextContent('1');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  test('lists found materials with their amounts', async () => {
+    class AwayObserver {
+      constructor(private cb: IntersectionObserverCallback) {}
+      observe() {
+        this.cb(
+          [
+            {
+              isIntersecting: false,
+              boundingClientRect: { top: -500 },
+            } as IntersectionObserverEntry,
+          ],
+          this as unknown as IntersectionObserver
+        );
+      }
+      disconnect() {}
+    }
+    vi.stubGlobal('IntersectionObserver', AwayObserver);
+    try {
+      renderGame({ resources: { geodes: 120, fertilizer: 12_345 } });
+      await screen.findByTestId('gather-dock');
+      expect(screen.getByTestId('dock-material-geodes')).toHaveTextContent(
+        '120'
+      );
+      expect(screen.getByTestId('dock-amount-fertilizer')).toHaveTextContent(
+        '12.3K'
+      );
     } finally {
       vi.unstubAllGlobals();
     }

@@ -4,6 +4,7 @@ import { useGame } from '../useGame';
 import { BASE_RESOURCE_IDS, BaseResourceId, RESOURCES } from '../game/config';
 import {
   clickPower,
+  discoveredMaterials,
   gatherPower,
   resourceCap,
   resourceRates,
@@ -210,6 +211,9 @@ const DockButton = ({ id }: { id: BaseResourceId }) => {
       type="button"
     >
       <span aria-hidden>{icon}</span>
+      <span className="dock-amount" data-testid={`dock-amount-${id}`}>
+        {fmt(state.resources[id])}
+      </span>
       {pops.map(({ key, text }) => (
         <span
           key={key}
@@ -230,14 +234,35 @@ const DockButton = ({ id }: { id: BaseResourceId }) => {
  * On phones the Gather card scrolls away with the page. Once it's out of
  * view, a slim dock pinned to the bottom keeps every gather button in reach.
  */
-const GatherDock = ({ shown }: { shown: boolean }) =>
-  shown ? (
-    <nav className="gather-dock" aria-label="Gather" data-testid="gather-dock">
-      {BASE_RESOURCE_IDS.map((id) => (
-        <DockButton key={id} id={id} />
-      ))}
-    </nav>
-  ) : null;
+const GatherDock = ({ shown }: { shown: boolean }) => {
+  const { state, fmt } = useGame();
+  if (!shown) return null;
+  // Materials you've found, so upgrade costs can be checked at a glance.
+  const materials = discoveredMaterials(state);
+  return (
+    <div className="gather-dock" data-testid="gather-dock">
+      {materials.length > 0 && (
+        <div className="dock-materials" data-testid="dock-materials">
+          {materials.map((id) => (
+            <span
+              key={id}
+              className="dock-chip"
+              title={RESOURCES[id].label}
+              data-testid={`dock-material-${id}`}
+            >
+              {RESOURCES[id].icon} {fmt(state.resources[id])}
+            </span>
+          ))}
+        </div>
+      )}
+      <nav className="dock-buttons" aria-label="Gather">
+        {BASE_RESOURCE_IDS.map((id) => (
+          <DockButton key={id} id={id} />
+        ))}
+      </nav>
+    </div>
+  );
+};
 
 /** True once the element has scrolled up out of view. */
 const useScrolledAway = () => {
