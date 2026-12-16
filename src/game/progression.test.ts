@@ -3,6 +3,7 @@ import {
   ACHIEVEMENTS,
   ACHIEVEMENT_IDS,
   EVENT_ROLL,
+  EVENTS,
   PLOT_IDS,
   UPGRADES,
   UPGRADE_IDS,
@@ -11,11 +12,14 @@ import {
 import { MILESTONE_CHECKS, checkAchievements, isEarned } from './achievements';
 import {
   EVENT_ELIGIBLE,
+  aphidCover,
   aphidShare,
   applyEvent,
   eligibleEvents,
   pickEvent,
+  repelChance,
   updateEvents,
+  waspCover,
   waspShare,
 } from './events';
 import { gameReducer } from './reducer';
@@ -259,6 +263,37 @@ describe('random events', () => {
     expect(after.plots.cabbage.caterpillars).toBeCloseTo(94);
     expect(after.plots.cabbage.butterflies).toBeCloseTo(97);
     expect(after.log.at(-1)?.text).toMatch(/guardians fought some off/);
+  });
+
+  test('defenders sometimes turn a raid away before it lands', () => {
+    const tended = busy({
+      upgrades: ['gnomeVillage'],
+      population: 10,
+      jobs: { gardener: 1, guardian: 1 },
+    });
+    expect(aphidCover(tended)).toBe(1);
+    expect(repelChance(aphidCover(tended))).toBeCloseTo(0.5);
+    expect(repelChance(waspCover(busy({})))).toBe(0);
+    // A low roll repels: nothing is lost and the cooldown still starts.
+    const lucky = { next: () => 0.1 } as unknown as Rng;
+    const s = { ...tended, plots: { ...tended.plots } };
+    applyEvent(s, 'waspRaid', lucky);
+    expect(s.plots.cabbage.caterpillars).toBe(100);
+    expect(s.events.cooldowns.waspRaid).toBeGreaterThan(0);
+    expect(s.log.at(-1)?.text).toMatch(/guardians chased them away/);
+    applyEvent(s, 'aphids', lucky);
+    expect(s.plots.cabbage.plants).toBe(tended.plots.cabbage.plants);
+    expect(s.log.at(-1)?.text).toMatch(/gardeners shooed them off/);
+    // A high roll lands, softened as before.
+    const unlucky = { next: () => 0.9 } as unknown as Rng;
+    applyEvent(s, 'waspRaid', unlucky);
+    expect(s.plots.cabbage.caterpillars).toBeCloseTo(94);
+  });
+
+  test('attacks are rare next to the good events', () => {
+    expect(EVENTS.aphids.weight).toBeLessThan(EVENTS.rainstorm.weight);
+    expect(EVENTS.aphids.cooldownSec).toBeGreaterThanOrEqual(900);
+    expect(EVENTS.waspRaid.cooldownSec).toBeGreaterThanOrEqual(1200);
   });
 
   test('a bigger garden needs more defenders', () => {

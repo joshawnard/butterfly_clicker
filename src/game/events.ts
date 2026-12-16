@@ -72,25 +72,37 @@ export const EVENT_ELIGIBLE: Record<EventId, (s: GameState) => boolean> = {
  * proportion to how much is planted, so a bigger garden needs more of them,
  * and they never stop more than EVENT_TUNING.maxProtection.
  */
-const raidShare = (defenders: number, perPlot: number, planted: number) => {
-  if (planted === 0) return 1;
-  const cover = Math.min(1, defenders / (perPlot * planted));
-  return 1 - cover * EVENT_TUNING.maxProtection;
-};
+/** How much of the planted garden its defenders cover, from 0 to 1. */
+const raidCover = (defenders: number, perPlot: number, planted: number) =>
+  planted === 0 ? 1 : Math.min(1, defenders / (perPlot * planted));
 
-export const aphidShare = (state: GameState) =>
-  raidShare(
+export const aphidCover = (state: GameState) =>
+  raidCover(
     state.jobs.gardener,
     EVENT_TUNING.gardenersPerPlot,
     plantedPlots(state).length
   );
 
-export const waspShare = (state: GameState) =>
-  raidShare(
+export const waspCover = (state: GameState) =>
+  raidCover(
     state.jobs.guardian,
     EVENT_TUNING.guardiansPerPlot,
     plantedPlots(state).length
   );
+
+/** Share of a raid that gets through once it lands. */
+export const aphidShare = (state: GameState) =>
+  plantedPlots(state).length === 0
+    ? 1
+    : 1 - aphidCover(state) * EVENT_TUNING.maxProtection;
+
+export const waspShare = (state: GameState) =>
+  plantedPlots(state).length === 0
+    ? 1
+    : 1 - waspCover(state) * EVENT_TUNING.maxProtection;
+
+/** Chance defenders turn a raid away before it lands at all. */
+export const repelChance = (cover: number) => cover * EVENT_TUNING.maxRepel;
 
 /** The plots aphids land on: random ones, or the lushest without an rng. */
 const aphidTargets = (state: GameState, rng?: Rng): PlotId[] => {
@@ -114,8 +126,34 @@ const listNames = (names: string[]) =>
     ? names.join('')
     : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
 
+const REPEL_LOG: Partial<Record<EventId, string>> = {
+  aphids: '🧤 Aphids drifted in, but your gardeners shooed them off.',
+  waspRaid: '🛡️ Wasps circled the garden, but your guardians chased them away.',
+};
+
+/**
+ * Defenders sometimes turn a raid away entirely (needs an rng, so
+ * deterministic calls always land). Starts the cooldown and logs it.
+ */
+const repelled = (state: GameState, id: EventId, rng?: Rng) => {
+  const cover =
+    id === 'aphids'
+      ? aphidCover(state)
+      : id === 'waspRaid'
+        ? waspCover(state)
+        : 0;
+  if (!rng || cover <= 0 || rng.next() >= repelChance(cover)) return false;
+  pushLog(state, 'event', REPEL_LOG[id] ?? '');
+  state.events = {
+    ...state.events,
+    cooldowns: { ...state.events.cooldowns, [id]: EVENTS[id].cooldownSec },
+  };
+  return true;
+};
+
 /** Applies an event's immediate effect and logs it (mutates). */
 export const applyEvent = (state: GameState, id: EventId, rng?: Rng) => {
+  if (repelled(state, id, rng)) return;
   switch (id) {
     case 'aphids': {
       const loss = EVENT_TUNING.aphidPlantLoss * aphidShare(state);
