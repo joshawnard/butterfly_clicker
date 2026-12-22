@@ -210,6 +210,7 @@ textarea {
 
 .brand {
   display: flex;
+  flex-shrink: 0;
   align-items: center;
   gap: 0.6rem;
 }
@@ -240,7 +241,15 @@ textarea {
   overflow: hidden;
 }
 
+/* When space is tight the name gives way, not the numbers. */
+.topbar-goal-text > :first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .topbar-goal-when {
+  flex-shrink: 0;
   margin-left: auto;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
@@ -248,9 +257,22 @@ textarea {
 
 .topbar-stats {
   display: flex;
-  gap: 0.5rem;
+  /* Only wraps once the goal has given up all its room. */
   flex-wrap: wrap;
+  gap: 0.5rem;
   justify-content: flex-end;
+}
+
+/* Room for the longest short number, so the bar holds still as they tick. */
+.chip-num {
+  display: inline-block;
+  min-width: 6ch;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.chip-num-rate {
+  min-width: 7ch;
 }
 
 .chip {
@@ -1224,10 +1246,6 @@ textarea {
     display: none;
   }
 
-  .topbar-stats {
-    flex-wrap: nowrap;
-  }
-
   .brand h1 {
     font-size: 1rem;
   }
@@ -1508,6 +1526,12 @@ textarea {
 .bsprite.silhouette {
   filter: brightness(0);
   opacity: 0.25;
+}
+
+@media (max-width: 920px) {
+  .topbar-stats .chip-title {
+    display: none;
+  }
 }
 
 /* ---------- Rare sighting ---------- */

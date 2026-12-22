@@ -67,24 +67,32 @@ const TopBar = () => {
       <NextGoal />
       <div className="topbar-stats">
         {hasUpgrade(state, 'gnomeVillage') && (
-          <span className="chip">{settlementTitle(state)}</span>
+          <span className="chip chip-title">{settlementTitle(state)}</span>
         )}
         <span className="chip" title="Butterfly groups, and the garden's room">
-          🌼 {fmt(totalKaleidoscopes(state))} / {fmt(gardenRoom(state))}
+          🌼 <span className="chip-num">{fmt(totalKaleidoscopes(state))}</span>{' '}
+          / {fmt(gardenRoom(state))}
         </span>
         <span className="chip" title="Butterflies hatching">
           🦋{' '}
-          {formatSmallRate(
-            totalButterflyRate(state),
-            state.settings.numberFormat
-          )}
+          <span className="chip-num chip-num-rate">
+            {formatSmallRate(
+              totalButterflyRate(state),
+              state.settings.numberFormat
+            )}
+          </span>
           /s
         </span>
         <span className="chip" title={RESOURCES.crystalis.label}>
-          {RESOURCES.crystalis.icon} {fmt(state.resources.crystalis)}
+          {RESOURCES.crystalis.icon}{' '}
+          <span className="chip-num">{fmt(state.resources.crystalis)}</span>
         </span>
         <span className="chip chip-income" title="Garden income">
-          {RESOURCES.crystalis.icon} {fmtRate(gardenIncome(state))}/s
+          {RESOURCES.crystalis.icon}{' '}
+          <span className="chip-num chip-num-rate">
+            {fmtRate(gardenIncome(state))}
+          </span>
+          /s
         </span>
       </div>
     </header>
