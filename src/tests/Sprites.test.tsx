@@ -42,6 +42,10 @@ describe('sprites around the game', () => {
     });
     expect(screen.getByTestId('fairy-cabbage')).toBeInTheDocument();
     expect(screen.queryByTestId('fairy-clover')).toBeNull();
+    // Pointing at her, or focusing her, says what she's doing.
+    expect(screen.getByTestId('fairy-cabbage')).toHaveAccessibleDescription(
+      /Fairy dust · 1m 30s left.*hatches butterflies 3 times as fast/
+    );
   });
 
   test('an event sends its visitor through the garden for a while', () => {
@@ -68,5 +72,27 @@ describe('sprites around the game', () => {
     act(() => vi.advanceTimersByTime(8000));
     expect(screen.queryByTestId('visitor-waspRaid')).toBeNull();
     vi.useRealTimers();
+  });
+
+  test('a visiting fairy carries the news of what she did', () => {
+    const start = createInitialState(1);
+    const at = (state: GameState) => (
+      <GameContext.Provider value={{ state } as GameContextValue}>
+        <Visitors />
+      </GameContext.Provider>
+    );
+    const { rerender } = render(at(start));
+    rerender(
+      at({
+        ...start,
+        log: [
+          { id: 1, kind: 'event', text: '🧚 A fairy blessed the Cabbage.' },
+        ],
+        events: { ...start.events, cooldowns: { fairyGift: 600 } },
+      })
+    );
+    expect(screen.getByTestId('visitor-fairyGift')).toHaveTextContent(
+      /^A fairy blessed the Cabbage\.$/
+    );
   });
 });

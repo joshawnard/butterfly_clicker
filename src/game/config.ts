@@ -2599,6 +2599,8 @@ export interface EventDef {
   plotEffects?: (plot: PlotId) => Effect[];
   /** What a blessing does, for the plot's badge. */
   blessing?: string;
+  /** The same in a sentence, for when you point at the fairy. */
+  blessingHint?: string;
 }
 
 export const EVENT_ROLL = {
@@ -2675,6 +2677,7 @@ export const EVENTS: Record<EventId, EventDef> = {
     cooldownSec: 900,
     durationSec: 180,
     blessing: 'Hatching ×3',
+    blessingHint: 'This plot hatches butterflies 3 times as fast.',
     plotEffects: (plot) => [mult(`growth.${plot}`, 2)],
   },
   fairyBloom: {
@@ -2684,6 +2687,7 @@ export const EVENTS: Record<EventId, EventDef> = {
     cooldownSec: 900,
     durationSec: 180,
     blessing: 'Income ×3',
+    blessingHint: "This plot's butterflies earn 3 times the Nectar.",
     plotEffects: (plot) => [mult(`income.${plot}`, 2)],
   },
 };

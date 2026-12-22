@@ -1,7 +1,7 @@
 import React from 'react';
 
 import { useGame } from '../useGame';
-import { BUFFS, PLOTS, PLOT_IDS, PlotId } from '../game/config';
+import { BUFFS, EVENTS, PLOTS, PLOT_IDS, PlotId } from '../game/config';
 import { formatDuration, formatSmallRate } from '../game/format';
 import type { PlantSpriteDef } from '../game/plantSprites';
 import {
@@ -161,7 +161,11 @@ const FlowerGarden = () => {
               </span>
             ))}
             {state.events.active.map((e) => (
-              <span key={e.id} className="badge">
+              <span
+                key={e.id}
+                className="badge"
+                title={EVENTS[e.id].blessingHint}
+              >
                 <IconText text={eventLabel(e)} /> ·{' '}
                 {formatDuration(e.remaining)}
               </span>

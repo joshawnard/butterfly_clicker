@@ -78,9 +78,27 @@ const Plot = ({ plot }: { plot: PlotId }) => {
       data-testid={`unlocked-plot-section-${plot}`}
     >
       {blessings.length > 0 && (
-        <span className="plot-fairy" data-testid={`fairy-${plot}`} aria-hidden>
-          <SpriteImg def={FAIRY} pixel={2.25} />
-        </span>
+        <>
+          <button
+            aria-describedby={`fairy-tip-${plot}`}
+            aria-label={`Fairy blessing the ${host}`}
+            className="plot-fairy"
+            data-testid={`fairy-${plot}`}
+            type="button"
+          >
+            <SpriteImg def={FAIRY} pixel={2.25} />
+          </button>
+          <span className="fairy-tip" id={`fairy-tip-${plot}`} role="tooltip">
+            {blessings.map(({ id, remaining }) => (
+              <span key={id}>
+                <strong>{EVENTS[id].label}</strong> ·{' '}
+                {formatDuration(remaining)} left
+                <br />
+                {EVENTS[id].blessingHint}
+              </span>
+            ))}
+          </span>
+        </>
       )}
       <div className="plot-head plot-head-rows">
         <div className="plot-name-row">

@@ -44,8 +44,19 @@ const VISITS: Record<EventId, Visit> = {
   mushroomFlush: { kind: 'pop', def: MUSHROOM, count: 12 },
 };
 
-const VisitSprites = ({ id }: { id: EventId }) => {
+const VisitSprites = ({ id, news }: { id: EventId; news?: string }) => {
   const visit = VISITS[id];
+  // Point at a fairy and she stops to say what she did. The journal has the
+  // same words, so this stays hidden from screen readers.
+  if (visit.def === FAIRY)
+    return (
+      <>
+        <span className="visit-cross visit-fairy" style={{ top: '40%' }}>
+          <SpriteImg def={FAIRY} pixel={2.5} />
+        </span>
+        {news && <span className="fairy-tip">{news}</span>}
+      </>
+    );
   if (visit.kind === 'fall')
     return (
       <Falling
@@ -87,26 +98,43 @@ const VisitSprites = ({ id }: { id: EventId }) => {
 const Visitors = () => {
   const { state } = useGame();
   const { cooldowns } = state.events;
+  const { log } = state;
+  const root = useRef<HTMLDivElement>(null);
   const last = useRef(cooldowns);
   const seq = useRef(0);
   const timers = useRef(new Set<ReturnType<typeof setTimeout>>());
-  const [visits, setVisits] = useState<{ key: number; id: EventId }[]>([]);
+  const [visits, setVisits] = useState<
+    { key: number; id: EventId; news?: string }[]
+  >([]);
 
   useEffect(() => {
     const before = last.current;
     last.current = cooldowns;
+    const news = [...log]
+      .reverse()
+      .find(({ text }) => text.startsWith('🧚'))
+      ?.text.slice('🧚 '.length);
     const fresh = EVENT_IDS.filter(
       (id) => (cooldowns[id] ?? 0) > (before[id] ?? 0)
-    ).map((id) => ({ key: ++seq.current, id }));
+    ).map((id) => ({
+      key: ++seq.current,
+      id,
+      news,
+    }));
     if (fresh.length === 0) return;
     setVisits((v) => [...v, ...fresh].slice(-MAX_VISITS));
-    const timer = setTimeout(() => {
-      timers.current.delete(timer);
-      const lastKey = fresh[fresh.length - 1].key;
-      setVisits((v) => v.filter((x) => x.key > lastKey));
-    }, VISIT_MS);
-    timers.current.add(timer);
-  }, [cooldowns]);
+    const lastKey = fresh[fresh.length - 1].key;
+    const leaveIn = (ms: number) => {
+      const timer = setTimeout(() => {
+        timers.current.delete(timer);
+        // A fairy being read about stays until the pointer moves on.
+        if (root.current?.querySelector('.visit-fairy:hover')) leaveIn(1000);
+        else setVisits((v) => v.filter((x) => x.key > lastKey));
+      }, ms);
+      timers.current.add(timer);
+    };
+    leaveIn(VISIT_MS);
+  }, [cooldowns, log]);
 
   useEffect(() => {
     const pending = timers.current;
@@ -114,10 +142,10 @@ const Visitors = () => {
   }, []);
 
   return (
-    <div className="visitors" aria-hidden>
-      {visits.map(({ key, id }) => (
+    <div className="visitors" ref={root} aria-hidden>
+      {visits.map(({ key, id, news }) => (
         <div key={key} data-testid={`visitor-${id}`}>
-          <VisitSprites id={id} />
+          <VisitSprites id={id} news={news} />
         </div>
       ))}
     </div>

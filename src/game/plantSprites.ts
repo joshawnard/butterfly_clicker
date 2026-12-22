@@ -32,26 +32,33 @@ export const LEAF = {
 const BARK = { t: '#6b4528', u: '#4a2f1a' };
 
 export const PLANT_SPRITES: Record<PlotId, PlantSpriteDef> = {
-  // A round head of pale leaves with light veins.
+  // A pale head in a rosette of broad, blue-green outer leaves.
   cabbage: {
     name: 'Cabbage',
-    palette: { ...LEAF, l: '#b5df86', v: '#e2f4c4' },
+    palette: {
+      g: '#5c9e68',
+      d: '#2f6b48',
+      v: '#bfe0ac',
+      h: '#bce48a',
+      w: '#e8f7c8',
+      f: '#8fc765',
+    },
     rows: [
       '................',
       '................',
-      '................',
-      '......gllg......',
-      '....gggllggg....',
-      '...ggllvvllgg...',
-      '..ggllvllvllgg..',
-      '..ddlvllllvldd..',
-      '.ddglllvvlllgdd.',
-      '.ddgglvllvlggdd.',
-      '.dddgglllgggddd.',
-      '..ddddgggggddd..',
-      '...dddddddddd...',
-      '....dkkkkkkd....',
-      '...nmmmmmmmmn...',
+      '..gg..hhhh..gg..',
+      '.gvgghhwwhhggvg.',
+      '.ggvdhwwhfhdvgg.',
+      'g.ggdhwhfwhdgg.g',
+      'ggdvdhhfwwhdvdgg',
+      'gvgddhfwwhfddgvg',
+      'ggvgddhhhhddgvgg',
+      '.ggvvgddddgvvgg.',
+      'g.dggddggddggd.g',
+      'gggddggvvggddggg',
+      '.gvvgdgvvgdgvvg.',
+      '..gggdgvvgdggg..',
+      '...nddggggddn...',
       '..nnnnnnnnnnnn..',
     ],
   },

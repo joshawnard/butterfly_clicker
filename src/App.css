@@ -3264,8 +3264,65 @@ textarea {
   z-index: 1;
   top: -0.9rem;
   left: 40%;
-  pointer-events: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: help;
   animation: fairy-flit 7s ease-in-out infinite;
+}
+
+/* A bigger target than she is, as she moves and fingers are wide. */
+.plot-fairy::after,
+.visit-fairy::after {
+  content: '';
+  position: absolute;
+  inset: -0.6rem;
+}
+
+.visit-fairy {
+  pointer-events: auto;
+  cursor: help;
+}
+
+.plot-fairy:hover,
+.plot-fairy:focus,
+.visit-fairy:hover {
+  animation-play-state: paused;
+}
+
+/* What a fairy is up to: above the plot, or at the foot of the garden. */
+.fairy-tip {
+  position: absolute;
+  z-index: 5;
+  right: 0;
+  bottom: calc(100% + 1.1rem);
+  left: 0;
+  display: grid;
+  gap: 0.35rem;
+  padding: 0.45rem 0.6rem;
+  border: 1px solid var(--butterfly);
+  border-radius: 8px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  color: var(--text);
+  font-size: 0.85rem;
+  line-height: 1.35;
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.visitors .fairy-tip {
+  right: 0.75rem;
+  bottom: 0.75rem;
+  left: 0.75rem;
+  width: fit-content;
+  margin: 0 auto;
+}
+
+.plot-fairy:hover + .fairy-tip,
+.plot-fairy:focus + .fairy-tip,
+.visit-fairy:hover + .fairy-tip {
+  visibility: visible;
 }
 
 @keyframes fairy-flit {
