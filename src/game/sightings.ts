@@ -56,6 +56,23 @@ const addBuff = (state: GameState, id: BuffId) => {
   ];
 };
 
+/** Puts a sighting on screen (mutates); `outcome` fixes what it gives. */
+export const showSighting = (
+  state: GameState,
+  rng: Rng,
+  outcome?: SightingOutcome
+) => {
+  state.sighting = {
+    timer: nextSightingDelay(state, rng.next()),
+    active: {
+      remaining: sightingDuration(state),
+      x: between(SIGHTING.area.x, rng.next()),
+      y: between(SIGHTING.area.y, rng.next()),
+      ...(outcome && { outcome }),
+    },
+  };
+};
+
 /**
  * Counts down buffs and the sighting on screen, and maybe spawns a new one
  * (mutates). No new sightings while offline: they need someone to click.
@@ -86,14 +103,7 @@ export const updateSighting = (
     state.sighting = { timer: left, active: null };
     return;
   }
-  state.sighting = {
-    timer: nextSightingDelay(state, rng.next()),
-    active: {
-      remaining: sightingDuration(state),
-      x: between(SIGHTING.area.x, rng.next()),
-      y: between(SIGHTING.area.y, rng.next()),
-    },
-  };
+  showSighting(state, rng);
 };
 
 /** Resolves a click on the sighting on screen (returns a new state). */
@@ -109,7 +119,7 @@ export const clickSighting = (state: GameState): GameState => {
     },
     sighting: { ...state.sighting, active: null },
   };
-  const outcome = pickOutcome(rng.next());
+  const outcome = state.sighting.active.outcome ?? pickOutcome(rng.next());
   next.rngSeed = rng.seed;
   if (outcome === 'luckyFind') {
     const amount = luckyFindAmount(state);

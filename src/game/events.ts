@@ -190,9 +190,31 @@ const repelled = (state: GameState, id: EventId, rng?: Rng) => {
   return true;
 };
 
-/** Applies an event's immediate effect and logs it (mutates). */
-export const applyEvent = (state: GameState, id: EventId, rng?: Rng) => {
-  if (repelled(state, id, rng)) return;
+/** Events that land on one plot can be sent to a chosen one. */
+export const TARGETED_EVENTS: readonly EventId[] = [
+  'songbird',
+  'fairyGift',
+  'fairyDust',
+  'fairyBloom',
+];
+
+/** Whether an event has anything to act on, however unlikely it'd be. */
+export const canTrigger = (state: GameState, id: EventId): boolean =>
+  TARGETED_EVENTS.includes(id)
+    ? plantedPlots(state).length > 0
+    : EVENT_ELIGIBLE[id](state);
+
+/**
+ * Applies an event's immediate effect and logs it (mutates). `plot` sends it
+ * to that plot; `sure` means defenders can't turn it away. For the dev tools.
+ */
+export const applyEvent = (
+  state: GameState,
+  id: EventId,
+  rng?: Rng,
+  { plot: chosen, sure = false }: { plot?: PlotId; sure?: boolean } = {}
+) => {
+  if (!sure && repelled(state, id, rng)) return;
   switch (id) {
     case 'aphids': {
       const loss = EVENT_TUNING.aphidPlantLoss * aphidShare(state);
@@ -329,7 +351,7 @@ export const applyEvent = (state: GameState, id: EventId, rng?: Rng) => {
       break;
     }
     case 'songbird': {
-      const plot = pickOne(plantedPlots(state), rng);
+      const plot = chosen ?? pickOne(plantedPlots(state), rng);
       const before = state.plots[plot];
       const sown = Math.max(
         1,
@@ -344,7 +366,7 @@ export const applyEvent = (state: GameState, id: EventId, rng?: Rng) => {
       break;
     }
     case 'fairyGift': {
-      const plot = pickOne(plantedPlots(state), rng);
+      const plot = chosen ?? pickOne(plantedPlots(state), rng);
       const before = state.plots[plot];
       const gift = Math.ceil(
         Math.max(
@@ -366,7 +388,8 @@ export const applyEvent = (state: GameState, id: EventId, rng?: Rng) => {
         id === 'fairyDust'
           ? plantedPlots(state)
           : PLOT_IDS.filter((p) => releasedFrom(state, p));
-      const plot = pickOne(pool, rng);
+      const plot =
+        chosen ?? pickOne(pool.length > 0 ? pool : plantedPlots(state), rng);
       const { durationSec = 0, blessing = '' } = EVENTS[id];
       state.events = {
         ...state.events,

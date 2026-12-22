@@ -11,6 +11,7 @@ import {
   PlotId,
   ResourceId,
   SIGHTING,
+  SightingOutcome,
   CHRYSALIS,
   MARKET,
   TRADE_GOODS,
@@ -156,7 +157,13 @@ export interface SightingState {
   /** Seconds until the next rare sighting appears. */
   timer: number;
   /** The sighting on screen, if any; x and y are 0–1 across the screen. */
-  active: { remaining: number; x: number; y: number } | null;
+  active: {
+    remaining: number;
+    x: number;
+    y: number;
+    /** What clicking it gives, if the dev tools chose; otherwise it's luck. */
+    outcome?: SightingOutcome;
+  } | null;
 }
 
 export type LogKind = 'info' | 'warning' | 'event' | 'achievement';

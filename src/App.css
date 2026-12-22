@@ -518,17 +518,103 @@ textarea {
 }
 
 .dev-tools {
-  margin-top: 0.5rem;
+  margin-top: 0.6rem;
+  border: 1px dashed var(--border);
+  border-radius: 10px;
   font-size: 0.85rem;
 }
 
-.dev-tools summary {
+.dev-tools > summary {
+  padding: 0.45rem 0.6rem;
+  color: var(--muted);
+  font-weight: 600;
   cursor: pointer;
+}
+
+.dev-tools[open] > summary {
+  border-bottom: 1px dashed var(--border);
+}
+
+.dev-section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.4rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0.55rem 0.6rem 0.65rem;
+  border: 0;
+}
+
+.dev-section + .dev-section {
+  border-top: 1px solid var(--border);
+}
+
+.dev-section h3 {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.75rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.dev-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(max(5rem, 30%), 1fr));
+  gap: 0.3rem;
+}
+
+.dev-grid button {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.3rem 0.35rem;
+  font-size: 0.8rem;
+  line-height: 1.2;
+  text-align: left;
+}
+
+/* A row of choices, one of them on. */
+.dev-choice {
+  display: flex;
+  flex: 1;
+}
+
+.dev-choice button {
+  flex: 1;
+  padding: 0.25rem 0;
+  border-radius: 0;
+  font-size: 0.8rem;
+}
+
+.dev-choice button + button {
+  border-left: 0;
+}
+
+.dev-choice button:first-child {
+  border-radius: 0.5rem 0 0 0.5rem;
+}
+
+.dev-choice button:last-child {
+  border-radius: 0 0.5rem 0.5rem 0;
+}
+
+.dev-choice button[aria-pressed='true'] {
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.dev-field {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
   color: var(--muted);
 }
 
-.dev-tools button {
-  margin: 0.25rem 0.25rem 0 0;
+.dev-field select {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.8rem;
 }
 
 /* ---------- Materials ---------- */
@@ -3205,24 +3291,21 @@ textarea {
 .visit-pop {
   position: absolute;
   bottom: 0.3rem;
-  transform-origin: bottom center;
   animation: visitor-pop 5.5s ease-out both;
 }
 
+/* Up out of the ground. Growing from nothing would blur them at first. */
 @keyframes visitor-pop {
   0%,
   100% {
-    opacity: 0;
-    transform: scale(0);
+    transform: translateY(130%);
   }
   8% {
-    opacity: 1;
-    transform: scale(1.2);
+    transform: translateY(-20%);
   }
   12%,
   88% {
-    opacity: 1;
-    transform: scale(1);
+    transform: translateY(0);
   }
 }
 

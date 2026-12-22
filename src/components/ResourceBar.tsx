@@ -10,6 +10,7 @@ import {
   resourceRates,
   storageOutlook,
 } from '../game/selectors';
+import DevTools from './DevTools';
 import Icon from './Icon';
 import ProgressBar from './ProgressBar';
 import RateChip, { SOON_SEC } from './RateChip';
@@ -135,58 +136,6 @@ const ResourceCard = ({ id }: { id: BaseResourceId }) => {
         ))}
       </button>
     </div>
-  );
-};
-
-const DevTools = () => {
-  const { dispatch } = useGame();
-  // Off: Skip is time away (no random events, a summary). On: played live.
-  const [withEvents, setWithEvents] = useState(false);
-  const skip = (seconds: number) =>
-    dispatch(
-      withEvents ? { type: 'TICK', dt: seconds } : { type: 'SKIP', seconds }
-    );
-  return (
-    <details className="dev-tools">
-      <summary>Dev tools</summary>
-      {BASE_RESOURCE_IDS.map((id) => (
-        <button
-          key={id}
-          className="btn-ghost"
-          onClick={() =>
-            dispatch({ type: 'CHEAT', resource: id, amount: 10_000 })
-          }
-          type="button"
-        >
-          Get {RESOURCES[id].label}!
-        </button>
-      ))}
-      <button className="btn-ghost" onClick={() => skip(600)} type="button">
-        Skip 10 minutes
-      </button>
-      <button className="btn-ghost" onClick={() => skip(3600)} type="button">
-        Skip 1 hour
-      </button>
-      <label className="dev-toggle">
-        <input
-          checked={withEvents}
-          onChange={(e) => setWithEvents(e.target.checked)}
-          type="checkbox"
-        />{' '}
-        Random events while skipping
-      </label>
-      <button
-        className="btn-ghost"
-        onClick={() => {
-          for (const resource of ['prisms', 'richLoam', 'clayPots'] as const) {
-            dispatch({ type: 'CHEAT', resource, amount: 500 });
-          }
-        }}
-        type="button"
-      >
-        Get materials!
-      </button>
-    </details>
   );
 };
 

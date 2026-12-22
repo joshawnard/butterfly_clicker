@@ -55,7 +55,7 @@ export interface AdvanceOptions {
 }
 
 /** Copies the parts of state a tick mutates. */
-const cloneForTick = (state: GameState): GameState => ({
+export const cloneForTick = (state: GameState): GameState => ({
   ...state,
   resources: { ...state.resources },
   plots: Object.fromEntries(
@@ -353,7 +353,7 @@ export const advance = (
 };
 
 /** The trader asks for a couple of minutes' worth of something you make. */
-const newOrder = (state: GameState, rng: Rng): TraderOrder | null => {
+export const newOrder = (state: GameState, rng: Rng): TraderOrder | null => {
   const { sec, min, capShare, rewardSec } = MARKET.order;
   const made = marketGoods(state).filter((g) => grossProduction(state, g) > 0);
   if (made.length === 0) return null;

@@ -63,6 +63,7 @@ import {
   unemployed,
 } from './selectors';
 import { nextRandom } from './rng';
+import { DevOp, applyDev } from './devTools';
 import { clickSighting } from './sightings';
 import { addCapped, advanceBy } from './tick';
 import { GameState, createInitialState, emptyDevotion } from './state';
@@ -106,7 +107,8 @@ export type GameAction =
   | { type: 'MARK_SAVED'; at: number }
   /** Dev tools: pass time as if you'd been away. */
   | { type: 'SKIP'; seconds: number }
-  | { type: 'CHEAT'; resource: ResourceId; amount: number };
+  | { type: 'CHEAT'; resource: ResourceId; amount: number }
+  | ({ type: 'DEV' } & DevOp);
 
 /** The most one Build Max click builds, so a huge bank can't stall a tick. */
 export const MAX_BULK_BUILD = 1_000;
@@ -643,6 +645,9 @@ export const gameReducer = (
 
     case 'MARK_SAVED':
       return { ...state, lastSaved: action.at };
+
+    case 'DEV':
+      return finish(applyDev(state, action));
 
     case 'CHEAT':
       return {

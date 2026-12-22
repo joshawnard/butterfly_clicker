@@ -59,7 +59,7 @@ npm run dev
 | `npm run build`     | Type check, then production build into `dist/`                          |
 | `npm run preview`   | Serve the production build locally                                      |
 
-The Gather panel has **Dev tools** for testing: free resources, materials, and skipping 10 minutes or an hour.
+The Gather panel has **Dev tools** for testing (dev builds only): free resources, skipping or speeding up time, firing any event on any plot, bringing out rare sightings with a chosen reward, and jumping ahead with plots, plants, butterflies and upgrades.
 
 ### Saves
 
