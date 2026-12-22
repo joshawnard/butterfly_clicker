@@ -1,4 +1,4 @@
-import { wingHabit, wingPose } from './wings';
+import { aloftHabit, perchedHabit, wingHabit, wingPose } from './wings';
 
 describe('wing habits', () => {
   const flock = Array.from({ length: 90 }, (_, i) => wingHabit(i));
@@ -26,6 +26,17 @@ describe('wing habits', () => {
     for (let t = 0; t < 20; t += 0.5) {
       const closed = flying.filter((h) => wingPose(h, t) === 'closed');
       expect(closed.length / flock.length).toBeLessThan(0.25);
+    }
+  });
+
+  test('over a plot, flyers flap every few seconds and sitters rarely', () => {
+    for (let i = 0; i < 90; i++) {
+      const air = aloftHabit(i);
+      expect(air.resting).toBeNull();
+      expect(air.cycle).toBeLessThanOrEqual(3);
+      const sitter = perchedHabit(i);
+      expect(sitter.resting).not.toBeNull();
+      expect(sitter.cycle).toBeGreaterThanOrEqual(30);
     }
   });
 

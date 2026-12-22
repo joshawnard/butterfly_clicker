@@ -416,6 +416,8 @@
 
 .bed-gathering .bsprite {
   position: absolute;
+  /* Settling on the plants at dusk, and up again at dawn. */
+  transition: top 3s ease-in-out;
 }
 
 .wildflowers .simg {

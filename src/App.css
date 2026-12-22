@@ -1660,6 +1660,80 @@ textarea {
   }
 }
 
+/* Over a plot: flapping in the air, with only short glides... */
+.bsprite--aloft .bsprite-open {
+  animation-name: aloft-open;
+}
+
+.bsprite--aloft .bsprite-closed {
+  animation-name: aloft-closed;
+}
+
+@keyframes aloft-open {
+  0%,
+  24%,
+  48% {
+    opacity: 0;
+  }
+  12%,
+  36%,
+  60%,
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes aloft-closed {
+  0%,
+  24%,
+  48% {
+    opacity: 1;
+  }
+  12%,
+  36%,
+  60%,
+  100% {
+    opacity: 0;
+  }
+}
+
+/* ...and still on a plant, but for two quick flicks once a long cycle. */
+.bsprite-flick {
+  opacity: 0;
+}
+
+.bsprite--perched .bsprite-flick {
+  animation: perched-flick var(--wing-cycle) step-end var(--wing-delay) infinite;
+}
+
+.bsprite--perched .bsprite-held {
+  animation: perched-held var(--wing-cycle) step-end var(--wing-delay) infinite;
+}
+
+@keyframes perched-flick {
+  0%,
+  1.4% {
+    opacity: 1;
+  }
+  0.7%,
+  2.1%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes perched-held {
+  0%,
+  1.4% {
+    opacity: 0;
+  }
+  0.7%,
+  2.1%,
+  100% {
+    opacity: 1;
+  }
+}
+
 .bsprite--shimmer {
   animation: bsprite-shimmer 2.4s ease-in-out infinite;
 }
@@ -1677,6 +1751,8 @@ textarea {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .bsprite--perched .bsprite-flick,
+  .bsprite--perched .bsprite-held,
   .bsprite--animate .bsprite-open {
     animation: none;
     opacity: 1;
