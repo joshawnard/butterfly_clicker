@@ -87,10 +87,11 @@ describe('ready chrysalises', () => {
     );
   });
 
-  test('clicking opens a fifth of them early and pays a few seconds of income', () => {
+  test('clicking brings bonus butterflies and Nectar, and uses nothing up', () => {
     const s = ready();
     const after = gameReducer(s, { type: 'OPEN_CHRYSALIS', plot: 'cabbage' });
-    expect(after.plots.cabbage.chrysalises).toBeCloseTo(40);
+    expect(after.plots.cabbage.chrysalises).toBe(50);
+    expect(after.plots.cabbage.caterpillars).toBe(s.plots.cabbage.caterpillars);
     expect(after.plots.cabbage.butterflies).toBeCloseTo(10);
     expect(after.resources.crystalis).toBeCloseTo(
       s.resources.crystalis + CHRYSALIS.clickBonusSec * gardenIncome(s)

@@ -6,6 +6,7 @@ import { formatDuration, formatSmallRate } from '../game/format';
 import {
   bestDeal,
   buyPrice,
+  canFillOrder,
   marketGoods,
   marketStock,
   maxBuy,
@@ -154,6 +155,42 @@ const Row = ({
   );
 };
 
+/** What the trader wants right now, for a good price. */
+const Order = () => {
+  const { state, dispatch, fmt } = useGame();
+  const order = state.market.order;
+  const left = formatDuration(state.market.nextShift);
+  if (!order) {
+    return (
+      <p className="hint" data-testid="market-order">
+        📜 The trader posts a new order in {left}.
+      </p>
+    );
+  }
+  const { icon, label } = RESOURCES[order.good];
+  return (
+    <div className="market-order" data-testid="market-order">
+      <span>
+        📜 <strong>Wanted:</strong> {icon} {fmt(order.amount)} {label} for 🍯{' '}
+        {fmt(order.reward)}
+        <small>
+          {' '}
+          · you have {fmt(state.resources[order.good])} · {left} left
+        </small>
+      </span>
+      <button
+        className="btn-primary btn-small"
+        data-testid="fill-order"
+        disabled={!canFillOrder(state)}
+        onClick={() => dispatch({ type: 'FILL_ORDER' })}
+        type="button"
+      >
+        Fill order
+      </button>
+    </div>
+  );
+};
+
 /** The Trading Post: buy what you're short of, sell what's piling up. */
 const Market = () => {
   const { state, dispatch, fmt } = useGame();
@@ -214,6 +251,7 @@ const Market = () => {
           ))}
         </div>
       </div>
+      <Order />
       <table className="table market-table">
         <tbody>
           {goods.map((g) => (

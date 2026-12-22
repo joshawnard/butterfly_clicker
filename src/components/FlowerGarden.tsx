@@ -1,7 +1,7 @@
 import React from 'react';
 
 import { useGame } from '../useGame';
-import { BUFFS, EVENTS, PLOTS, PLOT_IDS, PlotId } from '../game/config';
+import { BUFFS, PLOTS, PLOT_IDS, PlotId } from '../game/config';
 import { formatDuration, formatSmallRate } from '../game/format';
 import {
   MAX_SCENE,
@@ -10,6 +10,7 @@ import {
   sceneCount,
 } from '../game/scene';
 import {
+  eventLabel,
   gardenIncome,
   canAfford,
   gardenRoom,
@@ -29,27 +30,6 @@ const spot = (i: number): React.CSSProperties => ({
   animationDelay: `${-((i * 0.7) % 6)}s`,
   animationDuration: `${5 + (i % 4)}s`,
 });
-
-const Sighting = () => {
-  const { state, dispatch } = useGame();
-  const active = state.sighting.active;
-  if (!active) return null;
-  // The rarest species you've found shows up as the sighting.
-  const sprite =
-    [...PLOT_IDS].reverse().find((id) => state.plots[id].unlocked) ?? 'cabbage';
-  return (
-    <button
-      aria-label="Rare sighting"
-      className="sighting"
-      onClick={() => dispatch({ type: 'CLICK_SIGHTING' })}
-      style={{ left: `${active.x * 100}%`, top: `${active.y * 100}%` }}
-      title="A rare butterfly! Click it before it flies away."
-      type="button"
-    >
-      <ButterflySprite id={sprite} animate shimmer pixel={2.5} />
-    </button>
-  );
-};
 
 /** A strip of ground for each expansion, nearest first. */
 const GROUND_ROWS = [
@@ -157,7 +137,7 @@ const FlowerGarden = () => {
             ))}
             {state.events.active.map((e) => (
               <span key={e.id} className="badge">
-                {EVENTS[e.id].label} · {formatDuration(e.remaining)}
+                {eventLabel(e)} · {formatDuration(e.remaining)}
               </span>
             ))}
           </div>
@@ -176,7 +156,6 @@ const FlowerGarden = () => {
               </span>
             ))}
           </div>
-          <Sighting />
         </div>
         {/* Each expansion plants a new strip of ground behind the last. */}
         {GROUND_ROWS.slice(0, state.gardenExpansions).map((row, i) => (

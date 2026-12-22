@@ -178,7 +178,11 @@ export const TIER_CURVE = {
   incomeBase: 1,
   incomeGrowth: 1.9,
   incomeAccel: 1,
+  /** A seed's price as a share of its species' unlock price... */
   seedShare: 1 / 5,
+  /** ...easing down from seedEaseFrom to this for the last species. */
+  lateSeedShare: 0.15,
+  seedEaseFrom: 12,
   fertilizerBase: 15,
   fertilizerGrowth: 1.5,
   releaseBase: 10,
@@ -189,7 +193,7 @@ export const TIER_CURVE = {
    * Water to settle a new plant in, as a share of its fertilizer price.
    * Planting costs water as well as fertilizer, so water is a real cost.
    */
-  waterInShare: 0.5,
+  waterInShare: 0.4,
   /** Refined goods for the first species that needs habitat. */
   habitatBase: 20,
   habitatGrowth: 1.55,
@@ -198,8 +202,11 @@ export const TIER_CURVE = {
   speciesGoodsGrowth: 1.25,
 };
 
-/** Each extra plant in a plot needs this much more fertilizer. */
-export const PLANT_GROWTH = 1.2;
+/**
+ * Each extra plant in a plot needs this much more fertilizer and water.
+ * Gentle enough that a grown village can keep adding plants to old plots.
+ */
+export const PLANT_GROWTH = 1.15;
 
 /**
  * Every released group, of any species, adds this share to garden income,
@@ -215,19 +222,20 @@ export const GARDEN = { baseRoom: 25, crowdedShare: 0.5, lateGrowth: 50 };
 
 /**
  * Garden expansions, in order. Each doubles the room and is always on offer,
- * however far you've got. `priceAt` anchors its price to a species (a
- * quarter of that species' Nectar price), so expansions keep pace with the
- * tier curve; past the last one they carry on, each GARDEN.lateGrowth dearer.
+ * however far you've got. `priceAt` anchors its price to a species: a
+ * quarter of that species' Nectar price, or `share` of it. The last ones
+ * are for gardens past the final species, so they cost more than it does;
+ * past the last they carry on, each GARDEN.lateGrowth dearer.
  */
 export const GARDEN_EXPANSIONS = [
-  { label: 'Meadow Corner', priceAt: 2 },
-  { label: 'Hedgerow', priceAt: 4 },
-  { label: 'Wildflower Field', priceAt: 6 },
-  { label: 'Prairie Strip', priceAt: 8 },
-  { label: 'Pollinator Meadow', priceAt: 10 },
-  { label: 'Butterfly Sanctuary', priceAt: 13 },
-  { label: 'Nature Reserve', priceAt: 16 },
-  { label: 'Wild Valley', priceAt: 19 },
+  { label: 'Meadow Corner', priceAt: 2, share: 0.25 },
+  { label: 'Hedgerow', priceAt: 4, share: 0.25 },
+  { label: 'Wildflower Field', priceAt: 6, share: 0.25 },
+  { label: 'Prairie Strip', priceAt: 8, share: 0.25 },
+  { label: 'Pollinator Meadow', priceAt: 10, share: 0.25 },
+  { label: 'Butterfly Sanctuary', priceAt: 14, share: 0.25 },
+  { label: 'Nature Reserve', priceAt: 18, share: 0.5 },
+  { label: 'Wild Valley', priceAt: 20, share: 5 },
 ] as const;
 
 export const RELEASE_GROWTH = 1.12;
@@ -267,6 +275,16 @@ const habitatGoods = (i: number): ResourceId[] => {
   }
 };
 
+/** Seeds cost a smaller share of the unlock price for the last species. */
+const seedShareAt = (i: number) => {
+  const { seedShare, lateSeedShare, seedEaseFrom } = TIER_CURVE;
+  const t = Math.max(
+    0,
+    (i + 1 - seedEaseFrom) / (SPECIES.length - seedEaseFrom)
+  );
+  return seedShare + (lateSeedShare - seedShare) * t;
+};
+
 const goods = (ids: ResourceId[], amount: number): Cost =>
   Object.fromEntries(ids.map((id) => [id, roundPrice(amount)]));
 
@@ -299,7 +317,7 @@ export const PLOTS = Object.fromEntries(
       rarity: BAND_RARITY[species.band],
       unlockCost,
       habitatCost: habitatFor(i),
-      seedCost: Math.max(1, roundPrice(unlockCost * TIER_CURVE.seedShare)),
+      seedCost: Math.max(1, roundPrice(unlockCost * seedShareAt(i))),
       plantFertilizerBase: roundPrice(
         TIER_CURVE.fertilizerBase * TIER_CURVE.fertilizerGrowth ** i
       ),
@@ -362,9 +380,15 @@ export const GROWTH = {
 
 /**
  * Clicking "Gather Nectar" gives clickFlat + clickPctOfIncome × income/s.
- * Every mine click also has a `rawChance` of turning up one raw good.
+ * Every mine click also has a `rawChance` of turning up raw goods: one, or
+ * `rawFindSec` seconds of what your gnomes find, if that's more.
  */
-export const CLICK = { flat: 1, pctOfIncome: 0.05, rawChance: 0.02 };
+export const CLICK = {
+  flat: 1,
+  pctOfIncome: 0.05,
+  rawChance: 0.02,
+  rawFindSec: 5,
+};
 
 /** Which raw good each mine button can turn up (mushrooms find none). */
 export const CLICK_RAW: Partial<Record<BaseResourceId, ResourceId>> = {
@@ -453,6 +477,10 @@ export type EffectTarget =
   | `income.${PlotId}`
   | `cap.${ResourceId}`
   | `job.${JobId}`
+  /** Output of a building that makes something on its own. */
+  | `building.${BuildingId}`
+  /** Spawning and hatching speed of one plot. */
+  | `growth.${PlotId}`
   /** Flat amount each Compost, Fetch or Forage click adds. */
   | `gather.${GatherResourceId}`
   /** Seconds of that resource's gnome output each click adds too. */
@@ -885,6 +913,9 @@ export const BASE_UPGRADE_IDS = [
   'longWings',
   'shrine',
   'tradingPost',
+  'deepWells',
+  'artesianWells',
+  'hiddenAquifer',
 ] as const;
 export type BaseUpgradeId = (typeof BASE_UPGRADE_IDS)[number];
 
@@ -936,6 +967,7 @@ export const TIERED_LINES = [
   { base: 'crystalDrills', goods: { geodes: 30 } },
   { base: 'sturdyBuckets', goods: { clay: 30, mushrooms: 20 } },
   { base: 'facetingWheel', goods: { geodes: 25 } },
+  { base: 'crystalPickaxes', goods: { geodes: 25 } },
   { base: 'compostSieve', goods: { wormCastings: 25, mushrooms: 25 } },
   { base: 'glazedKiln', goods: { clay: 30 } },
   { base: 'gardenPaths', goods: { richLoam: 15, clayPots: 15 } },
@@ -1018,21 +1050,124 @@ export const GATHER_TOOL_LEVELS = [
   { level: 1, numeral: '', flat: 1, sec: 0, finds: false, plots: 2 },
   { level: 2, numeral: ' II', flat: 5, sec: 1, finds: false, plots: 5 },
   { level: 3, numeral: ' III', flat: 25, sec: 2, finds: true, plots: 9 },
+  { level: 4, numeral: ' IV', flat: 100, sec: 3, finds: false, plots: 13 },
+  { level: 5, numeral: ' V', flat: 500, sec: 5, finds: false, plots: 17 },
 ] as const;
 
+type GatherToolLevel = (typeof GATHER_TOOL_LEVELS)[number]['level'];
+/** Raw goods each level after the first costs. */
+const GATHER_TOOL_GOODS: Record<Exclude<GatherToolLevel, 1>, number> = {
+  2: 40,
+  3: 160,
+  4: 640,
+  5: 1_600,
+};
 type GatherToolBase = (typeof GATHER_TOOLS)[number]['base'];
-export type GatherUpgradeId = GatherToolBase | `${GatherToolBase}${2 | 3}`;
+export type GatherUpgradeId =
+  GatherToolBase | `${GatherToolBase}${Exclude<GatherToolLevel, 1>}`;
 export const gatherUpgradeId = (
   base: GatherToolBase,
-  level: 1 | 2 | 3
+  level: GatherToolLevel
 ): GatherUpgradeId => (level === 1 ? base : `${base}${level}`);
 export const GATHER_UPGRADE_IDS: GatherUpgradeId[] = GATHER_TOOLS.flatMap(
   ({ base }) =>
     GATHER_TOOL_LEVELS.map(({ level }) => gatherUpgradeId(base, level))
 );
 
+/**
+ * Nectar blends: a steady run of small garden income boosts, so there's
+ * always something to buy between the big upgrades. Each species from
+ * BLENDS.fromPlot on brings a few, and the last ones come after them all.
+ */
+export const BLENDS = {
+  fromPlot: 5,
+  /** Blends per species, and per species from latePlot on. */
+  perPlot: 2,
+  latePerPlot: 4,
+  latePlot: 13,
+  /** A species' blends run between these shares of its unlock price. */
+  minShare: 0.1,
+  maxShare: 1,
+  /** Blends after the last species, each `growth` dearer. */
+  extra: 12,
+  growth: 1.8,
+  /** Garden income each adds; the ones after the last species add more. */
+  bonus: 0.01,
+  extraBonus: 0.02,
+};
+
+const BLEND_FLOWERS = [
+  'Clover',
+  'Dandelion',
+  'Lavender',
+  'Honeysuckle',
+  'Goldenrod',
+  'Buckwheat',
+  'Aster',
+  'Borage',
+  'Sunflower',
+  'Coneflower',
+  'Bee Balm',
+  'Sage',
+  'Phlox',
+  'Verbena',
+  'Lilac',
+  'Blazing Star',
+  'Heather',
+  'Orange Blossom',
+  'Joe-Pye Weed',
+  'Ironweed',
+  'Lantana',
+  'Wild Thyme',
+  'Butterfly Bush',
+];
+const BLEND_GRADES = ['', 'Golden ', 'Aged ', 'Royal '];
+
+interface Blend {
+  label: string;
+  plots: number;
+  price: number;
+  bonus: number;
+}
+
+const BLEND_LIST: Blend[] = (() => {
+  const slots: { plots: number; price: number; bonus: number }[] = [];
+  for (let plots = BLENDS.fromPlot; plots <= PLOT_IDS.length; plots++) {
+    const n = plots >= BLENDS.latePlot ? BLENDS.latePerPlot : BLENDS.perPlot;
+    for (let k = 0; k < n; k++) {
+      const share =
+        BLENDS.minShare * (BLENDS.maxShare / BLENDS.minShare) ** (k / (n - 1));
+      slots.push({
+        plots,
+        price: PLOTS[PLOT_IDS[plots - 1]].unlockCost * share,
+        bonus: BLENDS.bonus,
+      });
+    }
+  }
+  const last = slots[slots.length - 1];
+  for (let k = 1; k <= BLENDS.extra; k++) {
+    slots.push({
+      plots: last.plots,
+      price: last.price * BLENDS.growth ** k,
+      bonus: BLENDS.extraBonus,
+    });
+  }
+  return slots.map(({ plots, price, bonus }, i) => ({
+    label: `${BLEND_GRADES[Math.floor(i / BLEND_FLOWERS.length)]}${BLEND_FLOWERS[i % BLEND_FLOWERS.length]} Nectar`,
+    plots,
+    price: roundPrice(price),
+    bonus,
+  }));
+})();
+
+export type BlendUpgradeId = `blend.${number}`;
+export const BLEND_UPGRADE_IDS: BlendUpgradeId[] = BLEND_LIST.map(
+  (_, i) => `blend.${i + 1}` as const
+);
+
 export type UpgradeId =
   | BaseUpgradeId
+  | BlendUpgradeId
   | DevotionUpgradeId
   | GatherUpgradeId
   | TieredUpgradeId
@@ -1061,6 +1196,7 @@ export const UPGRADE_IDS: UpgradeId[] = [
   ...BASE_UPGRADE_IDS,
   ...GATHER_UPGRADE_IDS,
   ...TIERED_UPGRADE_IDS,
+  ...BLEND_UPGRADE_IDS,
   ...MUSHROOM_UPGRADE_IDS,
   ...WONDER_UPGRADE_IDS,
   ...DEITY_IDS.flatMap((deity) =>
@@ -1082,6 +1218,8 @@ export interface UpgradeDef {
   species?: PlotId;
   /** Mushroom kinds are grouped together and grow in the Mushroom Garden. */
   mushroom?: MushroomId;
+  /** Nectar blends: small, regular garden income boosts. */
+  blend?: boolean;
   /** The gift a deity's finished wonder unlocks. */
   wonder?: DeityId;
   /** Unlocked by devotion to this deity; lost on renouncing. */
@@ -1350,6 +1488,30 @@ const BASE_UPGRADES: Record<BaseUpgradeId, UpgradeDef> = {
       plotsUnlocked: 5,
     },
     effects: [],
+  },
+  deepWells: {
+    id: 'deepWells',
+    label: 'Deep Wells',
+    description: 'Spring Wells draw twice as much water.',
+    cost: { crystalis: PLOTS[PLOT_IDS[10]].unlockCost, clayPots: 120 },
+    requires: { buildings: { springWell: 1 }, plotsUnlocked: 11 },
+    effects: [mult('building.springWell', 1)],
+  },
+  artesianWells: {
+    id: 'artesianWells',
+    label: 'Artesian Wells',
+    description: 'The springs rise on their own: Spring Wells ×2 again.',
+    cost: { crystalis: PLOTS[PLOT_IDS[13]].unlockCost, clayPots: 480 },
+    requires: { upgrades: ['deepWells'], plotsUnlocked: 14 },
+    effects: [mult('building.springWell', 1)],
+  },
+  hiddenAquifer: {
+    id: 'hiddenAquifer',
+    label: 'Hidden Aquifer',
+    description: 'A whole lake under the garden: Spring Wells ×2 again.',
+    cost: { crystalis: PLOTS[PLOT_IDS[16]].unlockCost, clayPots: 1_200 },
+    requires: { upgrades: ['artesianWells'], plotsUnlocked: 17 },
+    effects: [mult('building.springWell', 1)],
   },
   shrine: {
     id: 'shrine',
@@ -1963,14 +2125,14 @@ const GATHER_UPGRADES = Object.fromEntries(
             ? { crystalis: 1_000, [tool.resource]: 50 }
             : {
                 crystalis: PLOTS[PLOT_IDS[plots - 1]].unlockCost,
-                [tool.raw]: level === 2 ? 40 : 160,
+                [tool.raw]: GATHER_TOOL_GOODS[level],
               },
         requires:
           level === 1
             ? { plotsUnlocked: plots }
             : {
                 upgrades: [
-                  gatherUpgradeId(tool.base, (level - 1) as 1 | 2),
+                  gatherUpgradeId(tool.base, (level - 1) as GatherToolLevel),
                   tool.discover,
                 ],
                 plotsUnlocked: plots,
@@ -1988,7 +2150,24 @@ const GATHER_UPGRADES = Object.fromEntries(
   )
 ) as Record<GatherUpgradeId, UpgradeDef>;
 
+const BLEND_UPGRADES = Object.fromEntries(
+  BLEND_LIST.map(({ label, plots, price, bonus }, i) => {
+    const id = BLEND_UPGRADE_IDS[i];
+    const def: UpgradeDef = {
+      id,
+      label,
+      description: `Garden income +${Math.round(bonus * 100)}%.`,
+      cost: { crystalis: price },
+      requires: { plotsUnlocked: plots },
+      effects: [mult('gardenIncome', bonus)],
+      blend: true,
+    };
+    return [id, def];
+  })
+) as Record<BlendUpgradeId, UpgradeDef>;
+
 export const UPGRADES: Record<UpgradeId, UpgradeDef> = {
+  ...BLEND_UPGRADES,
   ...BASE_UPGRADES,
   ...DEVOTION_UPGRADES,
   ...GATHER_UPGRADES,
@@ -2264,8 +2443,10 @@ export const ACHIEVEMENT_IDS: AchievementId[] = Object.keys(ACHIEVEMENTS);
 
 // ---------------------------------------------------------- rare sightings
 
-/** Cookie Clicker's golden cookie: a shimmering butterfly worth clicking. */
+/** A shimmering butterfly worth clicking, anywhere on the screen. */
 export const SIGHTING = {
+  /** Where on the screen it can appear, as shares of width and height. */
+  area: { x: [0.06, 0.94], y: [0.12, 0.88] },
   minDelaySec: 180,
   maxDelaySec: 480,
   durationSec: 13,
@@ -2286,9 +2467,12 @@ export type SightingOutcome = (typeof SIGHTING_OUTCOMES)[number]['id'];
 export const CHRYSALIS = {
   /** A plot with chrysalises has one ready to open this often. */
   readySec: 45,
-  /** Clicking it opens this share of the plot's chrysalises at once... */
+  /**
+   * Clicking it brings bonus butterflies, this share of the plot's
+   * chrysalises. They're extra: nothing is used up, so clicking always pays.
+   */
   clickShare: 0.2,
-  /** ...and pays this many seconds of garden income. */
+  /** It also pays this many seconds of garden income. */
   clickBonusSec: 5,
   /**
    * Away at least this long, chrysalises overwinter: they wait, then all
@@ -2337,20 +2521,20 @@ export type TradeGood = Exclude<ResourceId, 'crystalis'>;
 
 /**
  * Market tuning. A good's usual buy price is the Nectar you'd earn while
- * your gnomes make one unit: your Nectar income ÷ how fast you make the
- * good (at least minRate a second). Buying saves the wait at the going rate.
+ * your gnomes make one unit, times `premium`: your Nectar income ÷ how fast
+ * you make the good (at least minRate a second). Buying saves the wait.
  * Selling pays a share of that, out of the trader's purse, so selling can
  * never out-earn the garden.
  */
 export const MARKET = {
   /** Buy price as a multiple of the time-to-produce value. */
-  premium: 1,
+  premium: 0.5,
   /** Goods you make slower than this are priced as if made at this rate. */
   minRate: 1,
   /** Selling pays this share of the buy price, so trading can't loop. */
-  sellShare: 0.25,
+  sellShare: 0.4,
   /** During a Festival, selling pays this share instead. */
-  festivalSellShare: 0.4,
+  festivalSellShare: 0.6,
   /** Prices drift up to ±drift around their usual level... */
   drift: 0.3,
   /** ...by at most this much each time they change... */
@@ -2358,11 +2542,19 @@ export const MARKET = {
   /** ...every this many seconds. */
   shiftSec: 600,
   /** The trader's purse holds this many seconds of your Nectar income... */
-  purseSec: 60,
+  purseSec: 120,
   /** The trader carries this share of your storage cap of each good... */
-  stockShare: 0.1,
-  /** ...and restocks (goods and purse) from empty over this many seconds. */
-  restockSec: 600,
+  stockShare: 0.5,
+  /** ...and restocks from empty over this many seconds. */
+  restockSec: 300,
+  /** The purse takes this long to refill. */
+  purseRestockSec: 600,
+  /**
+   * Each time prices change the trader also posts an order: about `sec`
+   * seconds of what you make of one good (at least `min`, at most
+   * `capShare` of your storage), for `rewardSec` seconds of Nectar income.
+   */
+  order: { sec: 120, min: 20, capShare: 0.5, rewardSec: 180 },
   /** Events that move one good's price: Rainstorm water, wasp-hit pantry. */
   eventPrices: {
     rainstorm: { water: 0.5 },
@@ -2376,6 +2568,13 @@ export const EVENT_IDS = [
   'waspRaid',
   'festival',
   'crystalVein',
+  'leafFall',
+  'mushroomFlush',
+  'magpie',
+  'songbird',
+  'fairyGift',
+  'fairyDust',
+  'fairyBloom',
 ] as const;
 export type EventId = (typeof EVENT_IDS)[number];
 
@@ -2387,13 +2586,17 @@ export interface EventDef {
   /** Timed events add these effects while active. */
   durationSec?: number;
   effects?: Effect[];
+  /** Blessings land on one plot, and add these while active. */
+  plotEffects?: (plot: PlotId) => Effect[];
+  /** What a blessing does, for the plot's badge. */
+  blessing?: string;
 }
 
 export const EVENT_ROLL = {
   /** Seconds between rolls. */
   intervalSec: 60,
   /** Chance an eligible event fires on each roll. */
-  chance: 0.3,
+  chance: 0.4,
   /** Events only start after this much play time. */
   graceSec: 180,
 };
@@ -2426,6 +2629,54 @@ export const EVENTS: Record<EventId, EventDef> = {
     weight: 2,
     cooldownSec: 300,
   },
+  leafFall: {
+    id: 'leafFall',
+    label: 'Leaf fall',
+    weight: 2,
+    cooldownSec: 300,
+  },
+  mushroomFlush: {
+    id: 'mushroomFlush',
+    label: 'Mushroom flush',
+    weight: 1,
+    cooldownSec: 300,
+  },
+  magpie: {
+    id: 'magpie',
+    label: "Magpie's gift",
+    weight: 1,
+    cooldownSec: 300,
+  },
+  songbird: {
+    id: 'songbird',
+    label: 'Songbird',
+    weight: 1,
+    cooldownSec: 600,
+  },
+  fairyGift: {
+    id: 'fairyGift',
+    label: 'Fairy gift',
+    weight: 1,
+    cooldownSec: 600,
+  },
+  fairyDust: {
+    id: 'fairyDust',
+    label: 'Fairy dust',
+    weight: 1,
+    cooldownSec: 900,
+    durationSec: 180,
+    blessing: 'Hatching ×3',
+    plotEffects: (plot) => [mult(`growth.${plot}`, 2)],
+  },
+  fairyBloom: {
+    id: 'fairyBloom',
+    label: 'Fairy bloom',
+    weight: 1,
+    cooldownSec: 900,
+    durationSec: 180,
+    blessing: 'Income ×3',
+    plotEffects: (plot) => [mult(`income.${plot}`, 2)],
+  },
 };
 
 export const EVENT_TUNING = {
@@ -2434,7 +2685,22 @@ export const EVENT_TUNING = {
   aphidPlantLoss: 0.3,
   /** Gardeners per planted plot for the most protection. */
   gardenersPerPlot: 1,
-  rainstormWater: 200,
+  /**
+   * Rainstorms and other windfalls bring the most of: a flat minimum, this
+   * many seconds of what you make, and this share of your storage.
+   */
+  windfallMin: {
+    water: 200,
+    fertilizer: 200,
+    mushrooms: 60,
+    raw: 15,
+  },
+  windfallSec: 180,
+  windfallCapShare: 0.1,
+  /** A songbird plants this share of a plot's plants again, at least one. */
+  songbirdPlants: 0.05,
+  /** A fairy gift: a release's worth of butterflies, or this much hatching. */
+  fairyGiftSec: 120,
   /** Wasps kill this share of caterpillars and eat this share of butterflies. */
   waspCaterpillarLoss: 0.6,
   waspButterflyLoss: 0.3,

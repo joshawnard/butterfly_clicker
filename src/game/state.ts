@@ -79,6 +79,15 @@ export interface MarketState {
   nextShift: number;
   /** Trades made, for achievements. */
   trades: number;
+  /** What the trader is asking for, until it's filled or prices change. */
+  order: TraderOrder | null;
+}
+
+export interface TraderOrder {
+  good: TradeGood;
+  amount: number;
+  /** Nectar paid for filling it, set when it's posted. */
+  reward: number;
 }
 
 export const emptyMarket = (): MarketState => ({
@@ -93,6 +102,7 @@ export const emptyMarket = (): MarketState => ({
   purse: 1,
   nextShift: MARKET.shiftSec,
   trades: 0,
+  order: null,
 });
 
 export interface DevotionState {
@@ -126,6 +136,8 @@ export const emptyDevotion = (): DevotionState => ({
 export interface ActiveEvent {
   id: EventId;
   remaining: number;
+  /** The plot a blessing landed on. */
+  plot?: PlotId;
 }
 
 export interface EventsState {
@@ -143,7 +155,7 @@ export interface ActiveBuff {
 export interface SightingState {
   /** Seconds until the next rare sighting appears. */
   timer: number;
-  /** The sighting on screen, if any; x and y are 0–1 across the garden. */
+  /** The sighting on screen, if any; x and y are 0–1 across the screen. */
   active: { remaining: number; x: number; y: number } | null;
 }
 
@@ -200,7 +212,12 @@ export interface GameState {
   logSeq: number;
   rngSeed: number;
   /** The last raw good a mine click turned up; `seq` changes per find. */
-  lastFind: { from: BaseResourceId; resource: ResourceId; seq: number } | null;
+  lastFind: {
+    from: BaseResourceId;
+    resource: ResourceId;
+    amount: number;
+    seq: number;
+  } | null;
   /** True while plots are short of water, so the warning is logged once. */
   dry: boolean;
   hunger: HungerState;

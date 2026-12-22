@@ -1,10 +1,14 @@
 import React from 'react';
 
 import { useGame } from '../useGame';
-import { BUFFS, EVENTS, PLOT_IDS, PlotId } from '../game/config';
+import { BUFFS, PLOT_IDS, PlotId } from '../game/config';
 import { formatDuration, formatSmallRate } from '../game/format';
 import { allocateSprites } from '../game/scene';
-import { gardenIncome, totalButterflyRate } from '../game/selectors';
+import {
+  eventLabel,
+  gardenIncome,
+  totalButterflyRate,
+} from '../game/selectors';
 import ButterflySprite from './ButterflySprite';
 
 /** Butterflies drawn in the strip's little sky. */
@@ -58,7 +62,7 @@ const GardenStrip = () => {
         ))}
         {state.events.active.map((e) => (
           <span key={e.id} className="badge">
-            {EVENTS[e.id].label}
+            {eventLabel(e)}
           </span>
         ))}
       </span>

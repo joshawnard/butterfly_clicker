@@ -225,6 +225,27 @@ textarea {
   letter-spacing: -0.01em;
 }
 
+/* What you're saving for fills the middle of the bar. */
+.topbar-goal {
+  flex: 1;
+  max-width: 44rem;
+  min-width: 0;
+  font-size: 0.85rem;
+}
+
+.topbar-goal-text {
+  display: flex;
+  gap: 0.8rem;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.topbar-goal-when {
+  margin-left: auto;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
 .topbar-stats {
   display: flex;
   gap: 0.5rem;
@@ -1199,6 +1220,18 @@ textarea {
 
 /* ---------- Responsive ---------- */
 @media (max-width: 1180px) {
+  .topbar-goal .cost {
+    display: none;
+  }
+
+  .topbar-stats {
+    flex-wrap: nowrap;
+  }
+
+  .brand h1 {
+    font-size: 1rem;
+  }
+
   .layout {
     grid-template-columns: 16rem minmax(0, 1fr);
     grid-template-areas:
@@ -1244,6 +1277,7 @@ textarea {
     padding: 0.4rem 0.75rem;
   }
 
+  .topbar-goal,
   .topbar-stats .chip:not(.chip-income) {
     display: none;
   }
@@ -1479,8 +1513,8 @@ textarea {
 /* ---------- Rare sighting ---------- */
 
 .sighting {
-  position: absolute;
-  z-index: 2;
+  position: fixed;
+  z-index: 19;
   padding: 0.2rem;
   border: none;
   border-radius: 50%;
@@ -2075,6 +2109,17 @@ textarea {
   color: var(--warn);
 }
 
+.market-order {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: 0.5rem 0;
+  padding: 0.5rem 0.7rem;
+  border-radius: var(--radius);
+  background: var(--accent-soft);
+}
+
 .market-table td {
   vertical-align: top;
 }
@@ -2249,6 +2294,19 @@ textarea {
 
 .plot {
   position: relative;
+}
+
+.plot-blessed {
+  border-color: var(--butterfly);
+  box-shadow: 0 0 0.9rem color-mix(in srgb, var(--butterfly) 45%, transparent);
+}
+
+.plot-blessing {
+  margin: 0;
+  color: var(--butterfly);
+  font-size: 0.85rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 
 .band-toggle {

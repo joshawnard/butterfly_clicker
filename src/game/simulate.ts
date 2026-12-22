@@ -291,13 +291,17 @@ const assignJobs = (start: GameState): GameState => {
 
 // ------------------------------------------------------------ shopping
 
-const tryBuild = (state: GameState, building: BuildingId): GameState => {
+const tryBuild = (
+  state: GameState,
+  building: BuildingId,
+  count = 1
+): GameState => {
   if (!availableBuildings(state).includes(building)) return state;
   const cost = buildingCost(state, building);
   if (!canAfford(state, cost) || !canSpend(state, cost.crystalis ?? 0)) {
     return state;
   }
-  return act(state, { type: 'BUILD', building });
+  return act(state, { type: 'BUILD', building, count });
 };
 
 const tryUpgrade = (state: GameState, upgrade: UpgradeId): GameState => {
@@ -338,7 +342,10 @@ const buildCheapest = (state: GameState, options: BuildingId[]) => {
     .filter((b) => availableBuildings(state).includes(b))
     .filter((b) => canAfford(state, buildingCost(state, b)))
     .sort((a, b) => perRoom(a) - perRoom(b));
-  return open.length > 0 ? tryBuild(state, open[0]) : state;
+  if (open.length === 0) return state;
+  // Once there are dozens, buy in bulk like a player using ×10 and Max.
+  const count = Math.max(1, Math.floor(state.buildings[open[0]] / 5));
+  return tryBuild(state, open[0], count);
 };
 
 const shop = (start: GameState, deity: DeityId = 'sun'): GameState => {
@@ -364,6 +371,17 @@ const shop = (start: GameState, deity: DeityId = 'sun'): GameState => {
       .find((id) => state.plots[id].seeds > 0);
     if (planting && canAfford(state, plantCost(state, planting))) {
       state = act(state, { type: 'PLANT', plot: planting });
+    }
+    // Older plants still go in when they're pocket change.
+    for (const plot of PLOT_IDS) {
+      const { fertilizer = 0, water = 0 } = plantCost(state, plot);
+      if (
+        state.plots[plot].seeds > 0 &&
+        fertilizer <= state.resources.fertilizer * 0.02 &&
+        water <= state.resources.water * 0.02
+      ) {
+        state = act(state, { type: 'PLANT', plot });
+      }
     }
 
     const locked = nextLockedPlot(state);

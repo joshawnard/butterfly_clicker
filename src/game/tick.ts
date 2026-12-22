@@ -28,11 +28,14 @@ import {
   emergeRate,
   gardenIncome,
   gnomeUpkeep,
+  grossProduction,
   hasUpgrade,
   hatchRate,
   jobProduction,
   jobRawDrop,
+  marketGoods,
   modified,
+  nectarIncome,
   plantWaterUse,
   refineCapacity,
   resourceCap,
@@ -40,7 +43,7 @@ import {
   wonderLaborRate,
 } from './selectors';
 import { DEITIES } from './deities';
-import { GameState, fedHunger } from './state';
+import { GameState, TraderOrder, fedHunger } from './state';
 
 export interface AdvanceOptions {
   /** Random events and rare sightings are skipped during offline catch-up. */
@@ -349,9 +352,28 @@ export const advance = (
   return next;
 };
 
+/** The trader asks for a couple of minutes' worth of something you make. */
+const newOrder = (state: GameState, rng: Rng): TraderOrder | null => {
+  const { sec, min, capShare, rewardSec } = MARKET.order;
+  const made = marketGoods(state).filter((g) => grossProduction(state, g) > 0);
+  if (made.length === 0) return null;
+  const good = made[Math.floor(rng.next() * made.length)];
+  return {
+    good,
+    amount: Math.ceil(
+      Math.min(
+        Math.max(min, sec * grossProduction(state, good)),
+        capShare * resourceCap(state, good)
+      )
+    ),
+    reward: rewardSec * nectarIncome(state),
+  };
+};
+
 /**
  * The trader restocks toward full, and every MARKET.shiftSec each price
- * takes a small random step, staying within 1 ± MARKET.drift.
+ * takes a small random step, staying within 1 ± MARKET.drift, and the
+ * trader posts a new order.
  */
 const updateMarket = (state: GameState, dt: number, rng: Rng) => {
   if (!hasUpgrade(state, 'tradingPost')) return;
@@ -363,7 +385,7 @@ const updateMarket = (state: GameState, dt: number, rng: Rng) => {
   for (const g of TRADE_GOODS) {
     market.stock[g] = Math.min(1, market.stock[g] + dt / MARKET.restockSec);
   }
-  market.purse = Math.min(1, market.purse + dt / MARKET.restockSec);
+  market.purse = Math.min(1, market.purse + dt / MARKET.purseRestockSec);
   market.nextShift -= dt;
   while (market.nextShift <= 0) {
     for (const g of TRADE_GOODS) {
@@ -373,6 +395,7 @@ const updateMarket = (state: GameState, dt: number, rng: Rng) => {
         Math.max(1 - MARKET.drift, market.drift[g] + step)
       );
     }
+    market.order = newOrder(state, rng);
     market.nextShift += MARKET.shiftSec;
   }
   state.market = market;

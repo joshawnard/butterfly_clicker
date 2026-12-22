@@ -192,7 +192,7 @@ describe('<Plots />', () => {
     expect(row.querySelectorAll('svg')).toHaveLength(3);
     expect(screen.queryByTestId('chrysalis-ready-cabbage')).toBeNull();
     expect(screen.getByTestId('hatching-cabbage')).toHaveTextContent(
-      /^1\.60\/s$/
+      /^2\.00\/s$/
     );
   });
 

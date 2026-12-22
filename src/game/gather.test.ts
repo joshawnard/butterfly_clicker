@@ -4,9 +4,11 @@ import {
   availableUpgrades,
   gatherPower,
   jobProduction,
+  jobRawDrop,
+  rawFindAmount,
   rawFindChance,
 } from './selectors';
-import { makeState } from './state';
+import { GameState, makeState } from './state';
 
 describe('gathering tools', () => {
   test('without tools, Compost, Fetch and Forage gather 1 a click', () => {
@@ -52,6 +54,46 @@ describe('gathering tools', () => {
     expect(UPGRADES.foragersBasket3.description).not.toMatch(/Raw goods/);
   });
 
+  test('the late levels keep clicks in step with a big village', () => {
+    const s = makeState({
+      upgrades: [
+        'gnomeVillage',
+        'yokeAndPails',
+        'yokeAndPails2',
+        'yokeAndPails3',
+        'yokeAndPails4',
+        'yokeAndPails5',
+      ],
+      population: 60,
+      jobs: { waterCarrier: 60 },
+      buildings: { springWell: 100 },
+    });
+    // Wells count too: 1 + 2 + 3 + 5 seconds of everything coming in.
+    const perSec = jobProduction(s, 'waterCarrier') + 100;
+    expect(gatherPower(s, 'water')).toBeCloseTo(632 + 11 * perSec);
+  });
+
+  test('lucky finds grow with what the gnomes find', () => {
+    expect(rawFindAmount(makeState(), 'clay')).toBe(1);
+    const s = makeState({
+      upgrades: ['gnomeVillage', 'riverbankDigging'],
+      population: 60,
+      jobs: { waterCarrier: 60 },
+    });
+    const amount = rawFindAmount(s, 'clay');
+    expect(amount).toBe(
+      Math.floor(CLICK.rawFindSec * jobRawDrop(s, 'waterCarrier'))
+    );
+    expect(amount).toBeGreaterThan(10);
+    // Click until one turns up.
+    let t: GameState = s;
+    for (let i = 0; i < 500 && !t.lastFind; i++) {
+      t = gameReducer(t, { type: 'MINE', resource: 'water' });
+    }
+    expect(t.lastFind).toMatchObject({ resource: 'clay', amount });
+    expect(t.resources.clay).toBe(amount);
+  });
+
   test('levels unlock in order, the later ones once raw goods are found', () => {
     const early = makeState({
       plots: { cabbage: { unlocked: true }, clover: { unlocked: true } },
@@ -64,6 +106,6 @@ describe('gathering tools', () => {
     ]);
     expect(UPGRADES.compostFork2.cost.wormCastings).toBe(40);
     expect(UPGRADES.yokeAndPails3.cost.clay).toBe(160);
-    expect(GATHER_UPGRADE_IDS).toHaveLength(9);
+    expect(GATHER_UPGRADE_IDS).toHaveLength(15);
   });
 });

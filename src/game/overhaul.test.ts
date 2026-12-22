@@ -34,7 +34,7 @@ describe('watering-in', () => {
     const ten = makeState({
       plots: { fennel: { unlocked: true, plants: 10 } },
     });
-    expect(plantCost(ten, 'fennel').water!).toBeGreaterThan(water * 5);
+    expect(plantCost(ten, 'fennel').water!).toBeGreaterThan(water * 3);
   });
 
   test('water savings cut the water to plant, not the fertilizer', () => {
@@ -105,6 +105,13 @@ describe('Flower Garden room', () => {
     prices.slice(1).forEach((p, i) => expect(p).toBeGreaterThan(prices[i]));
     expect(gardenExpansion(GARDEN_EXPANSIONS.length).label).toBe(
       'Wild Valley II'
+    );
+  });
+
+  test('the last expansion costs more than the last species', () => {
+    const wild = GARDEN_EXPANSIONS.findIndex((e) => e.label === 'Wild Valley');
+    expect(gardenExpansion(wild).cost.crystalis).toBeGreaterThan(
+      PLOTS.nickerbean.unlockCost
     );
   });
 

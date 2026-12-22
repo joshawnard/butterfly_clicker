@@ -7,6 +7,8 @@ import {
   AchievementId,
   BUFF_IDS,
   BUILDING_IDS,
+  EVENTS,
+  EVENT_IDS,
   GNOME_UPKEEP,
   JOBS,
   JOB_IDS,
@@ -34,7 +36,9 @@ import {
   SAVE_VERSION,
   TEXT_SIZES,
   DevotionState,
+  EventsState,
   MarketState,
+  TraderOrder,
   THEMES,
   createInitialState,
   emptyDevotion,
@@ -216,6 +220,7 @@ export const sanitize = (state: GameState): GameState => {
         (BUFF_IDS as readonly string[]).includes(b?.id) && num(b.remaining) > 0
     ),
     log: Array.isArray(state.log) ? state.log : [],
+    events: cleanEvents(state.events),
     devotion: cleanDevotion(state.devotion),
     market: cleanMarket(state.market),
     gardenExpansions: Math.min(60, Math.floor(num(state.gardenExpansions))),
@@ -224,6 +229,39 @@ export const sanitize = (state: GameState): GameState => {
     lastFind: null,
   });
 };
+
+/** Drops running events this version doesn't know, or on unknown plots. */
+const cleanEvents = (e: Partial<EventsState> | undefined): EventsState => {
+  const cooldowns = isObject(e?.cooldowns) ? e.cooldowns : {};
+  return {
+    timer: num(e?.timer),
+    active: (Array.isArray(e?.active) ? e.active : []).filter(
+      (a) =>
+        (EVENT_IDS as readonly string[]).includes(a?.id) &&
+        num(a.remaining) > 0 &&
+        (EVENTS[a.id].plotEffects
+          ? (PLOT_IDS as readonly unknown[]).includes(a.plot)
+          : true)
+    ),
+    cooldowns: Object.fromEntries(
+      EVENT_IDS.filter((id) => num(cooldowns[id]) > 0).map((id) => [
+        id,
+        num(cooldowns[id]),
+      ])
+    ),
+  };
+};
+
+const cleanOrder = (o: unknown): TraderOrder | null =>
+  isObject(o) &&
+  (TRADE_GOODS as readonly unknown[]).includes(o.good) &&
+  num(o.amount) >= 1
+    ? {
+        good: o.good as TraderOrder['good'],
+        amount: num(o.amount),
+        reward: num(o.reward),
+      }
+    : null;
 
 /** Market state from a save: anything missing or out of range is reset. */
 const cleanMarket = (m: Partial<MarketState> | undefined): MarketState => {
@@ -244,6 +282,7 @@ const cleanMarket = (m: Partial<MarketState> | undefined): MarketState => {
     purse: clamp(m.purse, 0, 1, 1),
     nextShift: clamp(m.nextShift, 0, MARKET.shiftSec, MARKET.shiftSec),
     trades: Math.floor(num(m.trades)),
+    order: cleanOrder(m.order),
   };
 };
 

@@ -1,8 +1,8 @@
 import React from 'react';
 
 import { useGame } from '../useGame';
-import { BANDS, PLOTS, PlotId } from '../game/config';
-import { formatSmallRate } from '../game/format';
+import { BANDS, EVENTS, PLOTS, PlotId } from '../game/config';
+import { formatDuration, formatSmallRate } from '../game/format';
 import {
   caterpillarSprites,
   caterpillarsShown,
@@ -11,6 +11,7 @@ import {
   butterflyRate,
   canAfford,
   caterpillarCap,
+  plotBlessings,
   plotWaterUse,
   seedCost,
   waterPerPlant,
@@ -66,9 +67,13 @@ const Plot = ({ plot }: { plot: PlotId }) => {
   const maxed = plants > 0 && caterpillars >= cap;
   const shown = caterpillarsShown(caterpillars, cap, plants);
   const cost = seedCost(state, plot);
+  const blessings = plotBlessings(state, plot);
 
   return (
-    <article className="plot" data-testid={`unlocked-plot-section-${plot}`}>
+    <article
+      className={blessings.length > 0 ? 'plot plot-blessed' : 'plot'}
+      data-testid={`unlocked-plot-section-${plot}`}
+    >
       <div className="plot-head plot-head-rows">
         <div className="plot-name-row">
           <span className="plot-name-sprite">
@@ -78,6 +83,16 @@ const Plot = ({ plot }: { plot: PlotId }) => {
           <span className={`band-badge band-${def.band}`}>{band.rarity}</span>
         </div>
       </div>
+
+      {blessings.map((b) => (
+        <p
+          key={b.id}
+          className="plot-blessing"
+          data-testid={`blessing-${plot}`}
+        >
+          🧚 {EVENTS[b.id].blessing} · {formatDuration(b.remaining)}
+        </p>
+      ))}
 
       <div className="plot-stat plot-stat-row">
         <span className="plant-count" data-testid={`plants-${plot}`}>

@@ -117,7 +117,7 @@ const ResourceCard = ({ id }: { id: BaseResourceId }) => {
             aria-hidden
             onAnimationEnd={() => setShownFind(find.seq)}
           >
-            +1 {RESOURCES[find.resource].icon}
+            +{fmt(find.amount)} {RESOURCES[find.resource].icon}
           </span>
         )}
         {pops.map(({ key, text }) => (

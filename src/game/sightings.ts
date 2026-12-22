@@ -1,5 +1,5 @@
-// Rare sightings: Cookie Clicker's golden cookie. Every few minutes a rare
-// butterfly crosses the garden; clicking it in time gives a windfall or a
+// Rare sightings: every few minutes a rare butterfly appears somewhere on
+// the screen; clicking it in time gives a windfall or a
 // short buff.
 
 import {
@@ -47,6 +47,8 @@ export const luckyFindAmount = (state: GameState): number =>
     clickPower(state) * SIGHTING.luckyMinClicks
   );
 
+const between = ([lo, hi]: number[], roll: number) => lo + (hi - lo) * roll;
+
 const addBuff = (state: GameState, id: BuffId) => {
   state.buffs = [
     ...state.buffs.filter((b) => b.id !== id),
@@ -88,8 +90,8 @@ export const updateSighting = (
     timer: nextSightingDelay(state, rng.next()),
     active: {
       remaining: sightingDuration(state),
-      x: 0.1 + 0.8 * rng.next(),
-      y: 0.15 + 0.6 * rng.next(),
+      x: between(SIGHTING.area.x, rng.next()),
+      y: between(SIGHTING.area.y, rng.next()),
     },
   };
 };

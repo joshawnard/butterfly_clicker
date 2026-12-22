@@ -10,7 +10,8 @@ let popSeq = 0;
 
 /**
  * A plot's chrysalises hanging under the plants. When one is ready to open
- * it's a button: clicking it opens a share of them early, for a little Nectar.
+ * it's a button: clicking it brings bonus butterflies and a little Nectar, and
+ * uses nothing up.
  */
 const ChrysalisRow = ({ plot }: { plot: PlotId }) => {
   const { state, dispatch, fmt } = useGame();
@@ -53,7 +54,7 @@ const ChrysalisRow = ({ plot }: { plot: PlotId }) => {
           className="chrysalis-ready"
           data-testid={`chrysalis-ready-${plot}`}
           onClick={open}
-          title="Ready to open! Click to let a few out early."
+          title="Ready to open! Click for bonus butterflies and Nectar."
           type="button"
         >
           <CaterpillarSprite def={ready} pixel={2.25} />

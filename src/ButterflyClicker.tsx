@@ -14,15 +14,12 @@ import OfflineBanner from './components/OfflineBanner';
 import Plots from './components/Plots';
 import ResourceBar from './components/ResourceBar';
 import Settings from './components/Settings';
+import Sighting from './components/Sighting';
 import Store from './components/Store';
+import TopBar from './components/TopBar';
 import { GameProvider } from './GameContext';
 import { useGame } from './useGame';
-import {
-  ACHIEVEMENT_IDS,
-  RESOURCES,
-  UPGRADES,
-  wonderUpgradeId,
-} from './game/config';
+import { ACHIEVEMENT_IDS, UPGRADES, wonderUpgradeId } from './game/config';
 import { DeepPartial, GameState, TextSize } from './game/state';
 import {
   availableBuildings,
@@ -30,11 +27,9 @@ import {
   bestDeal,
   plotsNeedingYou,
   canAfford,
-  gardenIncome,
+  canFillOrder,
   hasUpgrade,
-  settlementTitle,
 } from './game/selectors';
-import butterflyImg from './images/blue-butterfly.png';
 
 /** Root font size for each text-size setting, relative to the browser's. */
 const TEXT_SCALE: Record<TextSize, string> = {
@@ -111,8 +106,8 @@ const useTabs = (): Tab[] => {
       label: 'Market',
       icon: '🍄',
       visible: hasUpgrade(state, 'tradingPost'),
-      // Nudge: a price well below usual right now.
-      badge: bestDeal(state) ? '🔥' : undefined,
+      // Nudge: an order you can fill, or a price well below usual.
+      badge: canFillOrder(state) ? '📜' : bestDeal(state) ? '🔥' : undefined,
     },
     {
       id: 'shrine',
@@ -143,42 +138,6 @@ const useTabs = (): Tab[] => {
     },
     { id: 'settings', label: 'Settings', icon: '⚙️', visible: true },
   ];
-};
-
-const TopBar = () => {
-  // Things that stick under the top bar need its height, which changes
-  // with the text size setting.
-  const bar = useRef<HTMLElement>(null);
-  useEffect(() => {
-    const el = bar.current;
-    if (!el || typeof ResizeObserver === 'undefined') return;
-    const observer = new ResizeObserver(() =>
-      document.documentElement.style.setProperty(
-        '--topbar-h',
-        `${el.getBoundingClientRect().height}px`
-      )
-    );
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
-
-  const { state, fmtRate } = useGame();
-  return (
-    <header ref={bar} className="topbar">
-      <div className="brand">
-        <img src={butterflyImg} alt="blue butterfly" height={32} />
-        <h1>Butterfly Garden Clicker</h1>
-      </div>
-      <div className="topbar-stats">
-        {hasUpgrade(state, 'gnomeVillage') && (
-          <span className="chip">{settlementTitle(state)}</span>
-        )}
-        <span className="chip chip-income" title="Garden income">
-          {RESOURCES.crystalis.icon} {fmtRate(gardenIncome(state))}/s
-        </span>
-      </div>
-    </header>
-  );
 };
 
 /**
@@ -286,6 +245,7 @@ const Game = () => {
         </aside>
       </div>
 
+      <Sighting />
       <Toast />
     </div>
   );
