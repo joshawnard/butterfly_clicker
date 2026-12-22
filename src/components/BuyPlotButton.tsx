@@ -34,6 +34,7 @@ const BuyPlotButton = ({ plot }: { plot: PlotId }) => {
         disabled={!purchasable || !canAfford(state, cost)}
         onClick={() => dispatch({ type: 'UNLOCK_PLOT', plot })}
         type="button"
+        aria-label={`Unlock ${def.hostPlant} plot`}
       >
         Unlock {def.hostPlant} plot
       </button>

@@ -28,7 +28,7 @@ describe('garden income', () => {
         PLOTS.fennel.incomePerKaleidoscope) *
       pollen(4);
     expect(gardenIncome(s)).toBeCloseTo(income);
-    expect(advance(s, 1, noEvents).resources.crystalis).toBeCloseTo(income);
+    expect(advance(s, 1).resources.crystalis).toBeCloseTo(income);
   });
 
   test('every group, even a common one, nudges all income up', () => {
@@ -163,8 +163,7 @@ describe('water', () => {
         resources: { water: 10 },
         plots: { cabbage: { unlocked: true, plants: 5 } },
       }),
-      10,
-      noEvents
+      10
     );
     expect(s.resources.water).toBeCloseTo(10 - 5 * GROWTH.plantWaterUse * 10);
   });

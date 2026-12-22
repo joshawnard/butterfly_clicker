@@ -41,19 +41,70 @@ describe('<Market />', () => {
     expect(screen.getByTestId('market-shift')).toHaveTextContent('10m 0s');
   });
 
-  test('buying and selling change your stores, and the stall puffs spores', async () => {
+  test('pick a good, choose how many, and see what it comes to', async () => {
     const { user } = renderGame(withMarket);
     await openTab(user, 'Market');
+    await user.click(screen.getByTestId('market-water'));
+    const amount = screen.getByLabelText('How many?');
+    await user.clear(amount);
+    expect(screen.getByTestId('market-trade')).toBeDisabled();
+    await user.type(amount, '10');
+    expect(screen.getByTestId('market-sum')).toHaveTextContent('100 → 110');
     await user.click(screen.getByRole('button', { name: 'Buy 10 Water' }));
     expect(screen.getByTestId('market-water')).toHaveTextContent(
       'you have 110'
     );
     expect(screen.getByTestId('stall-puff')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Sell all Clay' }));
+  });
+
+  test('selling all of something, from the same counter', async () => {
+    const { user } = renderGame(withMarket);
+    await openTab(user, 'Market');
+    await user.click(screen.getByTestId('market-clay'));
+    await user.click(screen.getByRole('button', { name: 'Sell' }));
+    await user.click(screen.getByRole('button', { name: 'Max' }));
+    expect(screen.getByTestId('market-limit')).toHaveTextContent(
+      'Up to 40: all you have'
+    );
+    await user.click(screen.getByRole('button', { name: 'Sell 40 Clay' }));
     expect(screen.getByTestId('market-clay')).toHaveTextContent('you have 0');
-    expect(
-      screen.getByRole('button', { name: 'Sell all Clay' })
-    ).toBeDisabled();
+    expect(screen.getByTestId('market-trade')).toBeDisabled();
+    expect(screen.getByTestId('market-limit')).toHaveTextContent(
+      'You have none to sell.'
+    );
+  });
+
+  test('never offers more than you can trade', async () => {
+    const { user } = renderGame(withMarket);
+    await openTab(user, 'Market');
+    await user.click(screen.getByTestId('market-clay'));
+    await user.click(screen.getByRole('button', { name: 'Sell' }));
+    const amount = screen.getByLabelText('How many?');
+    await user.clear(amount);
+    await user.type(amount, '999');
+    expect(screen.getByTestId('market-trade')).toHaveTextContent(
+      'Sell 40 Clay'
+    );
+  });
+
+  test('opens on what you are shortest of', async () => {
+    const { user } = renderGame({
+      ...withMarket,
+      resources: {
+        crystalis: 1e7,
+        water: 400,
+        fertilizer: 400,
+        mushrooms: 150,
+        geodes: 50,
+        wormCastings: 50,
+        clay: 1,
+      },
+    });
+    await openTab(user, 'Market');
+    expect(screen.getByTestId('market-clay')).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    );
   });
 
   test("shows the trader's order, and filling it pays", async () => {
@@ -64,12 +115,24 @@ describe('<Market />', () => {
     expect(screen.getByRole('tab', { name: /Market/ })).toHaveTextContent('📜');
     await openTab(user, 'Market');
     expect(screen.getByTestId('market-order')).toHaveTextContent(
-      /Wanted: 🟤 30 Clay for 🍯 5,000/
+      /bring me 🟤 30 Clay\? I'll pay 🍯 5,000/
     );
     await user.click(screen.getByTestId('fill-order'));
     expect(screen.getByTestId('market-clay')).toHaveTextContent('you have 10');
     expect(screen.getByTestId('market-order')).toHaveTextContent(
       'new order in'
+    );
+  });
+
+  test('an order you cannot fill says how many you are short', async () => {
+    const { user } = renderGame({
+      ...withMarket,
+      market: { order: { good: 'clay', amount: 55, reward: 5_000 } },
+    });
+    await openTab(user, 'Market');
+    expect(screen.getByTestId('fill-order')).toBeDisabled();
+    expect(screen.getByTestId('market-order')).toHaveTextContent(
+      'You have 40, 15 short'
     );
   });
 
@@ -81,21 +144,22 @@ describe('<Market />', () => {
     });
     await openTab(user, 'Market');
     expect(screen.getByTestId('market-clay')).toHaveTextContent('🔥');
-    const buy = screen.getByRole('button', { name: 'Buy 1 Water' });
-    expect(buy).toBeDisabled();
-    expect(buy).toHaveAttribute('title', 'No room');
+    expect(screen.getByTestId('market-clay')).toHaveTextContent('−25%');
+    await user.click(screen.getByTestId('market-water'));
+    expect(screen.getByTestId('market-trade')).toBeDisabled();
+    expect(screen.getByTestId('market-limit')).toHaveTextContent(
+      'Your store is full.'
+    );
   });
 
   test('an empty purse stops selling until it refills', async () => {
     const { user } = renderGame({ ...withMarket, market: { purse: 0 } });
     await openTab(user, 'Market');
-    expect(screen.getByTestId('market-purse')).toHaveTextContent(
-      "Trader's purse: 🍯 0"
-    );
-    const sell = screen.getByRole('button', { name: 'Sell all Clay' });
-    expect(sell).toBeDisabled();
-    expect(sell).toHaveAttribute(
-      'title',
+    await user.click(screen.getByTestId('market-clay'));
+    await user.click(screen.getByRole('button', { name: 'Sell' }));
+    expect(screen.getByTestId('market-purse')).toHaveTextContent('Purse: 🍯 0');
+    expect(screen.getByTestId('market-trade')).toBeDisabled();
+    expect(screen.getByTestId('market-limit')).toHaveTextContent(
       'The trader is out of Nectar for now'
     );
   });

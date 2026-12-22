@@ -3,6 +3,8 @@ import React, { useEffect, useState } from 'react';
 import { useGame } from '../useGame';
 import {
   BASE_RESOURCE_IDS,
+  DAY_NIGHT,
+  DAY_PHASES,
   EVENTS,
   EVENT_IDS,
   EventId,
@@ -15,6 +17,7 @@ import {
 } from '../game/config';
 import type { DevOp } from '../game/devTools';
 import { TARGETED_EVENTS, canTrigger, plantedPlots } from '../game/events';
+import { DEITIES, DEITY_IDS } from '../game/deities';
 import { hasUpgrade } from '../game/selectors';
 import Icon from './Icon';
 
@@ -49,6 +52,10 @@ const EVENT_ICONS: Record<EventId, string> = {
   fairyGift: '🧚',
   fairyDust: '🧚',
   fairyBloom: '🧚',
+  goldenNoon: '🍯',
+  risingSpring: '💧',
+  turningSoil: '🍂',
+  midnightFeast: '🍄',
 };
 
 const MATERIALS = RESOURCE_IDS.filter(
@@ -200,6 +207,16 @@ const DevTools = () => {
         </div>
       </Section>
 
+      <Section title="Day and night">
+        <div className="dev-grid">
+          {DAY_PHASES.map((phase) => (
+            <Tool key={phase} onClick={() => dev({ op: 'time', phase })}>
+              {DAY_NIGHT[phase].label}
+            </Tool>
+          ))}
+        </div>
+      </Section>
+
       <Section title="Events">
         <label className="dev-field">
           Send to
@@ -244,6 +261,22 @@ const DevTools = () => {
         <Tool onClick={() => dev({ op: 'calm' })}>
           End all events, buffs and cooldowns
         </Tool>
+      </Section>
+
+      <Section title="Deity">
+        <div className="dev-grid">
+          {DEITY_IDS.map((id) => (
+            <Tool
+              key={id}
+              aria-pressed={state.devotion.deity === id}
+              icon={RESOURCES[DEITIES[id].domain].icon}
+              onClick={() => dev({ op: 'deity', deity: id })}
+              title={`Follow ${DEITIES[id].name} from the start, for free`}
+            >
+              {DEITIES[id].name}
+            </Tool>
+          ))}
+        </div>
       </Section>
 
       <Section title="Rare sightings">

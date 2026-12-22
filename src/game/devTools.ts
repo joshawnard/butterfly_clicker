@@ -3,12 +3,17 @@
 
 import {
   CHRYSALIS,
+  DayPhase,
+  EVENTS,
   EventId,
   PLOT_IDS,
   PlotId,
   RESOURCE_IDS,
   SightingOutcome,
+  UPGRADES,
 } from './config';
+import { DeityId } from './deities';
+import { phaseStart } from './daynight';
 import { applyEvent, canTrigger } from './events';
 import { pushLog } from './log';
 import { Rng } from './rng';
@@ -20,7 +25,7 @@ import {
   resourceCap,
 } from './selectors';
 import { showSighting } from './sightings';
-import { GameState } from './state';
+import { GameState, emptyDevotion } from './state';
 import { cloneForTick, newOrder } from './tick';
 
 export type DevOp =
@@ -30,6 +35,10 @@ export type DevOp =
   | { op: 'sighting'; outcome?: SightingOutcome }
   /** End every timed event, buff and sighting, and clear event cooldowns. */
   | { op: 'calm' }
+  /** Jump to the start of a part of the day. */
+  | { op: 'time'; phase: DayPhase }
+  /** Follow a deity from the start, raising a shrine if there isn't one. */
+  | { op: 'deity'; deity: DeityId }
   /** Have the trader post a new order. */
   | { op: 'order' }
   /** Fill every store that has a limit. */
@@ -72,6 +81,27 @@ export const applyDev = (state: GameState, action: DevOp): GameState => {
       next.events = { ...next.events, active: [], cooldowns: {} };
       next.buffs = [];
       next.sighting = { ...next.sighting, active: null };
+      break;
+    case 'time':
+      next.clock = phaseStart(action.phase);
+      break;
+    case 'deity':
+      next.upgrades = next.upgrades.filter(
+        (id) => !UPGRADES[id].wonder && !UPGRADES[id].devotion
+      );
+      if (!hasUpgrade(next, 'shrine'))
+        next.upgrades = [...next.upgrades, 'shrine'];
+      next.jobs = { ...next.jobs, builder: 0 };
+      next.events = {
+        ...next.events,
+        active: next.events.active.filter((e) => !EVENTS[e.id].deity),
+      };
+      next.devotion = {
+        ...emptyDevotion(),
+        deity: action.deity,
+        renounced: next.devotion.renounced,
+        wondersBuilt: next.devotion.wondersBuilt,
+      };
       break;
     case 'order':
       if (!hasUpgrade(next, 'tradingPost')) return state;

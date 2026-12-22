@@ -278,3 +278,51 @@ const flake = (name: string, colour: string, art: string) =>
 export const RAINDROP = flake('Raindrop', '#4aa3e6', '.a\n.a\na.\na.');
 export const SNOWFLAKE = flake('Snowflake', '#ffffff', '.a.\naaa\n.a.');
 export const PETAL = flake('Petal', '#f7a8cc', '.aa\naaa\naa.');
+export const SUNMOTE = flake('Sunmote', '#ffd24a', '.a.\naaa\n.a.');
+
+/** The moon that crosses the Flower Garden's sky; the sun is only light. */
+export const MOON = pixelArt(
+  'Moon',
+  { w: '#fdf8e4', m: '#ebe4cd', c: '#cfc8bd' },
+  `
+  ....wwww....
+  ..wwwwwwmm..
+  .wwwwccwwmm.
+  .wwwwccwwmm.
+  wwwwwwwwwmmm
+  wwcwwwwwmmmm
+  wwwwwwwccmmm
+  wwwwwwwccmmm
+  .wwccwwwmmm.
+  .wwwwwwmmmm.
+  ..mmmmmmmm..
+  ....mmmm....`
+);
+
+/** Clouds, from a small puff to a long bank. */
+export const CLOUDS = [
+  `
+  .......wwww.........
+  .....wwwwwwww.......
+  ....wwwwwwwwww.ww...
+  ..wwwwwwwwwwwwwwwww.
+  .wwwwwwwwwwwwwwwwwww
+  .sswwwwwsswwwwwwsss.
+  ...sssss..ssssss....`,
+  `
+  ...........wwwww..............
+  .........wwwwwwwww....www.....
+  ....www.wwwwwwwwwww.wwwwwww...
+  ..wwwwwwwwwwwwwwwwwwwwwwwwwww.
+  .wwwwwwwwwwwwwwwwwwwwwwwwwwwww
+  wwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+  .sswwwwwwssswwwwwwwwsswwwwwss.
+  ...ssssss..sssssssss..sssss...`,
+  `
+  ....www.......
+  ..wwwwwww.ww..
+  .wwwwwwwwwwww.
+  wwwwwwwwwwwwww
+  .sswwwwsswwss.
+  ...ssss..ss...`,
+].map((art) => pixelArt('Cloud', { w: '#ffffff', s: '#dfe8f6' }, art));

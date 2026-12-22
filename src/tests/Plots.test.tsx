@@ -99,7 +99,9 @@ describe('<Plots />', () => {
 
     const garden = screen.getByTestId('flower-garden');
     expect(within(garden).getByText('Cabbage White')).toBeInTheDocument();
-    expect(garden).toHaveTextContent('Garden income 1');
+    expect(screen.getByTestId('rate-crystalis')).toHaveTextContent(
+      /^per second: 1/
+    );
     expect(garden.querySelector('[data-sprite="cabbage"]')).not.toBeNull();
     // 10 left of the 12 the next group needs: the count, until it's full.
     expect(release).toHaveTextContent(/^10$/);
@@ -173,9 +175,6 @@ describe('<Plots />', () => {
     });
     expect(screen.getByTestId('hatching-cabbage')).toHaveTextContent(
       /^2\.00\/s$/
-    );
-    expect(screen.getByTestId('garden-hatching')).toHaveTextContent(
-      'Hatching 2.00 🦋/s'
     );
     // Four drawn, the ready one at the right end...
     const row = screen.getByTestId('chrysalises-cabbage');

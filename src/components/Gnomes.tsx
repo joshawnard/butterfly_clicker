@@ -17,6 +17,7 @@ import {
   workMultiplier,
 } from '../game/selectors';
 import { formatRate } from '../game/format';
+import { SETTLEMENT_SPRITES } from '../game/isoSprites';
 import { GNOME_SPRITES, IDLE_GNOME } from '../game/villageSprites';
 import Icon, { IconText } from './Icon';
 import CostLabel from './CostLabel';
@@ -89,6 +90,10 @@ const Gnomes = () => {
         <SpriteImg def={IDLE_GNOME} pixel={1.25} /> Gnomes
       </h2>
       <div className="settlement" data-testid="settlement">
+        <SpriteImg
+          def={SETTLEMENT_SPRITES[settlementTitle(state)]}
+          pixel={1.25}
+        />
         {settlementTitle(state)}
       </div>
       <div>

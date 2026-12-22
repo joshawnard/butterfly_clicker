@@ -7,47 +7,76 @@ import {
   ResourceId,
   UPGRADES,
 } from '../game/config';
-import { isDiscovered, resourceCap, storageOutlook } from '../game/selectors';
+import { formatDuration, formatRate } from '../game/format';
+import {
+  isDiscovered,
+  resourceCap,
+  resourceRates,
+  storageOutlook,
+} from '../game/selectors';
 import Icon from './Icon';
 import ProgressBar from './ProgressBar';
-import RateChip, { SOON_SEC } from './RateChip';
+import { SOON_SEC } from './RateChip';
 
-const MaterialRow = ({ id }: { id: ResourceId }) => {
+/** One good as a small tile. Its room and what's ahead are in the tooltip. */
+const MaterialTile = ({ id }: { id: ResourceId }) => {
   const { state, fmt } = useGame();
   const cap = resourceCap(state, id);
+  const rate = resourceRates(state)[id];
   const outlook = storageOutlook(state, id);
-  const drainingSoon =
-    outlook.kind === 'draining' && outlook.seconds < SOON_SEC;
-  const raw = RESOURCES[id].kind === 'raw';
+  const soon = outlook.kind === 'draining' && outlook.seconds < SOON_SEC;
+  const full = outlook.kind === 'full';
+  const { label, icon, kind } = RESOURCES[id];
+  const ahead =
+    outlook.kind === 'filling'
+      ? `full in ${formatDuration(outlook.seconds)}`
+      : outlook.kind === 'draining'
+        ? `empty in ${formatDuration(outlook.seconds)}`
+        : full
+          ? 'full'
+          : '';
+  const dir = rate > 1e-9 ? 'up' : rate < -1e-9 ? 'down' : '';
   return (
-    <div className="material" data-testid={`material-${id}`}>
-      <div className="material-row">
+    <div
+      className="material"
+      data-testid={`material-${id}`}
+      title={[
+        `${label}: ${fmt(state.resources[id])} / ${fmt(cap)}`,
+        `${formatRate(rate)}/s`,
+        ahead,
+      ]
+        .filter(Boolean)
+        .join(' · ')}
+    >
+      <span className="material-name">
         <span aria-hidden>
-          <Icon char={RESOURCES[id].icon} />
-        </span>
-        <span className="material-name">
-          {RESOURCES[id].label}
-          {raw && <small className="tag"> (raw)</small>}
-        </span>
-        <span className="material-amount">
-          {fmt(state.resources[id])} / {fmt(cap)}
-        </span>
-      </div>
-      <div className="material-sub">
-        <ProgressBar
-          value={state.resources[id]}
-          max={cap}
-          tone={
-            drainingSoon
-              ? 'var(--warn)'
-              : raw
-                ? 'var(--muted)'
-                : 'var(--accent)'
-          }
-          label={`${RESOURCES[id].label} storage`}
-        />
-        <RateChip id={id} />
-      </div>
+          <Icon char={icon} />
+        </span>{' '}
+        {label}
+      </span>
+      <span className="material-count">
+        <strong className="material-amount">{fmt(state.resources[id])}</strong>
+        <span className="sr-only"> / {fmt(cap)}</span>
+        {full ? (
+          <span className="material-rate is-full">full</span>
+        ) : (
+          <span className={`material-rate ${dir}`} data-testid={`rate-${id}`}>
+            {formatRate(rate)}/s
+          </span>
+        )}
+      </span>
+      <ProgressBar
+        value={state.resources[id]}
+        max={cap}
+        tone={
+          soon
+            ? 'var(--warn)'
+            : kind === 'raw'
+              ? 'var(--muted)'
+              : 'var(--accent)'
+        }
+        label={`${label} storage`}
+      />
     </div>
   );
 };
@@ -69,22 +98,25 @@ const MaterialsPanel = () => {
             className="material-pair"
             data-testid={`material-pair-${raw}`}
           >
-            <MaterialRow id={raw} />
+            <MaterialTile id={raw} />
             {isDiscovered(state, refined) ? (
-              <MaterialRow id={refined} />
+              <MaterialTile id={refined} />
             ) : (
               <p className="material-locked">
-                ↳ <Icon char={RESOURCES[refined].icon} />{' '}
+                <Icon char={RESOURCES[refined].icon} />{' '}
                 {RESOURCES[refined].label}: learn {UPGRADES[craft].label}
               </p>
             )}
           </li>
         ))}
       </ul>
-      <p className="hint">
-        Gathering by hand sometimes turns up raw goods. Gnomes can collect them
-        too, and workshops refine them.
-      </p>
+      {/* Explained until you've learned your first craft. */}
+      {!MATERIAL_PAIRS.some(({ refined }) => isDiscovered(state, refined)) && (
+        <p className="hint">
+          Gathering by hand sometimes turns up raw goods. Gnomes can collect
+          them too, and workshops refine them.
+        </p>
+      )}
     </section>
   );
 };

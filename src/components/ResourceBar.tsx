@@ -1,9 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 
 import { useGame } from '../useGame';
+import { useHeightVar } from '../useHeightVar';
 import { BASE_RESOURCE_IDS, BaseResourceId, RESOURCES } from '../game/config';
+import { formatRate } from '../game/format';
 import {
-  clickPower,
   discoveredMaterials,
   gatherPower,
   resourceCap,
@@ -31,6 +32,9 @@ const VERBS: Record<BaseResourceId, string> = {
   mushrooms: 'Forage',
 };
 
+/** Everything with a store to fill. Nectar has no limit, and its own card. */
+const STORED_IDS = BASE_RESOURCE_IDS.filter((id) => id !== 'crystalis');
+
 let popSeq = 0;
 
 interface Pop {
@@ -38,11 +42,111 @@ interface Pop {
   text: string;
 }
 
-const ResourceCard = ({ id }: { id: BaseResourceId }) => {
-  const { state, dispatch, fmt, fmtLong } = useGame();
+/** A card's button: gathers by hand, and shows what each click got. */
+const GatherButton = ({ id }: { id: BaseResourceId }) => {
+  const { state, dispatch, fmt } = useGame();
   const [pops, setPops] = useState<Pop[]>([]);
-  const addPop = (pop: Omit<Pop, 'key'>) =>
-    setPops((p) => [...p.slice(-4), { ...pop, key: ++popSeq }]);
+  const { label } = RESOURCES[id];
+  const perClick = gatherPower(state, id);
+
+  const mine = () => {
+    dispatch({ type: 'MINE', resource: id });
+    setPops((p) => [
+      ...p.slice(-4),
+      { key: ++popSeq, text: `+${fmt(perClick)}` },
+    ]);
+  };
+
+  // A lucky click turned up a raw good: show it rising from this button
+  // until its animation ends.
+  const find = state.lastFind;
+  const [shownFind, setShownFind] = useState(find?.seq);
+  const showFind = find && find.from === id && find.seq !== shownFind;
+
+  return (
+    <button
+      aria-label={`${VERBS[id]} ${label}`}
+      className="mine-btn"
+      onClick={mine}
+      type="button"
+    >
+      {VERBS[id]} <span className="mine-gain">+{fmt(perClick)}</span>
+      {showFind && (
+        <span
+          key={`find-${find.seq}`}
+          className="pop pop-find"
+          data-testid={`find-${id}`}
+          aria-hidden
+          onAnimationEnd={() => setShownFind(find.seq)}
+        >
+          +{fmt(find.amount)} <Icon char={RESOURCES[find.resource].icon} />
+        </span>
+      )}
+      {pops.map(({ key, text }) => (
+        <span
+          key={key}
+          className="pop"
+          aria-hidden
+          onAnimationEnd={() =>
+            setPops((p) => p.filter((pop) => pop.key !== key))
+          }
+        >
+          {text}
+        </span>
+      ))}
+    </button>
+  );
+};
+
+/**
+ * The one number the whole game is about: how much, and how fast. It stays in
+ * view while everything under it scrolls. The digits get a line to themselves
+ * so they can be huge, with "trillion" and the rate beneath.
+ */
+export const NectarCard = () => {
+  const { state, fmtLong } = useGame();
+  const card = useHeightVar<HTMLElement>('--nectar-h');
+  const { label, icon } = RESOURCES.crystalis;
+  const amount = state.resources.crystalis;
+  const rate = resourceRates(state).crystalis;
+  const [digits, word] = fmtLong(amount).split(' ');
+  return (
+    <section
+      aria-label={label}
+      className="card nectar"
+      data-testid="nectar"
+      ref={card}
+      style={
+        {
+          '--tone': TONES.crystalis,
+          '--digits': digits.length,
+        } as React.CSSProperties
+      }
+    >
+      <h2 className="nectar-name">
+        <Icon char={icon} /> {label}
+      </h2>
+      <span className="nectar-total" data-testid="amount-crystalis">
+        <span className="nectar-digits">
+          <TickingNumber
+            value={amount}
+            rate={rate}
+            format={(n) => fmtLong(n).split(' ')[0]}
+          />
+        </span>
+        {word && <span className="nectar-word"> {word}</span>}
+      </span>
+      <span className="nectar-rate" data-testid="rate-crystalis">
+        <span className="nectar-per">per second:</span>{' '}
+        {formatRate(rate).replace('+', '')}
+      </span>
+      <GatherButton id="crystalis" />
+    </section>
+  );
+};
+
+const ResourceCard = ({ id }: { id: BaseResourceId }) => {
+  const { state, fmt } = useGame();
   const { label, icon } = RESOURCES[id];
   const amount = state.resources[id];
   const cap = resourceCap(state, id);
@@ -51,18 +155,6 @@ const ResourceCard = ({ id }: { id: BaseResourceId }) => {
   const outlook = storageOutlook(state, id);
   const drainingSoon =
     outlook.kind === 'draining' && outlook.seconds < SOON_SEC;
-  const perClick = gatherPower(state, id);
-
-  const mine = () => {
-    dispatch({ type: 'MINE', resource: id });
-    addPop({ text: `+${fmt(perClick)}` });
-  };
-
-  // A lucky click turned up a raw good: show it rising from this button
-  // until its animation ends.
-  const find = state.lastFind;
-  const [shownFind, setShownFind] = useState(find?.seq);
-  const showFind = find && find.from === id && find.seq !== shownFind;
 
   return (
     <div
@@ -75,66 +167,24 @@ const ResourceCard = ({ id }: { id: BaseResourceId }) => {
           <Icon char={icon} />
         </span>
         <span className="resource-name">{label}</span>
-        {id !== 'crystalis' && (
-          <span className="resource-amount" data-testid={`amount-${id}`}>
-            <TickingNumber value={amount} rate={rate} cap={cap} format={fmt} />
-          </span>
-        )}
+        <span className="resource-amount" data-testid={`amount-${id}`}>
+          <TickingNumber value={amount} rate={rate} cap={cap} format={fmt} />
+        </span>
       </div>
-      {id === 'crystalis' && (
-        <div
-          className="resource-amount resource-amount-long"
-          data-testid={`amount-${id}`}
-        >
-          <TickingNumber value={amount} rate={rate} format={fmtLong} />
-        </div>
-      )}
-      {Number.isFinite(cap) && (
-        <ProgressBar
-          value={amount}
-          max={cap}
-          tone={drainingSoon ? 'var(--warn)' : TONES[id]}
-          label={`${label} storage`}
-        />
-      )}
+      <ProgressBar
+        value={amount}
+        max={cap}
+        tone={drainingSoon ? 'var(--warn)' : TONES[id]}
+        label={`${label} storage`}
+      />
       <div className="resource-meta">
         <span className={full ? 'cap full' : 'cap'}>
-          {Number.isFinite(cap) ? `/ ${fmt(cap)}` : 'no limit'}
+          / {fmt(cap)}
           {full && ' full'}
         </span>
         <RateChip id={id} brief />
       </div>
-      <button
-        aria-label={`${VERBS[id]} ${label}`}
-        className="mine-btn"
-        onClick={mine}
-        type="button"
-      >
-        {VERBS[id]} <span className="mine-gain">+{fmt(perClick)}</span>
-        {showFind && (
-          <span
-            key={`find-${find.seq}`}
-            className="pop pop-find"
-            data-testid={`find-${id}`}
-            aria-hidden
-            onAnimationEnd={() => setShownFind(find.seq)}
-          >
-            +{fmt(find.amount)} <Icon char={RESOURCES[find.resource].icon} />
-          </span>
-        )}
-        {pops.map(({ key, text }) => (
-          <span
-            key={key}
-            className="pop"
-            aria-hidden
-            onAnimationEnd={() =>
-              setPops((p) => p.filter((pop) => pop.key !== key))
-            }
-          >
-            {text}
-          </span>
-        ))}
-      </button>
+      <GatherButton id={id} />
     </div>
   );
 };
@@ -184,7 +234,8 @@ const DockButton = ({ id }: { id: BaseResourceId }) => {
 
 /**
  * On phones the Gather card scrolls away with the page. Once it's out of
- * view, a slim dock pinned to the bottom keeps every gather button in reach.
+ * view, a slim dock pinned to the bottom keeps their buttons in reach. Nectar's card stays
+ * pinned at the top.
  */
 const GatherDock = ({ shown }: { shown: boolean }) => {
   const { state, fmt } = useGame();
@@ -208,7 +259,7 @@ const GatherDock = ({ shown }: { shown: boolean }) => {
         </div>
       )}
       <nav className="dock-buttons" aria-label="Gather">
-        {BASE_RESOURCE_IDS.map((id) => (
+        {STORED_IDS.map((id) => (
           <DockButton key={id} id={id} />
         ))}
       </nav>
@@ -233,20 +284,16 @@ const useScrolledAway = () => {
 };
 
 const ResourceBar = () => {
-  const { state, fmt } = useGame();
   const { ref, away } = useScrolledAway();
   return (
     <section className="card gather" data-testid="resource-bar">
       <h2 className="card-title">Gather</h2>
       <GatherDock shown={away} />
       <div className="resource-list" ref={ref}>
-        {BASE_RESOURCE_IDS.map((id) => (
+        {STORED_IDS.map((id) => (
           <ResourceCard key={id} id={id} />
         ))}
       </div>
-      <p className="hint click-hint">
-        Each click gathers {fmt(clickPower(state))} {RESOURCES.crystalis.label}
-      </p>
       {import.meta.env.DEV && <DevTools />}
     </section>
   );

@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 
 import { useGame } from '../useGame';
 import { clearSave, exportSave, importSave } from '../game/save';
-import { Font, TextSize, Theme } from '../game/state';
+import { Font, GardenLook, TextSize, Theme } from '../game/state';
 
 const Settings = () => {
   const { state, dispatch, save } = useGame();
@@ -47,6 +47,22 @@ const Settings = () => {
       </label>
 
       <label className="field">
+        Garden{' '}
+        <select
+          value={state.settings.gardenLook}
+          onChange={(e) =>
+            dispatch({
+              type: 'SET_GARDEN_LOOK',
+              value: e.target.value as GardenLook,
+            })
+          }
+        >
+          <option value="meadow">Wild meadow (default)</option>
+          <option value="cards">Cards (one for each plot)</option>
+        </select>
+      </label>
+
+      <label className="field">
         Font{' '}
         <select
           value={state.settings.font}
@@ -54,11 +70,11 @@ const Settings = () => {
             dispatch({ type: 'SET_FONT', value: e.target.value as Font })
           }
         >
-          <option value="nunito">Nunito (default)</option>
+          <option value="plain">Normal (default)</option>
+          <option value="nunito">Nunito</option>
           <option value="atkinson">Atkinson (easiest to read)</option>
           <option value="fredoka">Fredoka (playful)</option>
           <option value="pixel">Pixel (retro)</option>
-          <option value="plain">Your device's font</option>
         </select>
       </label>
 

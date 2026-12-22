@@ -10,12 +10,14 @@ const village = {
 };
 
 describe('mushrooms in the Gather panel', () => {
-  test('a fourth card, under Water, from the start', async () => {
+  test('a card under Water, from the start', async () => {
     const { user } = renderGame();
     const cards = within(screen.getByTestId('resource-bar'))
       .getAllByTestId(/^resource-/)
       .map((el) => el.dataset.testid);
-    expect(cards).toEqual(BASE_RESOURCE_IDS.map((id) => `resource-${id}`));
+    expect(cards).toEqual(
+      BASE_RESOURCE_IDS.slice(1).map((id) => `resource-${id}`)
+    );
     expect(cards.indexOf('resource-mushrooms')).toBe(
       cards.indexOf('resource-water') + 1
     );
@@ -30,7 +32,8 @@ describe('gather card rates', () => {
       resources: { water: 100 },
       plots: { cabbage: { unlocked: true, plants: 5 } },
     });
-    for (const id of BASE_RESOURCE_IDS) {
+    // Nectar's card has its own wording.
+    for (const id of BASE_RESOURCE_IDS.slice(1)) {
       expect(screen.getByTestId(`rate-${id}`)).toHaveTextContent(/\/s$/);
     }
     // Five plants drink water and nothing fetches it.
@@ -115,7 +118,9 @@ describe('<MushroomGarden />', () => {
     await openTab(user, 'Village');
     const garden = screen.getByTestId('mushroom-garden');
     const drawn = [
-      ...garden.querySelectorAll('.mushroom-scene [data-mushroom]'),
+      ...screen
+        .getByTestId('village-scene')
+        .querySelectorAll('[data-mushroom]'),
     ].map((el) => el.getAttribute('data-mushroom'));
     expect(new Set(drawn)).toEqual(new Set(['oyster', 'shaggyMane']));
     expect(drawn).toHaveLength(2 + 3);

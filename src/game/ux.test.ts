@@ -73,6 +73,19 @@ describe('Release all', () => {
     const s = makeState({ plots: { cabbage: { unlocked: true } } });
     expect(gameReducer(s, { type: 'RELEASE_ALL' })).toBe(s);
   });
+
+  test('can release just one tier', () => {
+    const s = makeState({
+      plots: {
+        cabbage: { unlocked: true, butterflies: 60 },
+        fennel: { unlocked: true, butterflies: 1e6 },
+      },
+    });
+    expect(releasableGroups(s, 'backyard')).toBeGreaterThan(0);
+    const after = gameReducer(s, { type: 'RELEASE_ALL', band: 'backyard' });
+    expect(releasableGroups(after, 'backyard')).toBe(0);
+    expect(after.plots.fennel).toEqual(s.plots.fennel);
+  });
 });
 
 describe('folding bands', () => {

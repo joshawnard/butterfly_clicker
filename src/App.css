@@ -21,6 +21,10 @@
   --danger: #c2410c;
   --sky-top: #cfe8ff;
   --sky-bottom: #f4fbe9;
+  --day-top: #cfe8ff;
+  --day-bottom: #f4fbe9;
+  --night-top: #1f2d5e;
+  --night-bottom: #44598f;
   --window: linear-gradient(#fdf7e6, #f7ecd0);
   --good: #2f7d32;
   --tile: rgba(70, 110, 30, 0.05);
@@ -60,6 +64,10 @@
     --danger: #f97316;
     --sky-top: #1d2c44;
     --sky-bottom: #1d2a1b;
+    --day-top: #34557f;
+    --day-bottom: #3d6660;
+    --night-top: #0c1230;
+    --night-bottom: #1c2a52;
     --window: linear-gradient(#26327a, #141b42);
     --good: #7ddc8e;
     --tile: rgba(120, 140, 255, 0.04);
@@ -97,6 +105,10 @@
   --danger: #f97316;
   --sky-top: #1d2c44;
   --sky-bottom: #1d2a1b;
+  --day-top: #34557f;
+  --day-bottom: #3d6660;
+  --night-top: #0c1230;
+  --night-bottom: #1c2a52;
   --window: linear-gradient(#26327a, #141b42);
   --good: #7ddc8e;
   --tile: rgba(120, 140, 255, 0.04);
@@ -258,7 +270,7 @@ textarea {
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  padding: 0.35rem 1rem;
+  padding: 0.2rem 1rem;
   background: color-mix(in srgb, var(--surface) 88%, transparent);
   backdrop-filter: blur(8px);
   border-bottom: 1px solid var(--border);
@@ -306,24 +318,13 @@ textarea {
   font-variant-numeric: tabular-nums;
 }
 
-.topbar-stats {
+.topbar-village {
   display: flex;
-  /* Only wraps once the goal has given up all its room. */
-  flex-wrap: wrap;
+  flex-shrink: 0;
+  align-items: center;
   gap: 0.5rem;
-  justify-content: flex-end;
-}
-
-/* Room for the longest short number, so the bar holds still as they tick. */
-.chip-num {
-  display: inline-block;
-  min-width: 6ch;
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
-
-.chip-num-rate {
-  min-width: 7ch;
+  font-weight: 700;
+  line-height: 1.1;
 }
 
 .chip {
@@ -332,14 +333,6 @@ textarea {
   border: 1px solid var(--border);
   font-size: 0.85rem;
   white-space: nowrap;
-}
-
-.chip-income {
-  background: var(--butterfly-soft);
-  border-color: transparent;
-  color: var(--butterfly);
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
 }
 
 .layout {
@@ -363,8 +356,8 @@ textarea {
 .side,
 .feed {
   position: sticky;
-  top: 3.6rem;
-  max-height: calc(100vh - 4.5rem);
+  top: calc(var(--topbar-h, 3.6rem) + 0.7rem);
+  max-height: calc(100vh - var(--topbar-h, 3.6rem) - 1.4rem);
   overflow-y: auto;
   scrollbar-width: thin;
 }
@@ -422,6 +415,65 @@ textarea {
   transition: width 0.25s ease-out;
 }
 
+/* ---------- Nectar ---------- */
+/* Nobody should have to look for this: the biggest number on the page, and
+   it stays put while the rest of its column scrolls under it. */
+.nectar {
+  position: sticky;
+  z-index: 3;
+  top: var(--px, 0);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 0 0.5rem;
+  padding: 0.4rem 0.7rem 0.6rem;
+  line-height: 1.1;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.nectar-name {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 1rem;
+}
+
+.nectar-total {
+  display: contents;
+  color: var(--butterfly);
+}
+
+/* As big as fits, however many digits there are. */
+.nectar-digits {
+  grid-column: 1 / -1;
+  font-size: min(3.3rem, 23rem / var(--digits));
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+.nectar-word {
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.nectar-rate {
+  grid-column: 1 / -1;
+  color: var(--accent);
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.nectar-per {
+  color: var(--muted);
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.nectar > .mine-btn {
+  grid-column: 1 / -1;
+  margin-top: 0.4rem;
+}
+
 /* ---------- Gather ---------- */
 .resource-list {
   display: grid;
@@ -432,8 +484,8 @@ textarea {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: 0.3rem 0.5rem;
-  padding: 0.5rem 0.6rem;
+  gap: 0.2rem 0.5rem;
+  padding: 0.35rem 0.6rem 0.4rem;
   background: var(--surface-2);
   border: 1px solid var(--border);
 }
@@ -465,15 +517,6 @@ textarea {
 }
 
 /* The headline total gets its own line, big enough to watch it climb. */
-.resource-amount-long {
-  grid-column: 1 / -1;
-  margin: 0.1rem 0 0.15rem;
-  font-size: 1.35rem;
-  line-height: 1.15;
-  color: var(--tone);
-  white-space: nowrap;
-}
-
 .resource-meta {
   display: grid;
   gap: 0.05rem;
@@ -525,11 +568,6 @@ textarea {
     opacity: 0;
     transform: translate(-50%, -2.2rem);
   }
-}
-
-.click-hint {
-  text-align: center;
-  margin-bottom: 0;
 }
 
 .dev-tools {
@@ -638,24 +676,45 @@ textarea {
   font-size: 0.9rem;
 }
 
-.material-row {
+.material {
+  display: grid;
+  align-content: end;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.material-name {
+  font-size: 0.78rem;
+  line-height: 1.15;
+}
+
+.material-count {
   display: flex;
-  gap: 0.4rem;
+  flex-wrap: wrap;
   align-items: baseline;
+  justify-content: space-between;
+  gap: 0 0.3rem;
+  font-variant-numeric: tabular-nums;
 }
 
 .material-amount {
-  margin-left: auto;
-  font-variant-numeric: tabular-nums;
-  font-size: 0.9rem;
+  font-size: 1.05rem;
+  line-height: 1.2;
 }
 
-.material-sub {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 0.5rem;
-  align-items: center;
-  text-align: right;
+.material-rate {
+  font-size: 0.75rem;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.material-rate.up,
+.material-rate.is-full {
+  color: var(--good);
+}
+
+.material-rate.down {
+  color: var(--warn);
 }
 
 /* ---------- Flower garden ---------- */
@@ -678,25 +737,8 @@ textarea {
   position: relative;
   z-index: 1;
   display: flex;
-  justify-content: space-between;
-  gap: 1rem;
+  justify-content: flex-end;
   padding: 0.55rem 0.85rem;
-  text-align: left;
-}
-
-.garden-head h2 {
-  margin: 0;
-  font-size: 1.05rem;
-}
-
-.garden-income {
-  color: var(--muted);
-}
-
-.garden-income strong {
-  color: var(--butterfly);
-  font-size: 1.3rem;
-  font-variant-numeric: tabular-nums;
 }
 
 .garden-events {
@@ -718,19 +760,10 @@ textarea {
 
 .garden-sky {
   position: absolute;
-  inset: 3.6rem 1.5rem 2.3rem;
+  inset: 1.4rem 1.5rem 2.3rem;
 }
 
 /* The background swarm fills the sky behind the front row. */
-.garden-hatching {
-  display: inline-block;
-  margin-left: 0.3em;
-}
-
-.garden-income .garden-hatching strong {
-  font-size: 1rem;
-}
-
 .garden-swarm {
   position: absolute;
   inset: 0;
@@ -747,19 +780,17 @@ textarea {
   animation-timing-function: ease-in-out;
 }
 
+/* An easy drift, not a jitter. */
 @keyframes flutter {
   0%,
   100% {
-    transform: translate(0, 0) rotate(-6deg);
+    transform: translate(0, 0) rotate(-3deg);
   }
-  25% {
-    transform: translate(14px, -10px) rotate(6deg);
+  35% {
+    transform: translate(12px, -6px) rotate(3deg);
   }
-  50% {
-    transform: translate(28px, 2px) rotate(-4deg);
-  }
-  75% {
-    transform: translate(10px, 8px) rotate(5deg);
+  70% {
+    transform: translate(20px, 3px) rotate(-2deg);
   }
 }
 
@@ -960,6 +991,10 @@ textarea {
   min-height: 0.9rem;
 }
 
+.caterpillar-shade {
+  display: none;
+}
+
 .csprite {
   image-rendering: pixelated;
   animation: crawl 1.6s ease-in-out infinite;
@@ -1055,7 +1090,9 @@ textarea {
 
 /* ---------- Village ---------- */
 .settlement {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
   margin-bottom: 0.6rem;
   padding: 0.15rem 0.6rem;
   background: var(--accent-soft);
@@ -1350,6 +1387,8 @@ textarea {
 }
 
 .toast {
+  /* Never in the way of what's under it. */
+  pointer-events: none;
   position: fixed;
   right: 1.25rem;
   bottom: 1.25rem;
@@ -1402,18 +1441,16 @@ textarea {
 
 @media (max-width: 760px) {
   .layout {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas:
-      'side'
-      'main'
-      'feed';
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
     padding: 0.75rem;
     gap: 0.75rem;
   }
 
+  /* One long column, so Nectar can stick for all of it. */
   .side {
-    position: static;
-    max-height: none;
+    display: contents;
   }
 
   .brand h1 {
@@ -1429,31 +1466,78 @@ textarea {
   }
 
   .topbar {
-    padding: 0.4rem 0.75rem;
+    padding: 0.3rem 0.75rem;
   }
 
-  .topbar-goal,
-  .topbar-stats .chip:not(.chip-income) {
+  .topbar-goal {
     display: none;
   }
 
-  /* Gather becomes a compact 2×2 grid of tiles. */
+  /* Pinned across the top of the page, with its button beside it. The top
+     bar scrolls away, so things that stick go under this instead. */
+  .App {
+    --topbar-h: var(--nectar-h, 5rem);
+  }
+
+  .topbar {
+    position: static;
+  }
+
+  .nectar {
+    z-index: 10;
+    top: 0;
+    padding: 0.25rem 0.6rem 0.35rem;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  .nectar-name {
+    display: none;
+  }
+
+  .nectar-digits {
+    grid-column: 1 / 3;
+    font-size: min(2.5rem, 18rem / var(--digits));
+  }
+
+  .nectar-word,
+  .nectar-rate {
+    font-size: 1.05rem;
+  }
+
+  /* Beside "trillion", to keep the pinned card short. */
+  .nectar-rate {
+    grid-column: auto;
+  }
+
+  .nectar-per {
+    font-size: 0.8rem;
+  }
+
+  .nectar > .mine-btn {
+    grid-column: 3;
+    grid-row: 1 / span 2;
+    align-self: center;
+    min-width: 6.5rem;
+    min-height: 2.75rem;
+    margin: 0;
+  }
+
+  /* Gather becomes a row of compact tiles. */
   .gather {
     padding: 0.75rem;
   }
 
-  .gather .card-title,
-  .click-hint {
+  .gather .card-title {
     display: none;
   }
 
   .resource-list {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.5rem;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.4rem;
   }
 
   .resource-card {
-    padding: 0.5rem;
+    padding: 0.4rem;
   }
 
   .resource-top {
@@ -1479,6 +1563,26 @@ textarea {
 
   .resource-meta .rate {
     font-weight: 600;
+  }
+
+  /* When it'll be full or empty gets its own line, whether or not there's
+     anything to say, so the buttons line up. */
+  .resource-meta {
+    flex-wrap: wrap;
+    align-content: start;
+    min-height: 3.2rem;
+  }
+
+  .resource-meta .cap {
+    flex-basis: 100%;
+  }
+
+  .resource-meta .rate-wrap {
+    display: contents;
+  }
+
+  .resource-meta .outlook {
+    flex-basis: 100%;
   }
 
   .mine-gain {
@@ -1515,32 +1619,43 @@ textarea {
   image-rendering: pixelated;
 }
 
-/* Both frames are stacked; steps() swaps which one is visible. */
+/* Both frames are stacked. Now and then the wings close three times, then
+   glide open; every butterfly has its own timing (src/game/wings.ts). */
 .bsprite--animate .bsprite-open {
-  animation: bsprite-open 0.5s steps(2, jump-none) infinite;
-  animation-delay: inherit;
+  animation: wings-open var(--wing-cycle, 6s) step-end var(--wing-delay, 0s)
+    infinite;
 }
 
 .bsprite--animate .bsprite-closed {
-  animation: bsprite-closed 0.5s steps(2, jump-none) infinite;
-  animation-delay: inherit;
+  animation: wings-closed var(--wing-cycle, 6s) step-end var(--wing-delay, 0s)
+    infinite;
 }
 
-@keyframes bsprite-open {
-  from {
-    opacity: 1;
-  }
-  to {
+@keyframes wings-open {
+  0%,
+  8%,
+  16% {
     opacity: 0;
+  }
+  4%,
+  12%,
+  20%,
+  100% {
+    opacity: 1;
   }
 }
 
-@keyframes bsprite-closed {
-  from {
-    opacity: 0;
-  }
-  to {
+@keyframes wings-closed {
+  0%,
+  8%,
+  16% {
     opacity: 1;
+  }
+  4%,
+  12%,
+  20%,
+  100% {
+    opacity: 0;
   }
 }
 
@@ -1664,8 +1779,9 @@ textarea {
   opacity: 0.25;
 }
 
-@media (max-width: 920px) {
-  .topbar-stats .chip-title {
+/* The title goes first when it's tight; the butterfly stays. */
+@media (max-width: 1080px) {
+  .brand h1 {
     display: none;
   }
 }
@@ -1830,22 +1946,17 @@ textarea {
   left: 15%;
 }
 
-/* Each raw good sits with the refined good its workshop makes. */
+/* Each raw good sits beside the refined good its workshop makes. */
 .material-pair {
   display: grid;
-  gap: 0.3rem;
-  padding: 0.35rem 0.45rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem;
+  padding: 0.25rem 0.45rem 0.35rem;
   border: 1px solid var(--border);
-}
-
-.material-pair .material + .material {
-  padding-left: 0.6rem;
-  border-left: 2px solid var(--accent);
 }
 
 .material-locked {
   margin: 0;
-  padding-left: 0.6rem;
   font-size: 0.85em;
   color: var(--muted);
 }
@@ -1868,36 +1979,9 @@ textarea {
   color: var(--warn);
 }
 
-.mushroom-scene {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 0 0.15rem;
-  min-height: 2.5rem;
-  padding: 0.4rem 0.6rem 0;
-  background: linear-gradient(#2e3b26 0%, #3f5530 70%, #5c4128 100%);
-}
-
-.mushroom-cluster {
-  display: inline-block;
-  transform-origin: bottom center;
-  animation: mushroom-bob 2.4s ease-in-out infinite;
-}
-
-@keyframes mushroom-bob {
-  0%,
-  100% {
-    transform: translateY(0) scaleY(1);
-  }
-  50% {
-    transform: translateY(-1px) scaleY(1.04);
-  }
-}
-
 .mushroom-kinds {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.3rem 0.8rem;
+  display: grid;
+  gap: 0.45rem;
   list-style: none;
   margin: 0.4rem 0 0;
   padding: 0;
@@ -1905,16 +1989,15 @@ textarea {
 }
 
 .mushroom-kinds li {
-  display: flex;
+  display: grid;
+  grid-template-columns: 2.6rem minmax(0, 1fr);
   align-items: center;
-  gap: 0.25rem;
-  cursor: help;
+  gap: 0.4rem;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .mushroom-cluster {
-    animation: none;
-  }
+.mushroom-kinds small {
+  display: block;
+  color: var(--muted);
 }
 
 .warn {
@@ -2236,11 +2319,12 @@ textarea {
   }
 }
 
+/* The stall, with the trader speaking beside it. */
 .market-head {
   display: flex;
-  gap: 1rem;
+  gap: 1.4rem;
   align-items: flex-end;
-  margin-bottom: 0.4rem;
+  margin-bottom: 0.9rem;
 }
 
 .market-stall-wrap {
@@ -2252,91 +2336,299 @@ textarea {
   top: 1.2rem;
   color: var(--mushrooms);
   white-space: nowrap;
-  font-size: 0.85rem;
+  font-size: 0.95rem;
+}
+
+.market-say {
+  flex: 1;
+  min-width: 0;
+  max-width: 34rem;
+}
+
+.market-order {
+  position: relative;
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 0.4rem;
+  padding: 0.65rem 0.85rem;
+  border: 2px solid var(--frame);
+  background: var(--surface);
+}
+
+/* The speech bubble's tail, in two steps, towards the trader. */
+.market-order::before {
+  content: '';
+  position: absolute;
+  top: 0.8rem;
+  left: -10px;
+  width: 8px;
+  height: 8px;
+  background: var(--surface);
+  box-shadow:
+    -2px 0 var(--frame),
+    0 -2px var(--frame),
+    0 2px var(--frame),
+    4px 0 var(--surface);
+}
+
+.market-order p {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+.market-order-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.75rem;
+  color: var(--muted);
+}
+
+.market-floor {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 17.5rem;
+  gap: 1rem;
+}
+
+.market-shelf-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.4rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.market-shelf-head .subhead {
+  margin: 0;
 }
 
 .market-note {
-  margin: 0.2rem 0 0;
+  margin: 0 0 0.4rem;
   font-size: 0.85rem;
   font-weight: 600;
   color: var(--warn);
 }
 
-.market-order {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  margin: 0.5rem 0;
-  padding: 0.5rem 0.7rem;
+.market-shelves {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-content: start;
+  gap: 0.6rem 0.5rem;
+}
+
+/* A crate of one good, with its price on the front. */
+.crate {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 0.15rem;
+  min-width: 0;
+  padding: 0.55rem 0.5rem 0.5rem;
+  border: 0;
+  background: var(--surface-2);
+  color: var(--text);
+  text-align: center;
+}
+
+.crate:hover {
+  background: color-mix(in srgb, var(--accent-soft) 50%, var(--surface-2));
+}
+
+.crate[aria-pressed='true'] {
   background: var(--accent-soft);
+  box-shadow: 0 0 0 3px var(--accent);
 }
 
-.market-table td {
-  vertical-align: top;
+.crate-flags {
+  position: absolute;
+  top: 0.3rem;
+  right: 0.3rem;
+  display: flex;
+  gap: 0.15rem;
 }
 
-.market-good {
-  width: 40%;
-  min-width: 9rem;
+.crate-icon {
+  font-size: 1.9rem;
+  line-height: 1.2;
 }
 
-.market-good .bar {
-  margin: 0.2rem 0;
+.crate-name {
+  font-weight: 700;
+  line-height: 1.15;
 }
 
-.market-price {
+.crate-have {
+  display: grid;
+  gap: 0.1rem;
+  width: min(100%, 8rem);
+  color: var(--muted);
+  font-weight: 400;
   font-variant-numeric: tabular-nums;
-  white-space: nowrap;
 }
 
-.market-price small.up {
+.crate-tag {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 0.35rem;
+  margin-top: 0.15rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.crate-tag .up {
   color: var(--good);
 }
 
-.market-price small.down {
+.crate-tag .down {
   color: var(--warn);
 }
 
-.market-buttons {
+.counter {
   display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 0.75rem;
+  border: 2px solid var(--frame);
+  background: var(--surface-2);
+}
+
+.counter-sides {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: 0.25rem;
-  margin-top: 0.2rem;
+}
+
+.counter-sides button[aria-pressed='true'],
+.counter-shares button[aria-pressed='true'] {
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.counter-good {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.counter-amount {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.counter-amount input {
+  width: 8.5rem;
+  box-sizing: border-box;
+  font-size: 1.1rem;
+  font-weight: 700;
+  text-align: right;
+}
+
+.counter-slider {
+  width: 100%;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.counter-shares {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.25rem;
+}
+
+.counter-shares button {
+  min-width: 0;
+  padding-inline: 0;
+}
+
+.counter-limit {
+  color: var(--muted);
+}
+
+.counter-stop {
+  margin: 0;
+  color: var(--warn);
+  font-weight: 600;
+}
+
+.counter-sum {
+  display: grid;
+  gap: 0.25rem;
+  margin: auto 0 0;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--border);
+  font-variant-numeric: tabular-nums;
+}
+
+.counter-sum > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 0.5rem;
+}
+
+.counter-sum dt {
+  color: var(--muted);
+}
+
+.counter-sum dd {
+  margin: 0 0 0 auto;
+}
+
+.counter-total {
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.counter-go {
+  width: 100%;
+  padding-block: 0.6rem;
+  font-size: 1rem;
+}
+
+.market-purse {
+  display: grid;
+  gap: 0.2rem;
+  margin-top: 0.4rem;
+  text-align: center;
+  white-space: nowrap;
+  font-size: 0.85rem;
 }
 
 @media (max-width: 760px) {
   .market-head {
     align-items: center;
+    gap: 0.9rem;
   }
 
-  .market-table tr {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 0.3rem 0.6rem;
-    padding: 0.35rem 0;
-    border-top: 1px solid var(--border);
+  .market-stall-wrap .market-stall {
+    width: 6rem;
+    height: auto;
   }
 
-  .market-table td {
-    border: none;
-    padding: 0;
+  .market-floor {
+    grid-template-columns: minmax(0, 1fr);
   }
 
-  .market-good {
-    grid-column: 1 / -1;
+  .market-shelves {
+    gap: 0.6rem 0.35rem;
   }
 
-  .market-table td:last-child {
-    text-align: left;
+  .crate {
+    padding-inline: 0.25rem;
   }
-}
 
-.market-purse {
-  display: grid;
-  gap: 0.15rem;
-  max-width: 16rem;
-  margin-top: 0.3rem;
-  font-size: 0.85rem;
+  /* Clear of the gather dock when a crate brings it into view. */
+  .counter {
+    scroll-margin-bottom: 6rem;
+  }
 }
 
 /* Chrysalises hang under the plants; a ready one wiggles to be clicked. */
@@ -2487,7 +2779,7 @@ textarea {
   padding-bottom: 0.2rem;
 }
 
-/* Tabs stay reachable, with the garden strip above them once you scroll. */
+/* Tabs stay reachable as you scroll. */
 .sticky-head {
   position: sticky;
   top: var(--topbar-h, 3.6rem);
@@ -2497,90 +2789,6 @@ textarea {
   margin: 0 -0.25rem;
   padding: 0.25rem 0.25rem 0;
   background: var(--bg);
-}
-
-.garden-strip-float {
-  position: absolute;
-  background: var(--surface);
-  top: calc(100% + 0.3rem);
-  left: 0.25rem;
-  right: 0.25rem;
-  animation: strip-in 0.2s ease-out;
-}
-
-@keyframes strip-in {
-  from {
-    opacity: 0;
-    transform: translateY(-0.4rem);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .garden-strip-float {
-    animation: none;
-  }
-}
-
-.garden-strip {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  height: 2.6rem;
-  padding: 0 0.75rem;
-  border: 1px solid var(--border);
-  background: linear-gradient(90deg, var(--sky-top), var(--sky-bottom));
-  font-size: 0.85rem;
-  font-variant-numeric: tabular-nums;
-}
-
-.garden-strip-stats {
-  flex: none;
-  white-space: nowrap;
-}
-
-.garden-strip-stats strong {
-  color: var(--butterfly);
-}
-
-.garden-strip-sky {
-  position: relative;
-  flex: 1;
-  height: 100%;
-  overflow: hidden;
-}
-
-.strip-sprite {
-  position: absolute;
-  top: 0.55rem;
-  animation: strip-flutter 5s ease-in-out infinite;
-}
-
-@keyframes strip-flutter {
-  0%,
-  100% {
-    transform: translate(0, 0);
-  }
-  50% {
-    transform: translate(12px, -4px);
-  }
-}
-
-.garden-strip-badges {
-  display: flex;
-  flex: none;
-  gap: 0.3rem;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .strip-sprite {
-    animation: none;
-  }
-}
-
-@media (max-width: 760px) {
-  .garden-strip-badges {
-    display: none;
-  }
 }
 
 /* Rates read at a glance: a coloured chip and where the store is heading. */
@@ -2598,18 +2806,30 @@ textarea {
 }
 
 /* In narrow columns the outlook sits under the chip. */
-.resource-meta .rate-wrap,
-.material-sub .rate-wrap {
+.resource-meta .rate-wrap {
   display: grid;
   justify-items: start;
 }
 
-.material-sub .rate-wrap {
-  justify-items: end;
-}
-
 .resource-meta {
   min-width: 0;
+}
+
+/* Room for all three lines even when a full store has nothing to say about
+   when it fills, so every button sits clear of its bar. */
+@media (min-width: 761px) {
+  .resource-meta {
+    align-content: start;
+    min-height: 2.6rem;
+  }
+
+  .resource-list {
+    gap: 0.35rem;
+  }
+
+  .resource-card {
+    padding-block: 0.25rem 0.3rem;
+  }
 }
 
 .rate-chip {
@@ -3028,13 +3248,7 @@ textarea {
    instead of being squeezed beside the badges, and the sky starts below it. */
 @media (max-width: 760px) {
   .garden-head {
-    flex-direction: column;
-    gap: 0.3rem;
-    padding: 0.5rem 0.7rem;
-  }
-
-  .garden-events {
-    justify-content: flex-start;
+    padding: 0.4rem 0.5rem;
   }
 
   .garden-events .badge {
@@ -3047,24 +3261,6 @@ textarea {
   .badge-detail,
   .badge-crowded {
     display: none;
-  }
-
-  /* The header sits on its own band of sky, above the butterflies, and
-     the scene is taller to make room for it. */
-  .garden-head {
-    background: linear-gradient(
-      var(--sky-top),
-      color-mix(in srgb, var(--sky-top) 80%, transparent)
-    );
-    z-index: 2;
-  }
-
-  .garden-scene {
-    height: calc(9.6rem + var(--fill, 0) * 3rem + var(--grown, 0) * 0.8rem);
-  }
-
-  .garden-sky {
-    top: 5.2rem;
   }
 }
 
@@ -3153,11 +3349,237 @@ textarea {
   gap: 0.7rem;
 }
 
+/* ---------- Day and night ---------- */
+/* --night (0-1) and --glow (0-1, at dusk and dawn) are set on .App. */
+.App {
+  /* Blue at night, with a blush at sunrise and sunset. */
+  --shade: rgba(
+    calc(20 + var(--glow, 0) * 130),
+    calc(28 + var(--glow, 0) * 40),
+    74,
+    calc(var(--night, 0) * 0.42 + var(--glow, 0) * 0.06)
+  );
+  --warm-low: #ff9a4a;
+  --warm-mid: #f77b6b;
+  --warm-high: #b0629a;
+  --sun-side: 96%;
+}
+
+/* Sunrise is softer: pink and pale gold, from the other side. */
+.App-morning {
+  --warm-low: #ffd28a;
+  --warm-mid: #ffa99a;
+  --warm-high: #d99ac4;
+  --sun-side: 4%;
+}
+
+.garden-scene {
+  --sky-top: color-mix(
+    in srgb,
+    var(--night-top) calc(var(--night, 0) * 100%),
+    var(--day-top)
+  );
+  --sky-low: color-mix(
+    in srgb,
+    var(--night-bottom) calc(var(--night, 0) * 100%),
+    var(--day-bottom)
+  );
+  --sky-bottom: color-mix(
+    in srgb,
+    var(--warm-low) calc(var(--glow, 0) * 25%),
+    var(--sky-low)
+  );
+}
+
+.day-sky {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* Edge to edge, so nothing is cut off at the sides. */
+.day-lights {
+  right: 0;
+  left: 0;
+}
+
+.sun,
+.moon {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  line-height: 0;
+}
+
+/* Sunrise and sunset: bands of colour that climb from the horizon, brightest
+   where the sun is. */
+.twilight {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(
+      ellipse 45% 50% at var(--sun-side) 58%,
+      color-mix(in srgb, var(--warm-low) 85%, transparent),
+      transparent
+    ),
+    linear-gradient(
+      transparent 4%,
+      color-mix(in srgb, var(--warm-high) 55%, transparent) 26%,
+      color-mix(in srgb, var(--warm-mid) 80%, transparent) 46%,
+      var(--warm-low) 57%,
+      color-mix(in srgb, var(--warm-low) 40%, transparent) 72%,
+      transparent 95%
+    );
+  opacity: calc(var(--glow, 0) * 0.85);
+  transform: translateY(calc((1 - var(--glow, 0)) * 22%));
+}
+
+/* Too bright to make out: a plain pale disc that melts into its own light. */
+.sun {
+  width: 10rem;
+  height: 10rem;
+  background: radial-gradient(
+    closest-side,
+    #fffdf0 0 19%,
+    rgba(255, 250, 220, 0.9) 25%,
+    rgba(255, 251, 228, 0.5) 38%,
+    rgba(255, 253, 240, 0.2) 62%,
+    transparent
+  );
+}
+
+/* Low in the sky it swells a little and takes on the colour. */
+.sun::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--warm-low) 60%, #fff3c4) 0 21%,
+    color-mix(in srgb, var(--warm-low) 70%, transparent) 30%,
+    color-mix(in srgb, var(--warm-mid) 30%, transparent) 58%,
+    transparent
+  );
+  opacity: var(--glow, 0);
+  scale: calc(1 + var(--glow, 0) * 0.25);
+}
+
+.clouds {
+  position: absolute;
+  inset: 0;
+  opacity: calc(0.85 - var(--night, 0) * 0.45);
+}
+
+/* White by day, dim at night, and lit pink and gold in between. Tinted one
+   by one: tinting the moving layer would repaint all of it every frame. */
+.cloud .simg {
+  filter: brightness(calc(1 - var(--night, 0) * 0.4 - var(--glow, 0) * 0.06))
+    sepia(calc(var(--glow, 0) * 0.85)) saturate(calc(1 + var(--glow, 0) * 1.6))
+    hue-rotate(calc(var(--glow, 0) * -24deg));
+}
+
+/* As wide as the sky, so each crosses all of it at its own slow pace. */
+.cloud {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  line-height: 0;
+  animation: cloud-drift 240s linear infinite;
+}
+
+@keyframes cloud-drift {
+  from {
+    transform: translateX(-8rem);
+  }
+  to {
+    transform: translateX(calc(100% + 3rem));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cloud {
+    animation-play-state: paused;
+  }
+}
+
+.stars {
+  opacity: var(--night, 0);
+}
+
+.stars i {
+  position: absolute;
+  width: 2px;
+  height: 2px;
+  background: #fff8dc;
+}
+
+.sprite {
+  /* Coming down to rest at nightfall, and up again at dawn. */
+  transition: top 5s ease-in-out;
+}
+
+.garden-ground,
+.garden-flowers {
+  filter: brightness(calc(1 - var(--night, 0) * 0.28));
+}
+
+.day-badge-wrap {
+  position: relative;
+  display: inline-block;
+}
+
+.day-badge {
+  /* Wide enough for "Night · 4m 00s", so the countdown moves nothing. */
+  min-width: 9.2em;
+  border: 0;
+  background: var(--surface);
+  color: var(--text);
+  font-family: inherit;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.App-dark-sky .garden-head .day-badge {
+  background: #2b3770;
+  color: #f6f7ff;
+}
+
+.day-notes {
+  position: absolute;
+  z-index: 5;
+  top: calc(100% + 0.3rem);
+  right: 0;
+  display: grid;
+  gap: 0.2rem;
+  width: max-content;
+  max-width: min(18rem, 80vw);
+  padding: 0.5rem 0.7rem;
+  background: #fffbe9;
+  color: #2e1c10;
+  font-size: 0.85rem;
+  text-align: left;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+
+@media (max-width: 760px) {
+  .day-notes {
+    right: auto;
+    left: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sprite {
+    transition: none;
+  }
+}
+
 /* ---------- Garden life ---------- */
 /* Turf under the planted rows, so white flowers stand out. */
 .garden-turf {
   position: absolute;
   inset: auto 0 0;
+  filter: brightness(calc(1 - var(--night, 0) * 0.35));
   background: linear-gradient(
     transparent,
     color-mix(in srgb, #8fc46a 30%, transparent) 45%,
@@ -3283,6 +3705,8 @@ textarea {
 .bee {
   position: absolute;
   bottom: 1.6rem;
+  /* Off home by the middle of dusk, and out again from the middle of dawn. */
+  opacity: calc(1 - var(--night, 0) * 2);
   pointer-events: none;
   animation: bee-wander ease-in-out infinite;
 }
@@ -3377,6 +3801,429 @@ textarea {
   visibility: visible;
 }
 
+/* Boulders and garden upgrades, each in a clearing two flowers wide. */
+.garden-flowers {
+  mask-image: var(--clear);
+}
+
+.garden-decor,
+.garden-helpers {
+  position: absolute;
+  right: 0;
+  bottom: 0.2rem;
+  left: 0;
+}
+
+/* High enough that the shade at their feet clears the plots below. */
+.garden-decor {
+  bottom: 0.8rem;
+}
+
+.garden-helpers {
+  bottom: 1rem;
+}
+
+.decor {
+  position: absolute;
+  bottom: 0;
+  /* The middle of its clearing: one flower in. */
+  left: calc(var(--at) + 33.25px);
+  filter: brightness(calc(1 - var(--night, 0) * 0.28));
+  transform: translateX(-50%);
+}
+
+/* A soft patch of shade under things among the flowers. It leans away from
+   the sun or moon and stretches as they sink: --lean runs from 1, when the
+   light is low on the left, to -1, and --cast is how strong it is. */
+.ground-shade {
+  --low: max(var(--lean, 0), -1 * var(--lean, 0));
+  position: absolute;
+  right: -2%;
+  bottom: -4px;
+  left: -2%;
+  height: 10px;
+  background: rgb(26, 44, 14);
+  opacity: calc(var(--cast, 0) * 0.4);
+  transform: translateX(calc(var(--lean, 0) * 30%))
+    scaleX(calc(1 + var(--low) * 0.3));
+  clip-path: polygon(
+    8% 0,
+    92% 0,
+    92% 3px,
+    100% 3px,
+    100% 7px,
+    92% 7px,
+    92% 100%,
+    8% 100%,
+    8% 7px,
+    0 7px,
+    0 3px,
+    8% 3px
+  );
+}
+
+.decor > .simg,
+.garden-gnome > .simg {
+  position: relative;
+  display: block;
+}
+
+.decor .flipped {
+  transform: scaleX(-1);
+}
+
+/* Lanterns light up as it gets dark. */
+.decor-prismLanterns {
+  filter: drop-shadow(
+    0 0 calc(var(--night, 0) * 9px)
+      rgba(255, 190, 70, calc(var(--night, 0) * 0.95))
+  );
+}
+
+.basker {
+  position: absolute;
+  bottom: calc(100% - 0.8rem);
+  left: 50%;
+  line-height: 0;
+  transform: translateX(-50%);
+  animation: basker-land 1.6s ease-out;
+}
+
+.puddler-0 {
+  left: 28%;
+}
+
+.puddler-1 {
+  left: 76%;
+}
+
+@keyframes basker-land {
+  from {
+    opacity: 0;
+    transform: translate(1rem, -2.5rem);
+  }
+}
+
+@media (max-width: 640px) {
+  .garden-flowers {
+    mask-image: var(--clear-phone);
+  }
+
+  .decor {
+    left: calc(var(--at-phone) + 33.25px);
+  }
+
+  .decor-wide {
+    display: none;
+  }
+
+  .garden-deity {
+    transform: scale(0.75);
+  }
+
+  .garden-wonder {
+    transform: scale(0.75);
+    transform-origin: bottom left;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .basker {
+    animation: none;
+  }
+}
+
+/* Your deity's wonder, far off where the flowers meet the sky: big, but
+   paled by all the air in between. */
+.garden-wonder {
+  position: absolute;
+  bottom: calc(var(--horizon) - 0.3rem);
+  left: 15%;
+  opacity: 0.62;
+  filter: brightness(calc(1 - var(--night, 0) * 0.45));
+  pointer-events: none;
+}
+
+/* Only the building: the Shrine page's framed sky and glow stay there. */
+.garden-wonder .wonder-sprite {
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  animation: none;
+}
+
+/* Gnomes potter up and down, stopping to see to a flower. */
+.garden-gnome {
+  position: absolute;
+  bottom: 0;
+  line-height: 0;
+  filter: brightness(calc(1 - var(--night, 0) * 0.28));
+  pointer-events: none;
+  animation: gnome-potter linear infinite;
+}
+
+@keyframes gnome-potter {
+  0%,
+  12% {
+    transform: translateX(0);
+  }
+  30%,
+  44% {
+    transform: translateX(1.6rem);
+  }
+  56%,
+  64% {
+    transform: translateX(2.8rem);
+  }
+  64.1%,
+  70% {
+    transform: translateX(2.8rem) scaleX(-1);
+  }
+  99.9% {
+    transform: translateX(0) scaleX(-1);
+  }
+}
+
+.fireflies {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  opacity: var(--night, 0);
+  pointer-events: none;
+}
+
+.fireflies i {
+  position: absolute;
+  width: 3px;
+  height: 3px;
+  background: #f4ff9a;
+  box-shadow: 0 0 6px 2px rgba(214, 255, 90, 0.65);
+  animation:
+    firefly-drift ease-in-out infinite,
+    firefly-glow ease-in-out infinite;
+}
+
+@keyframes firefly-drift {
+  25% {
+    transform: translate(1.2rem, -0.8rem);
+  }
+  50% {
+    transform: translate(2.2rem, 0.3rem);
+  }
+  75% {
+    transform: translate(0.8rem, 0.7rem);
+  }
+}
+
+@keyframes firefly-glow {
+  0%,
+  100% {
+    opacity: 0.1;
+  }
+  45%,
+  60% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .garden-gnome,
+  .fireflies i {
+    animation: none;
+  }
+}
+
+/* What's in front of the deity doesn't get in the way of pointing at them. */
+.garden-sky,
+.garden-turf,
+.garden-head {
+  pointer-events: none;
+}
+
+.garden-events > * {
+  pointer-events: auto;
+}
+
+/* As wide as your deity's stroll, so sliding it by its own width takes them
+   from one end to the other. The same clock runs three things: where they
+   are (deity-stroll), how far off (deity-depth) and which way they face. */
+.deity-stroll {
+  position: absolute;
+  top: 0;
+  right: 7%;
+  bottom: 0;
+  width: 48%;
+  pointer-events: none;
+  --stroll: 150s ease-in-out infinite;
+  animation: deity-stroll var(--stroll);
+}
+
+.deity-stroll .garden-deity {
+  pointer-events: auto;
+  animation: deity-depth var(--stroll);
+}
+
+/* A shorter walk, so they don't stand in front of their wonder. */
+@media (max-width: 640px) {
+  .deity-stroll {
+    width: 28%;
+  }
+}
+
+/* They stop when you point at them. */
+.deity-stroll:has(.garden-deity:is(:hover, :focus-visible)),
+.deity-stroll .garden-deity:is(:hover, :focus-visible),
+.deity-stroll:has(.garden-deity:is(:hover, :focus-visible)) .simg {
+  animation-play-state: paused;
+}
+
+@keyframes deity-stroll {
+  0%,
+  8% {
+    transform: none;
+  }
+
+  /* Off to the left, into the distance. */
+  30%,
+  38% {
+    transform: translateX(-100%);
+  }
+
+  /* Towards you. */
+  54%,
+  62% {
+    transform: translateX(-72%);
+  }
+
+  /* Off again to the right, then back to where they began. */
+  82%,
+  86% {
+    transform: translateX(-12%);
+  }
+
+  100% {
+    transform: none;
+  }
+}
+
+/* Smaller and paler with distance, as the air between thickens. */
+@keyframes deity-depth {
+  0%,
+  8% {
+    opacity: 1;
+    scale: 1;
+  }
+
+  30%,
+  38% {
+    opacity: 0.5;
+    scale: 0.5;
+  }
+
+  54%,
+  62% {
+    opacity: 1;
+    scale: 1.2;
+  }
+
+  82%,
+  86% {
+    opacity: 0.55;
+    scale: 0.55;
+  }
+
+  100% {
+    opacity: 1;
+    scale: 1;
+  }
+}
+
+/* Drawn facing right, so mirrored for the walk left. They turn while they're
+   standing still. */
+@keyframes deity-face {
+  0%,
+  4% {
+    scale: 1 1;
+  }
+
+  4.01%,
+  34% {
+    scale: -1 1;
+  }
+
+  34.01%,
+  100% {
+    scale: 1 1;
+  }
+}
+
+/* Your deity, vast and far away, rising from behind the horizon. */
+.garden-deity {
+  --above: var(--horizon);
+  position: absolute;
+  right: 0;
+  bottom: var(--above);
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: help;
+  transform-origin: bottom;
+  /* Cut off where the ground begins, with room for the glow above. */
+  clip-path: inset(-2rem -2rem 0);
+}
+
+.garden-deity .simg {
+  display: block;
+  opacity: 0.92;
+  filter: brightness(calc(1 - var(--night, 0) * 0.4));
+  transform: translateY(32%);
+  transition: opacity 1.5s;
+  animation:
+    deity-idle 9s ease-in-out infinite,
+    deity-face var(--stroll);
+}
+
+/* They rise a little higher while their event is on. */
+.garden-deity.is-active .simg {
+  opacity: 1;
+  filter: drop-shadow(0 0 8px rgba(255, 210, 90, 0.85));
+  transform: translateY(20%);
+  animation-name: deity-risen, deity-face;
+}
+
+.garden-scene .deity-tip {
+  right: 0.75rem;
+  bottom: 0.75rem;
+  left: auto;
+  max-width: min(22rem, calc(100% - 1.5rem));
+  box-sizing: border-box;
+  text-align: left;
+}
+
+.deity-stroll:has(.garden-deity:is(:hover, :focus)) + .deity-tip {
+  visibility: visible;
+}
+
+@keyframes deity-idle {
+  50% {
+    transform: translateY(27%);
+  }
+}
+
+@keyframes deity-risen {
+  50% {
+    transform: translateY(15%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .deity-stroll,
+  .deity-stroll .garden-deity,
+  .garden-deity .simg {
+    animation: none;
+  }
+}
+
 @keyframes fairy-flit {
   0%,
   100% {
@@ -3396,35 +4243,169 @@ textarea {
 }
 
 /* ---------- Village scene ---------- */
+/* The view stays put under the tabs while the panels scroll: beside them
+   where there's room, or as a shorter strip above them on a phone. */
+.village-page {
+  container-type: inline-size;
+}
+
+.village-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+  align-items: start;
+}
+
+/* On a phone the picture leads and the Mushroom Garden comes last, so hiring
+   and building stay close to the top. */
+.village-side {
+  display: contents;
+}
+
+.village-side > .mushroom-garden {
+  order: 1;
+}
+
+.village-view {
+  position: sticky;
+  z-index: 4;
+  top: calc(var(--topbar-h, 3rem) + 2.9rem);
+}
+
+.village-view:empty {
+  display: none;
+}
+
 .village-scene {
-  --village-grass: color-mix(in srgb, #7fb35a 80%, var(--surface));
   position: relative;
-  margin-bottom: 0.75rem;
-  padding: 1.1rem 0.8rem 0.5rem;
+  height: 13.5rem;
   border: 1px solid var(--border);
-  /* The ground starts at the feet of the first row of buildings. */
-  background: linear-gradient(
-    var(--sky-top),
-    var(--sky-bottom) calc(0.7rem + 38px),
-    var(--village-grass) calc(0.7rem + 38px)
-  );
   overflow: hidden;
 }
 
-.village-buildings {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-evenly;
-  gap: 0.3rem 0.6rem;
+.village-land {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 100%;
+  aspect-ratio: 220 / 200;
+  background-size: 100% 100%;
+  image-rendering: pixelated;
+  transform: translateY(calc(-50% - var(--look, 0) * 20%)) scale(var(--zoom, 1));
+  transition: transform 1.2s ease;
 }
 
-.village-gnomes {
+@container (min-width: 39rem) {
+  .village-cols {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .village-cols > .card {
+    grid-column: 1;
+  }
+
+  /* Side by side, the picture and the garden under it stay pinned together.
+     In a short window the picture gives up height so both still fit. */
+  .village-side {
+    position: sticky;
+    top: calc(var(--topbar-h, 3rem) + 2.9rem);
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    max-height: calc(100vh - var(--topbar-h, 3rem) - 3.4rem);
+  }
+
+  .village-side > .mushroom-garden {
+    flex: 0 1 auto;
+    min-height: 6rem;
+    overflow-y: auto;
+  }
+
+  /* Shrinks long before the garden has to scroll. */
+  .village-view {
+    position: static;
+    display: flex;
+    flex-direction: column;
+    flex: 0 1000 auto;
+    min-height: 12rem;
+  }
+
+  .village-view:empty {
+    display: none;
+  }
+
+  .village-scene {
+    height: auto;
+    min-height: 0;
+    aspect-ratio: 220 / 200;
+  }
+
+  .village-land {
+    transform: translateY(-50%) scale(var(--zoom, 1));
+  }
+}
+
+/* Night falls here too. */
+.village-scene::after {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  background: var(--shade);
+  pointer-events: none;
+}
+
+/* Up it goes, from its own spot on the ground. */
+.village-new {
+  transform-origin: 0 0;
+  animation: village-pop 0.55s ease-out;
+}
+
+@keyframes village-pop {
+  0% {
+    scale: 0.2;
+  }
+  55% {
+    scale: 1.3;
+  }
+  80% {
+    scale: 0.94;
+  }
+  100% {
+    scale: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .village-new {
+    animation: none;
+  }
+
+  .village-land {
+    transition: none;
+  }
+}
+
+.village-thing {
+  position: absolute;
+  height: auto;
+  transform: translate(-50%, -82%);
+}
+
+.village-thing > .simg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.building-sprite {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: space-evenly;
-  gap: 0.1rem 0.5rem;
-  margin-top: 0.2rem;
+  flex: none;
+  align-items: flex-end;
+  justify-content: center;
+  width: 52px;
 }
 
 .village-gnome {

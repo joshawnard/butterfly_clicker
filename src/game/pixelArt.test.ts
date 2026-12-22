@@ -4,20 +4,19 @@ import {
   GARDEN_EXPANSIONS,
   JOB_IDS,
   RESOURCES,
+  SETTLEMENT_TITLES,
   UPGRADES,
 } from './config';
+import { BOULDERS, UPGRADE_DECOR } from './decorSprites';
+import { GARDEN_DEITIES } from './deitySprites';
 import { FLOWER_SPRITES } from './flowerSprites';
 import { ICON_SPRITES, splitIcons } from './iconSprites';
 import { overlay, pixelArt, rowTile, spriteUrl } from './pixelArt';
 import { SOIL } from './plantSprites';
 import * as scenery from './scenerySprites';
 import { seasonOf } from './season';
-import {
-  BUILDING_SPRITES,
-  GNOME_SPRITES,
-  IDLE_GNOME,
-  SLEEPING_GNOME,
-} from './villageSprites';
+import { BUILDING_SPRITES, SETTLEMENT_SPRITES, TREES } from './isoSprites';
+import { GNOME_SPRITES, IDLE_GNOME, SLEEPING_GNOME } from './villageSprites';
 
 const blend = (i: number) => UPGRADES[BLEND_UPGRADE_IDS[i]].blend!;
 
@@ -26,6 +25,8 @@ describe('pixel art', () => {
     ...Object.values(ICON_SPRITES),
     ...Object.values(GNOME_SPRITES),
     ...Object.values(BUILDING_SPRITES),
+    ...TREES,
+    ...Object.values(SETTLEMENT_SPRITES),
     ...scenery.GROUND_SPRITES.flat(),
     ...scenery.STARTER_FLOWERS,
     ...scenery.frontRow(BLEND_UPGRADE_IDS.map((_, i) => blend(i))),
@@ -37,6 +38,12 @@ describe('pixel art', () => {
     scenery.RAINDROP,
     scenery.SNOWFLAKE,
     scenery.PETAL,
+    scenery.SUNMOTE,
+    ...BOULDERS,
+    ...Object.values(UPGRADE_DECOR),
+    ...Object.values(GARDEN_DEITIES),
+    scenery.MOON,
+    ...scenery.CLOUDS,
   ];
 
   test('every sprite has even rows and only uses its palette', () => {
@@ -54,16 +61,20 @@ describe('pixel art', () => {
     expect(Object.keys(BUILDING_SPRITES).sort()).toEqual(
       [...BUILDING_IDS].sort()
     );
+    expect(Object.keys(SETTLEMENT_SPRITES)).toEqual(
+      SETTLEMENT_TITLES.map((t) => t.title)
+    );
     for (const { icon } of Object.values(RESOURCES))
       expect(ICON_SPRITES).toHaveProperty([icon]);
     expect(scenery.GROUND_SPRITES).toHaveLength(GARDEN_EXPANSIONS.length);
   });
 
-  test('buildings and gnomes are 16 by 16', () => {
-    for (const { name, rows } of [
-      ...Object.values(BUILDING_SPRITES),
-      ...Object.values(GNOME_SPRITES),
-    ]) {
+  test('gnomes are 16 by 16, and no building outgrows its plot', () => {
+    for (const { name, rows } of Object.values(BUILDING_SPRITES)) {
+      expect(rows.length, name).toBeLessThanOrEqual(28);
+      expect(rows[0].length, name).toBeLessThanOrEqual(28);
+    }
+    for (const { name, rows } of Object.values(GNOME_SPRITES)) {
       expect(rows, name).toHaveLength(16);
       expect(rows[0], name).toHaveLength(16);
     }

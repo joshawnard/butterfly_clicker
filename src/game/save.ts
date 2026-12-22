@@ -26,6 +26,7 @@ import {
   UPGRADES,
   UpgradeId,
 } from './config';
+import { wrapClock } from './daynight';
 import { DEITY_IDS, DeityId } from './deities';
 import { BANDS } from './species';
 import { withLog } from './log';
@@ -40,6 +41,7 @@ import {
   MarketState,
   TraderOrder,
   FONTS,
+  GARDEN_LOOKS,
   THEMES,
   createInitialState,
   emptyDevotion,
@@ -192,6 +194,11 @@ export const sanitize = (state: GameState): GameState => {
       font: (FONTS as readonly string[]).includes(state.settings?.font)
         ? state.settings.font
         : fresh.settings.font,
+      gardenLook: (GARDEN_LOOKS as readonly string[]).includes(
+        state.settings?.gardenLook
+      )
+        ? state.settings.gardenLook
+        : fresh.settings.gardenLook,
       theme: (THEMES as readonly string[]).includes(state.settings?.theme)
         ? state.settings.theme
         : 'auto',
@@ -229,6 +236,9 @@ export const sanitize = (state: GameState): GameState => {
     market: cleanMarket(state.market),
     gardenExpansions: Math.min(60, Math.floor(num(state.gardenExpansions))),
     rngSeed: num(state.rngSeed, fresh.rngSeed) >>> 0,
+    gardenSeed: num(state.gardenSeed, fresh.rngSeed) >>> 0,
+    clock: wrapClock(num(state.clock, fresh.clock)),
+    averageLight: false,
     offlineSummary: null,
     lastFind: null,
   });

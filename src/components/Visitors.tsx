@@ -13,6 +13,8 @@ import {
   PETAL,
   RAINDROP,
   SONGBIRD,
+  STARTER_FLOWERS,
+  SUNMOTE,
   WASP,
 } from '../game/scenerySprites';
 import Falling from './Falling';
@@ -42,6 +44,10 @@ const VISITS: Record<EventId, Visit> = {
   festival: { kind: 'fall', def: PETAL, count: 30, seconds: 4 },
   crystalVein: { kind: 'pop', def: NECTAR_JAR, count: 6 },
   mushroomFlush: { kind: 'pop', def: MUSHROOM, count: 12 },
+  goldenNoon: { kind: 'fall', def: SUNMOTE, count: 40, seconds: 5 },
+  risingSpring: { kind: 'fall', def: RAINDROP, count: 30, seconds: 1.2 },
+  turningSoil: { kind: 'pop', def: STARTER_FLOWERS[0], count: 14 },
+  midnightFeast: { kind: 'pop', def: MUSHROOM, count: 20 },
 };
 
 const VisitSprites = ({ id, news }: { id: EventId; news?: string }) => {

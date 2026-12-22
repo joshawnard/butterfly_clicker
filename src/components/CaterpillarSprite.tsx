@@ -26,6 +26,13 @@ const CaterpillarSprite = ({
       aria-hidden
       data-instar={def.name}
     >
+      <rect
+        className="caterpillar-shade"
+        x={1}
+        y={h - 1}
+        width={w - 2}
+        height={2}
+      />
       <SpritePicture picture={pictureOf(def)} />
     </svg>
   );

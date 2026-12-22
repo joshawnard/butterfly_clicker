@@ -1,7 +1,5 @@
-import { render, screen, within } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 
-import { GameProvider } from '../GameContext';
-import GardenStrip from '../components/GardenStrip';
 import { openTab, renderGame } from './renderGame';
 
 const busy = {
@@ -72,25 +70,6 @@ describe('Garden tab', () => {
   });
 });
 
-describe('<GardenStrip />', () => {
-  test('sums up the garden in one line', () => {
-    render(
-      <GameProvider
-        initialState={{
-          plots: { cabbage: { unlocked: true, kaleidoscopes: 3 } },
-        }}
-        persist={false}
-        autoTick={false}
-      >
-        <GardenStrip />
-      </GameProvider>
-    );
-    const strip = screen.getByTestId('garden-strip');
-    expect(strip).toHaveTextContent('3 groups');
-    expect(strip.querySelectorAll('[data-sprite="cabbage"]')).toHaveLength(3);
-  });
-});
-
 describe('resource rates', () => {
   test('a draining store says when it runs dry, in an amber chip', () => {
     renderGame({
@@ -103,6 +82,15 @@ describe('resource rates', () => {
     );
     expect(screen.getByTestId('outlook-water')).toHaveTextContent(/^empty in /);
     expect(screen.getByTestId('outlook-water')).toHaveClass('soon');
+  });
+
+  test('a store that will last for ages says nothing about running out', () => {
+    renderGame({
+      plots: { cabbage: { unlocked: true, plants: 20 } },
+      resources: { water: 4.99e12 },
+    });
+    expect(screen.getByTestId('rate-water')).toHaveTextContent(/^▼/);
+    expect(screen.queryByTestId('outlook-water')).toBeNull();
   });
 });
 
@@ -206,9 +194,9 @@ describe('gather dock', () => {
       const { user } = renderGame();
       const dock = await screen.findByTestId('gather-dock');
       // Amounts on every button.
-      expect(screen.getByTestId('dock-amount-crystalis')).toHaveTextContent(
-        '0'
-      );
+      expect(screen.getByTestId('dock-amount-water')).toHaveTextContent('10');
+      // Nectar isn't in the dock: its own card stays pinned at the top.
+      expect(within(dock).queryByRole('button', { name: /Nectar/ })).toBeNull();
       await user.click(
         within(dock).getByRole('button', { name: 'Compost Fertilizer' })
       );

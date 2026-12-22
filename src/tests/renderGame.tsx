@@ -7,7 +7,8 @@ import { DeepPartial, GameState } from '../game/state';
 
 /**
  * Renders the game from a fresh state plus overrides. The game loop is off by
- * default so tests control time; pass autoTick to test the loop itself.
+ * default so tests control time; pass autoTick to test the loop itself. Plots
+ * are cards unless a test asks for the Wild meadow, which has its own tests.
  */
 export const renderGame = (
   initialState: DeepPartial<GameState> = {},
@@ -20,7 +21,10 @@ export const renderGame = (
   );
   const utils = render(
     <ButterflyClicker
-      initialState={initialState}
+      initialState={{
+        ...initialState,
+        settings: { gardenLook: 'cards', ...initialState.settings },
+      }}
       autoTick={options.autoTick ?? false}
       persist={options.persist ?? false}
     />

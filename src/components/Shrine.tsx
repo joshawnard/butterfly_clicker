@@ -5,7 +5,9 @@ import {
   DEITY_KINDS,
   DEVOTION,
   DEVOTION_LEVELS,
+  EVENTS,
   RESOURCES,
+  deityEvent,
   devotionUpgradeId,
   UPGRADES,
   wonderUpgradeId,
@@ -38,6 +40,16 @@ const Portrait = ({ deity, pixel = 3 }: { deity: DeityId; pixel?: number }) => (
     data={{ 'data-deity': deity }}
   />
 );
+
+/** What this deity does in the garden now and then. */
+const DeityEvent = ({ deity }: { deity: DeityId }) => {
+  const { label, blessingHint } = EVENTS[deityEvent(deity)];
+  return (
+    <>
+      <em>{label}</em>, now and then. {blessingHint}
+    </>
+  );
+};
 
 /** A button that asks "are you sure?" before it acts. */
 const ConfirmButton = ({
@@ -127,6 +139,9 @@ const DeityChoice = () => {
               <p className="deity-lore">{deity.lore}</p>
               <p>
                 <strong>Blessing:</strong> {kind.blessing}
+              </p>
+              <p>
+                <strong>Event:</strong> <DeityEvent deity={id} />
               </p>
               <p>
                 <strong>Wonder:</strong> {deity.wonder}, then the{' '}
@@ -345,6 +360,9 @@ const Shrine = () => {
             <p className="deity-lore">{def.lore}</p>
             <p data-testid="blessing">
               <strong>Blessing:</strong> {DEITY_KINDS[deity].blessing}
+            </p>
+            <p data-testid="deity-event">
+              <strong>Event:</strong> <DeityEvent deity={deity} />
             </p>
           </div>
         </div>

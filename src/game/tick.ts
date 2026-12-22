@@ -17,6 +17,7 @@ import {
   TRADE_GOODS,
 } from './config';
 import { checkAchievements } from './achievements';
+import { wrapClock } from './daynight';
 import { updateEvents } from './events';
 import { updateSighting } from './sightings';
 import { growCaterpillars, hatched, refine } from './formulas';
@@ -46,7 +47,8 @@ import { DEITIES } from './deities';
 import { GameState, TraderOrder, fedHunger } from './state';
 
 export interface AdvanceOptions {
-  /** Random events and rare sightings are skipped during offline catch-up. */
+  /** Random events and rare sightings are skipped during offline catch-up,
+   *  which also uses the average of day and night. */
   events?: boolean;
   /** Largest step for `advanceBy`; the pacing bot uses coarser steps. */
   maxStepSec?: number;
@@ -331,6 +333,9 @@ export const advance = (
   if (dt <= 0) return state;
   const next = cloneForTick(state);
   const rng = new Rng(next.rngSeed);
+  const live = options.events ?? true;
+  // Away, day and night even out, so it doesn't matter when you left.
+  next.averageLight = !live;
 
   runJobs(next, dt);
   runBuildings(next, dt);
@@ -342,11 +347,13 @@ export const advance = (
     'crystalis',
     gardenIncome(next) * dt
   );
-  updateEvents(next, dt, rng, options.events ?? true);
+  updateEvents(next, dt, rng, live);
   updateMarket(next, dt, rng);
-  updateSighting(next, dt, rng, options.events ?? true);
+  updateSighting(next, dt, rng, live);
   next.stats.timePlayed += dt;
   checkAchievements(next);
+  next.averageLight = false;
+  next.clock = wrapClock(next.clock + dt);
 
   next.rngSeed = rng.seed;
   return next;

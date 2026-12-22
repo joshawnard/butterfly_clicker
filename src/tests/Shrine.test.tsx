@@ -1,6 +1,7 @@
 import { screen, within } from '@testing-library/react';
 
 import { UPGRADES, WONDER } from '../game/config';
+import { phaseStart } from '../game/daynight';
 import { DEITY_IDS } from '../game/deities';
 import { openTab, renderGame } from './renderGame';
 
@@ -55,6 +56,50 @@ describe('the Shrine tab', () => {
     );
   });
 
+  test('your deity appears in the garden and says what they do', () => {
+    renderGame({
+      ...withShrine,
+      devotion: { deity: 'water' },
+      events: { active: [{ id: 'risingSpring', remaining: 90 }] },
+    });
+    const rillwen = screen.getByRole('button', {
+      name: 'Rillwen, the Rain Heron',
+    });
+    expect(rillwen).toHaveClass('is-active');
+    expect(rillwen).toHaveAccessibleDescription(/Rising Spring · 1m 30s left/);
+  });
+
+  test('the wonder rises on the horizon as builders raise it', () => {
+    renderGame({
+      ...withShrine,
+      devotion: { deity: 'sun', progress: WONDER.labor / 2 },
+    });
+    const horizon = screen.getByTestId('garden-wonder');
+    expect(within(horizon).getByTestId('wonder-sprite-sun')).toHaveAttribute(
+      'data-built',
+      '12'
+    );
+  });
+
+  test('gnomes tend the flowers by day and fireflies come out at night', () => {
+    const { unmount } = renderGame({
+      ...withShrine,
+      clock: phaseStart('day') + 5,
+    });
+    expect(screen.getAllByTestId('garden-gnome')).toHaveLength(1);
+    expect(screen.queryByTestId('fireflies')).toBeNull();
+    expect(screen.queryByTestId('garden-wonder')).toBeNull();
+    unmount();
+    renderGame({ ...withShrine, clock: phaseStart('night') + 5 });
+    expect(screen.queryAllByTestId('garden-gnome')).toHaveLength(0);
+    expect(screen.getByTestId('fireflies')).toBeInTheDocument();
+  });
+
+  test('the garden has no deity until you follow one', () => {
+    renderGame(withShrine);
+    expect(screen.queryByTestId('garden-deity')).toBeNull();
+  });
+
   test('builders can be assigned from the wonder card', async () => {
     const { user } = renderGame({ ...withShrine, devotion: { deity: 'sun' } });
     await openTab(user, 'Shrine');
@@ -67,10 +112,9 @@ describe('the Shrine tab', () => {
     expect(screen.getByTestId('wonder-material-prisms')).toHaveTextContent(
       '0 / 2,000 Amber'
     );
-    expect(screen.getByTestId('wonder-sprite-sun')).toHaveAttribute(
-      'data-built',
-      '0'
-    );
+    expect(
+      within(screen.getByTestId('wonder')).getByTestId('wonder-sprite-sun')
+    ).toHaveAttribute('data-built', '0');
   });
 
   test('a stalled wonder says what it is waiting for', async () => {
@@ -89,10 +133,9 @@ describe('the Shrine tab', () => {
     expect(screen.getByTestId('wonder-progress')).toHaveTextContent(
       '50.0% built'
     );
-    expect(screen.getByTestId('wonder-sprite-water')).toHaveAttribute(
-      'data-built',
-      '12'
-    );
+    expect(
+      within(screen.getByTestId('wonder')).getByTestId('wonder-sprite-water')
+    ).toHaveAttribute('data-built', '12');
   });
 
   test('a finished wonder offers its gift', async () => {
@@ -110,7 +153,9 @@ describe('the Shrine tab', () => {
     expect(screen.getByTestId('wonder-progress')).toHaveTextContent(
       'Complete!'
     );
-    expect(screen.getByTestId('wonder-sprite-fungi')).toHaveClass('complete');
+    expect(
+      within(screen.getByTestId('wonder')).getByTestId('wonder-sprite-fungi')
+    ).toHaveClass('complete');
     await user.click(screen.getByTestId('buy-upgrade-wonder.fungi'));
     expect(screen.getByTestId('wonder-gift')).toHaveTextContent('Received');
     expect(screen.getByRole('tab', { name: /Shrine/ })).not.toHaveTextContent(

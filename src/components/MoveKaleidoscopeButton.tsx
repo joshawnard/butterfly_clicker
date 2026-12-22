@@ -14,19 +14,20 @@ import TickingNumber from './TickingNumber';
 /** Butterflies that fly up out of the button on each release. */
 const FLYERS = [-56, -26, 4, 30, 58];
 
-let flightSeq = 0;
-
 const MoveKaleidoscopeButton = ({ plot }: { plot: PlotId }) => {
   const { state, dispatch, fmt } = useGame();
   const cost = releaseCost(state, plot);
   const have = Math.floor(state.plots[plot].butterflies);
   const income = speciesIncomePerGroup(state, plot) * gardenMultiplier(state);
+  // Butterflies go up whenever this plot gains a group, so Release all sends
+  // them from every plot it releases. Each flight is keyed by the new total.
+  const groups = state.plots[plot].kaleidoscopes;
+  const [seen, setSeen] = useState(groups);
   const [flights, setFlights] = useState<number[]>([]);
-
-  const release = () => {
-    dispatch({ type: 'RELEASE', plot });
-    setFlights((f) => [...f.slice(-2), ++flightSeq]);
-  };
+  if (seen !== groups) {
+    setSeen(groups);
+    if (groups > seen) setFlights((f) => [...f.slice(-2), groups]);
+  }
 
   return (
     <div className="release">
@@ -35,7 +36,7 @@ const MoveKaleidoscopeButton = ({ plot }: { plot: PlotId }) => {
           className={`btn-primary release-btn release-fill${have >= cost ? ' release-ready' : ''}`}
           data-testid={`move-kaleidoscope-${plot}`}
           disabled={have < cost}
-          onClick={release}
+          onClick={() => dispatch({ type: 'RELEASE', plot })}
           style={
             {
               '--fill': `${Math.min(100, (have / Math.max(1, cost)) * 100)}%`,

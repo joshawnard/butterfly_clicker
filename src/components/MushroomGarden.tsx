@@ -5,21 +5,16 @@ import { RESOURCES } from '../game/config';
 import { formatRate } from '../game/format';
 import { MUSHROOMS } from '../game/mushrooms';
 import { MUSHROOM_SPRITES } from '../game/mushroomSprites';
-import {
-  clusterLayout,
-  mushroomBalance,
-  ownedMushrooms,
-} from '../game/selectors';
+import { mushroomBalance, ownedMushrooms } from '../game/selectors';
 import Icon from './Icon';
 import PixelSprite from './PixelSprite';
 
-/** A mossy log where every mushroom kind you grow shows up. */
+/** The village's food, and field notes on each kind growing in its woods. */
 const MushroomGarden = () => {
   const { state } = useGame();
   const kinds = ownedMushrooms(state);
   if (kinds.length === 0) return null;
   const balance = mushroomBalance(state);
-  const clusters = clusterLayout(kinds, state.jobs.forager);
 
   return (
     <section className="card mushroom-garden" data-testid="mushroom-garden">
@@ -40,31 +35,18 @@ const MushroomGarden = () => {
           </span>
         )}
       </div>
-      <div className="mushroom-scene" aria-hidden>
-        {clusters.map((kind, i) => (
-          <span
-            key={i}
-            className="mushroom-cluster"
-            style={{ animationDelay: `${(i * 0.37) % 2.4}s` }}
-          >
-            <PixelSprite
-              def={MUSHROOM_SPRITES[kind]}
-              pixel={2}
-              data={{ 'data-mushroom': kind }}
-            />
-          </span>
-        ))}
-      </div>
       <ul className="mushroom-kinds">
         {kinds.map((kind) => (
           <li
             key={kind}
             data-testid={`mushroom-kind-${kind}`}
-            tabIndex={0}
-            title={`${MUSHROOMS[kind].name} (${MUSHROOMS[kind].scientific}): ${MUSHROOMS[kind].fact}`}
+            title={`${MUSHROOMS[kind].name} (${MUSHROOMS[kind].scientific})`}
           >
-            <PixelSprite def={MUSHROOM_SPRITES[kind]} pixel={1} />
-            <span>{MUSHROOMS[kind].name}</span>
+            <PixelSprite def={MUSHROOM_SPRITES[kind]} pixel={2} />
+            <span>
+              {MUSHROOMS[kind].name}
+              <small>{MUSHROOMS[kind].fact}</small>
+            </span>
           </li>
         ))}
       </ul>

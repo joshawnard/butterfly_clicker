@@ -201,7 +201,8 @@ describe('sanitize', () => {
       textSize: 'compact',
       collapsedBands: [],
       theme: 'auto',
-      font: 'nunito',
+      font: 'plain',
+      gardenLook: 'meadow',
     });
     expect(
       migrate(
@@ -213,7 +214,8 @@ describe('sanitize', () => {
       textSize: 'compact',
       collapsedBands: [],
       theme: 'auto',
-      font: 'nunito',
+      font: 'plain',
+      gardenLook: 'meadow',
     });
     expect(
       migrate(
@@ -225,17 +227,27 @@ describe('sanitize', () => {
       textSize: 'xlarge',
       collapsedBands: [],
       theme: 'auto',
-      font: 'nunito',
+      font: 'plain',
+      gardenLook: 'meadow',
     });
+  });
+
+  test('the garden look keeps a known choice, and starts as the meadow', () => {
+    const look = (value: unknown) =>
+      migrate({ version: 4, settings: { gardenLook: value } }, 1).settings
+        .gardenLook;
+    expect(look('cards')).toBe('cards');
+    expect(look('jungle')).toBe('meadow');
+    expect(look(undefined)).toBe('meadow');
   });
 
   test('the font keeps a known choice, and anything else is the default', () => {
     const font = (value: unknown) =>
       migrate({ version: 4, settings: { font: value } }, 1).settings.font;
-    expect(font('plain')).toBe('plain');
+    expect(font('nunito')).toBe('nunito');
     expect(font('pixel')).toBe('pixel');
-    expect(font('comic')).toBe('nunito');
-    expect(font(undefined)).toBe('nunito');
+    expect(font('comic')).toBe('plain');
+    expect(font(undefined)).toBe('plain');
   });
 
   test('the theme keeps light or dark, and anything else is auto', () => {
@@ -323,8 +335,9 @@ test('saves that already built a workshop get its craft upgrade', () => {
 });
 
 describe('offline progress', () => {
-  // 1 cabbage group: 1/s × 1.03 (two achievements) × the pollinator bonus
-  const PER_SEC = 1.03 * (1 + POLLINATOR_BONUS);
+  // 1 cabbage group: 1/s × 1.03 (two achievements) × the pollinator bonus,
+  // × the average of day (+10%) and night (−10%)
+  const PER_SEC = 1.03 * (1 + POLLINATOR_BONUS) * 1.025;
   const earning = makeState({
     plots: { cabbage: { unlocked: true, kaleidoscopes: 1 } },
     achievements: ['firstRelease', 'released.cabbage.1'],

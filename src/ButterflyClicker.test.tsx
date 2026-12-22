@@ -36,9 +36,8 @@ describe('<ButterflyClicker />', () => {
 
     test('Nectar has no limit; other resources show a full cap', () => {
       renderGame({ resources: { crystalis: 1e6, water: 500 } });
-      expect(screen.getByTestId('resource-crystalis')).toHaveTextContent(
-        'no limit'
-      );
+      expect(amountOf('crystalis')).toHaveTextContent('1.000 million');
+      expect(screen.getByTestId('nectar')).not.toHaveTextContent('full');
       expect(screen.getByTestId('resource-water')).toHaveTextContent(
         '/ 500 full'
       );
@@ -96,17 +95,19 @@ describe('<ButterflyClicker />', () => {
       );
     });
 
-    test('the garden income shows in the top bar', () => {
+    test("Nectar's card shows the total and its rate together", () => {
       renderGame({ plots: { cabbage: { unlocked: true, kaleidoscopes: 2 } } });
-      expect(screen.getByTitle('Garden income')).toHaveTextContent('2/s');
+      expect(screen.getByTestId('nectar')).toHaveTextContent(
+        /^🍯 Nectar ?0 ?per second: 2/
+      );
     });
   });
 });
 
 describe('the currency', () => {
-  test('is Nectar, and the top bar shows its icon with garden income', () => {
+  test('is Nectar, and its card shows its icon with the total', () => {
     renderGame({ plots: { cabbage: { unlocked: true, kaleidoscopes: 2 } } });
-    expect(screen.getByTitle('Garden income')).toHaveTextContent(/^🍯 \d/);
+    expect(screen.getByTestId('nectar')).toHaveTextContent(/^🍯 Nectar ?\d/);
     expect(
       screen.getByRole('button', { name: 'Gather Nectar' })
     ).toBeInTheDocument();
