@@ -1,28 +1,37 @@
 /* ---------- Theme ---------- */
 :root {
-  --bg: #f2f5ec;
-  --surface: #ffffff;
-  --surface-2: #f6f8f2;
-  --border: #dde5d3;
-  --text: #1d2a1a;
-  --muted: #637060;
+  --bg: #bfd199;
+  --surface: #fbf3dc;
+  --surface-2: #f4e8c8;
+  --border: #d5bf90;
+  --text: #33241a;
+  --muted: #6e5a42;
   --accent: #2f7d4f;
   --accent-strong: #236240;
-  --accent-soft: #e2f0e6;
+  --accent-soft: #dcebc4;
   --butterfly: #7c5cd6;
-  --butterfly-soft: #efe9fd;
+  --butterfly-soft: #ebe0f6;
   --caterpillar: #6aa84f;
   --crystalis: #8b5cf6;
   --fertilizer: #9a6b3b;
   --water: #2f86d1;
   --mushrooms: #b5563a;
-  --warn: #b45309;
-  --warn-soft: #fff4e5;
+  --warn: #9a4508;
+  --warn-soft: #fbe3b8;
   --danger: #c2410c;
   --sky-top: #cfe8ff;
   --sky-bottom: #f4fbe9;
-  --shadow: 0 1px 2px rgba(30, 50, 20, 0.06), 0 2px 8px rgba(30, 50, 20, 0.05);
-  --radius: 12px;
+  --window: linear-gradient(#fdf7e6, #f7ecd0);
+  --good: #2f7d32;
+  --tile: rgba(70, 110, 30, 0.05);
+  --frame: #c08a4e;
+  --frame-lit: #fffaf0;
+  --frame-shade: #ead9b0;
+  --frame-dark: #5a3a22;
+  --frame-text: #2e1c10;
+  --key-line: #8a6a42;
+  --key-lit: rgba(255, 255, 255, 0.55);
+  --key-shade: rgba(60, 35, 10, 0.2);
   color-scheme: light;
 }
 
@@ -30,55 +39,75 @@
    Settings), or whenever Dark is picked. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
-    --bg: #121811;
-    --surface: #1a2219;
-    --surface-2: #212b1f;
-    --border: #2f3b2c;
-    --text: #e6eee1;
-    --muted: #9aa894;
+    --bg: #0c1024;
+    --surface: #1c2556;
+    --surface-2: #27326c;
+    --border: #46549a;
+    --text: #f3f5ff;
+    --muted: #b3bce6;
     --accent: #5fb37f;
     --accent-strong: #7cc99a;
-    --accent-soft: #213325;
-    --butterfly: #a78bfa;
-    --butterfly-soft: #2a2340;
+    --accent-soft: #1d4a50;
+    --butterfly: #bfa8ff;
+    --butterfly-soft: #3b3075;
     --caterpillar: #86c26b;
     --crystalis: #a78bfa;
     --fertilizer: #c08a55;
     --water: #5aa9ec;
     --mushrooms: #e0876a;
     --warn: #f59e0b;
-    --warn-soft: #33270f;
+    --warn-soft: #4b3518;
     --danger: #f97316;
     --sky-top: #1d2c44;
     --sky-bottom: #1d2a1b;
-    --shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+    --window: linear-gradient(#26327a, #141b42);
+    --good: #7ddc8e;
+    --tile: rgba(120, 140, 255, 0.04);
+    --frame: #c6cee9;
+    --frame-lit: #3d4b9c;
+    --frame-shade: #0f1534;
+    --frame-dark: #070917;
+    --frame-text: #141a3a;
+    --key-line: #8591cc;
+    --key-lit: rgba(255, 255, 255, 0.28);
+    --key-shade: rgba(0, 0, 0, 0.35);
     color-scheme: dark;
   }
 }
 
 :root[data-theme='dark'] {
-  --bg: #121811;
-  --surface: #1a2219;
-  --surface-2: #212b1f;
-  --border: #2f3b2c;
-  --text: #e6eee1;
-  --muted: #9aa894;
+  --bg: #0c1024;
+  --surface: #1c2556;
+  --surface-2: #27326c;
+  --border: #46549a;
+  --text: #f3f5ff;
+  --muted: #b3bce6;
   --accent: #5fb37f;
   --accent-strong: #7cc99a;
-  --accent-soft: #213325;
-  --butterfly: #a78bfa;
-  --butterfly-soft: #2a2340;
+  --accent-soft: #1d4a50;
+  --butterfly: #bfa8ff;
+  --butterfly-soft: #3b3075;
   --caterpillar: #86c26b;
   --crystalis: #a78bfa;
   --fertilizer: #c08a55;
   --water: #5aa9ec;
   --mushrooms: #e0876a;
   --warn: #f59e0b;
-  --warn-soft: #33270f;
+  --warn-soft: #4b3518;
   --danger: #f97316;
   --sky-top: #1d2c44;
   --sky-bottom: #1d2a1b;
-  --shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --window: linear-gradient(#26327a, #141b42);
+  --good: #7ddc8e;
+  --tile: rgba(120, 140, 255, 0.04);
+  --frame: #c6cee9;
+  --frame-lit: #3d4b9c;
+  --frame-shade: #0f1534;
+  --frame-dark: #070917;
+  --frame-text: #141a3a;
+  --key-line: #8591cc;
+  --key-lit: rgba(255, 255, 255, 0.28);
+  --key-shade: rgba(0, 0, 0, 0.35);
   color-scheme: dark;
 }
 
@@ -94,7 +123,6 @@ button {
   color: var(--text);
   background: var(--surface-2);
   border: 1px solid var(--border);
-  border-radius: 0.5rem;
   padding: 0.35rem 0.7rem;
   cursor: pointer;
   transition:
@@ -157,7 +185,6 @@ textarea {
   color: var(--text);
   background: var(--surface-2);
   border: 1px solid var(--border);
-  border-radius: 8px;
   padding: 0.35rem 0.5rem;
 }
 
@@ -187,7 +214,6 @@ textarea {
 .cost-chips > span {
   padding: 0.1rem 0.4rem 0.1rem 0.25rem;
   border: 1px solid var(--border);
-  border-radius: 6px;
   background: var(--surface);
   font-size: 0.85rem;
   line-height: 1.35;
@@ -243,11 +269,6 @@ textarea {
   flex-shrink: 0;
   align-items: center;
   gap: 0.6rem;
-}
-
-.brand img {
-  height: 2rem;
-  width: auto;
 }
 
 .brand h1 {
@@ -307,7 +328,6 @@ textarea {
 
 .chip {
   padding: 0.25rem 0.7rem;
-  border-radius: 999px;
   background: var(--surface-2);
   border: 1px solid var(--border);
   font-size: 0.85rem;
@@ -363,8 +383,6 @@ textarea {
 .card {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow);
   padding: 0.7rem 0.8rem;
   text-align: left;
 }
@@ -393,7 +411,6 @@ textarea {
 /* ---------- Meter ---------- */
 .bar {
   height: 0.4rem;
-  border-radius: 999px;
   background: var(--surface-2);
   border: 1px solid var(--border);
   overflow: hidden;
@@ -402,7 +419,6 @@ textarea {
 .bar-fill {
   height: 100%;
   background: var(--accent);
-  border-radius: inherit;
   transition: width 0.25s ease-out;
 }
 
@@ -418,7 +434,6 @@ textarea {
   align-items: center;
   gap: 0.3rem 0.5rem;
   padding: 0.5rem 0.6rem;
-  border-radius: 0.6rem;
   background: var(--surface-2);
   border: 1px solid var(--border);
 }
@@ -520,7 +535,6 @@ textarea {
 .dev-tools {
   margin-top: 0.6rem;
   border: 1px dashed var(--border);
-  border-radius: 10px;
   font-size: 0.85rem;
 }
 
@@ -582,7 +596,6 @@ textarea {
 .dev-choice button {
   flex: 1;
   padding: 0.25rem 0;
-  border-radius: 0;
   font-size: 0.8rem;
 }
 
@@ -591,11 +604,9 @@ textarea {
 }
 
 .dev-choice button:first-child {
-  border-radius: 0.5rem 0 0 0.5rem;
 }
 
 .dev-choice button:last-child {
-  border-radius: 0 0.5rem 0.5rem 0;
 }
 
 .dev-choice button[aria-pressed='true'] {
@@ -651,8 +662,6 @@ textarea {
 .garden {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow);
   overflow: hidden;
 }
 
@@ -700,7 +709,6 @@ textarea {
 
 .badge {
   padding: 0.2rem 0.6rem;
-  border-radius: 999px;
   background: var(--warn-soft);
   color: var(--warn);
   font-size: 0.8rem;
@@ -826,7 +834,6 @@ textarea {
   background: transparent;
   border: none;
   border-bottom: 3px solid transparent;
-  border-radius: 0.5rem 0.5rem 0 0;
   padding: 0.4rem 0.75rem;
   color: var(--muted);
   font-weight: 600;
@@ -846,7 +853,6 @@ textarea {
 .tab-badge {
   min-width: 1.2rem;
   padding: 0 0.4rem;
-  border-radius: 999px;
   background: var(--accent-soft);
   color: var(--accent);
   font-size: 0.75rem;
@@ -861,7 +867,6 @@ textarea {
 .alert {
   margin: 0 0 0.75rem;
   padding: 0.6rem 0.9rem;
-  border-radius: 10px;
   background: var(--warn-soft);
   color: var(--warn);
   font-weight: 600;
@@ -880,15 +885,12 @@ textarea {
   padding: 0.7rem;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow);
   text-align: left;
 }
 
 .plot-locked {
   background: transparent;
   border-style: dashed;
-  box-shadow: none;
 }
 
 .plot-head {
@@ -1056,7 +1058,6 @@ textarea {
   display: inline-block;
   margin-bottom: 0.6rem;
   padding: 0.15rem 0.6rem;
-  border-radius: 999px;
   background: var(--accent-soft);
   color: var(--accent);
   font-style: italic;
@@ -1139,7 +1140,6 @@ textarea {
   flex-direction: column;
   gap: 0.25rem;
   padding: 0.55rem 0.65rem;
-  border-radius: 10px;
   border: 1px solid var(--border);
   background: var(--surface-2);
 }
@@ -1173,7 +1173,6 @@ textarea {
   align-self: flex-start;
   padding: 0.15rem;
   border: 2px solid transparent;
-  border-radius: 8px;
   background: #8dbfe0;
 }
 
@@ -1189,7 +1188,6 @@ textarea {
   margin-right: 0.35rem;
   padding: 0;
   border-width: 1px;
-  border-radius: 4px;
   vertical-align: middle;
 }
 
@@ -1226,7 +1224,6 @@ textarea {
   gap: 0.5rem;
   align-items: flex-start;
   padding: 0.45rem 0.55rem;
-  border-radius: 10px;
   border: 1px solid var(--border);
 }
 
@@ -1256,7 +1253,6 @@ textarea {
 
 .stats div {
   padding: 0.45rem 0.55rem;
-  border-radius: 10px;
   background: var(--surface-2);
 }
 
@@ -1298,7 +1294,6 @@ textarea {
 
 .confirm {
   padding: 0.75rem;
-  border-radius: 10px;
   border: 1px solid var(--danger);
 }
 
@@ -1340,7 +1335,6 @@ textarea {
 /* ---------- Overlays ---------- */
 .offline-banner {
   padding: 0.9rem 1.1rem;
-  border-radius: var(--radius);
   border: 1px solid var(--butterfly);
   background: var(--butterfly-soft);
   text-align: left;
@@ -1362,10 +1356,8 @@ textarea {
   z-index: 20;
   max-width: min(360px, calc(100vw - 2.5rem));
   padding: 0.7rem 1rem;
-  border-radius: 10px;
   background: #24292f;
   color: #fff;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
   text-align: left;
   animation: toast-in 0.2s ease-out;
 }
@@ -1616,7 +1608,6 @@ textarea {
 
 .band-badge {
   padding: 0.1rem 0.45rem;
-  border-radius: 999px;
   font-size: 0.7rem;
   font-weight: 700;
   white-space: nowrap;
@@ -1763,7 +1754,6 @@ textarea {
   align-items: flex-start;
   padding: 0.6rem;
   border: 1px solid var(--border);
-  border-radius: var(--radius);
 }
 
 .guide-card.locked {
@@ -1846,7 +1836,6 @@ textarea {
   gap: 0.3rem;
   padding: 0.35rem 0.45rem;
   border: 1px solid var(--border);
-  border-radius: 8px;
 }
 
 .material-pair .material + .material {
@@ -1870,7 +1859,6 @@ textarea {
 .badge.hungry {
   background: var(--warn);
   color: #fff;
-  border-radius: 999px;
   padding: 0.05rem 0.5rem;
   font-size: 0.8em;
   font-weight: 700;
@@ -1887,7 +1875,6 @@ textarea {
   gap: 0 0.15rem;
   min-height: 2.5rem;
   padding: 0.4rem 0.6rem 0;
-  border-radius: 10px;
   background: linear-gradient(#2e3b26 0%, #3f5530 70%, #5c4128 100%);
 }
 
@@ -1933,7 +1920,6 @@ textarea {
 .warn {
   color: var(--warn);
   background: var(--warn-soft);
-  border-radius: 6px;
   padding: 0.2rem 0.45rem;
   margin: 0.25rem 0;
   font-weight: 600;
@@ -1990,7 +1976,6 @@ textarea {
 .deity-card {
   border: 1px solid var(--border);
   border-top: 3px solid var(--deity);
-  border-radius: var(--radius);
   padding: 0.6rem;
   display: grid;
   gap: 0.35rem;
@@ -2053,7 +2038,6 @@ textarea {
 .wonder-sprite {
   flex: none;
   padding: 0.4rem;
-  border-radius: var(--radius);
   background: linear-gradient(var(--sky-top), var(--sky-bottom));
   line-height: 0;
 }
@@ -2285,7 +2269,6 @@ textarea {
   gap: 0.75rem;
   margin: 0.5rem 0;
   padding: 0.5rem 0.7rem;
-  border-radius: var(--radius);
   background: var(--accent-soft);
 }
 
@@ -2308,7 +2291,7 @@ textarea {
 }
 
 .market-price small.up {
-  color: var(--good, #3f8f3a);
+  color: var(--good);
 }
 
 .market-price small.down {
@@ -2407,9 +2390,7 @@ textarea {
   left: auto;
   z-index: 2;
   padding: 0.1rem 0.45rem;
-  border-radius: 999px;
   background: var(--surface);
-  box-shadow: var(--shadow);
   color: var(--butterfly);
   white-space: nowrap;
   font-size: 0.9rem;
@@ -2498,7 +2479,7 @@ textarea {
 }
 
 .band-needs {
-  color: #b87510;
+  color: var(--warn);
   font-weight: 600;
 }
 
@@ -2524,8 +2505,6 @@ textarea {
   top: calc(100% + 0.3rem);
   left: 0.25rem;
   right: 0.25rem;
-  box-shadow: var(--shadow);
-  border-radius: var(--radius);
   animation: strip-in 0.2s ease-out;
 }
 
@@ -2549,7 +2528,6 @@ textarea {
   height: 2.6rem;
   padding: 0 0.75rem;
   border: 1px solid var(--border);
-  border-radius: var(--radius);
   background: linear-gradient(90deg, var(--sky-top), var(--sky-bottom));
   font-size: 0.85rem;
   font-variant-numeric: tabular-nums;
@@ -2636,14 +2614,13 @@ textarea {
 
 .rate-chip {
   padding: 0 0.35rem;
-  border-radius: 999px;
   background: color-mix(in srgb, var(--muted) 12%, transparent);
   font-weight: 600;
 }
 
 .rate-chip.up {
-  color: #2f7d32;
-  background: color-mix(in srgb, #2f7d32 14%, transparent);
+  color: var(--good);
+  background: color-mix(in srgb, var(--good) 14%, transparent);
 }
 
 .rate-chip.down {
@@ -2662,7 +2639,7 @@ textarea {
 }
 
 .outlook.is-full {
-  color: #2f7d32;
+  color: var(--good);
 }
 
 /* Each job says what it does, and what one gnome makes right now. */
@@ -2815,7 +2792,6 @@ textarea {
 .seed-pill {
   display: flex;
   border: 1px solid var(--border);
-  border-radius: 999px;
   overflow: hidden;
   background: var(--surface-2);
 }
@@ -2831,7 +2807,6 @@ textarea {
   padding: 0.3rem 0.5rem;
   line-height: 1.15;
   border: none;
-  border-radius: 0;
   background: transparent;
   font-size: 0.9rem;
   white-space: nowrap;
@@ -3002,9 +2977,7 @@ textarea {
     gap: 0.25rem;
     padding: 0.3rem;
     border: 1px solid var(--border);
-    border-radius: 1.4rem;
     background: var(--surface);
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
     animation: dock-in 0.2s ease-out;
   }
 
@@ -3023,7 +2996,6 @@ textarea {
   min-height: 2.6rem;
   padding: 0.2rem 0.4rem;
   border: none;
-  border-radius: 999px;
   background: color-mix(in srgb, var(--tone) 16%, transparent);
   font-size: 1.15rem;
   touch-action: manipulation;
@@ -3121,7 +3093,6 @@ textarea {
 .dock-chip {
   flex: none;
   padding: 0.05rem 0.45rem;
-  border-radius: 999px;
   background: var(--surface-2);
   font-size: 0.75rem;
   font-variant-numeric: tabular-nums;
@@ -3384,9 +3355,7 @@ textarea {
   gap: 0.35rem;
   padding: 0.45rem 0.6rem;
   border: 1px solid var(--butterfly);
-  border-radius: 8px;
   background: var(--surface);
-  box-shadow: var(--shadow);
   color: var(--text);
   font-size: 0.85rem;
   line-height: 1.35;
@@ -3433,7 +3402,6 @@ textarea {
   margin-bottom: 0.75rem;
   padding: 1.1rem 0.8rem 0.5rem;
   border: 1px solid var(--border);
-  border-radius: var(--radius);
   /* The ground starts at the feet of the first row of buildings. */
   background: linear-gradient(
     var(--sky-top),

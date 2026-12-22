@@ -104,6 +104,7 @@ export type GameAction =
   | { type: 'SET_NUMBER_FORMAT'; value: GameState['settings']['numberFormat'] }
   | { type: 'SET_TEXT_SIZE'; value: GameState['settings']['textSize'] }
   | { type: 'SET_THEME'; value: GameState['settings']['theme'] }
+  | { type: 'SET_FONT'; value: GameState['settings']['font'] }
   | { type: 'MARK_SAVED'; at: number }
   /** Dev tools: pass time as if you'd been away. */
   | { type: 'SKIP'; seconds: number }
@@ -619,6 +620,12 @@ export const gameReducer = (
       return {
         ...state,
         settings: { ...state.settings, theme: action.value },
+      };
+
+    case 'SET_FONT':
+      return {
+        ...state,
+        settings: { ...state.settings, font: action.value },
       };
 
     case 'SET_TEXT_SIZE':

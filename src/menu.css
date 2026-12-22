@@ -1,0 +1,346 @@
+/* The look of the menus: windows framed in chunky pixels, like the ones in
+   old console role-playing games. Parchment and wood by day, midnight blue
+   and silver by night. Loaded after App.css, which does the layout.
+
+   Frames are drawn with four offset shadows, one per side, which leaves the
+   corners notched by one pixel. Anything can recolour its own frame by
+   setting --line. */
+
+:root {
+  --px: 2px;
+  --line: var(--border);
+  --notch:
+    0 calc(-1 * var(--px)) var(--line), 0 var(--px) var(--line),
+    calc(-1 * var(--px)) 0 var(--line), var(--px) 0 var(--line);
+}
+
+/* --notch is worked out where it's used, so it picks up that --line. */
+*,
+*::before,
+*::after {
+  --notch:
+    0 calc(-1 * var(--px)) var(--line), 0 var(--px) var(--line),
+    calc(-1 * var(--px)) 0 var(--line), var(--px) 0 var(--line);
+}
+
+/* A faint checker, like a map tile, so the page isn't one flat colour. */
+body {
+  background: conic-gradient(
+      var(--tile) 25%,
+      transparent 0 50%,
+      var(--tile) 0 75%,
+      transparent 0
+    )
+    0 0 / 16px 16px var(--bg);
+  font-synthesis: none;
+}
+
+:root[data-font='nunito'] body {
+  font-family:
+    'Nunito',
+    -apple-system,
+    'Segoe UI',
+    sans-serif;
+}
+
+:root[data-font='atkinson'] body {
+  font-family:
+    'Atkinson Hyperlegible Next',
+    -apple-system,
+    'Segoe UI',
+    sans-serif;
+}
+
+:root[data-font='fredoka'] body {
+  font-family:
+    'Fredoka',
+    -apple-system,
+    'Segoe UI',
+    sans-serif;
+}
+
+:root[data-font='pixel'] body {
+  font-family: 'VT323', ui-monospace, Menlo, monospace;
+  /* Pixel fonts are drawn small for their size: match an ordinary one. */
+  font-size-adjust: 0.48;
+}
+
+/* It has one weight, so bold is a heavier pixel font instead. */
+:root[data-font='pixel']
+  :is(
+    h1,
+    h2,
+    h3,
+    b,
+    strong,
+    .subhead,
+    .tab,
+    .btn-primary,
+    .badge,
+    .band-badge,
+    .rate-chip,
+    .species,
+    .species-rate,
+    .pill-label,
+    .resource-name,
+    .resource-amount,
+    .resource-card > button,
+    .upgrade-name,
+    .chip-income,
+    .plot-blessing,
+    .release-fill,
+    .garden-strip-stats
+  ) {
+  font-family:
+    'Jersey 10',
+    -apple-system,
+    'Segoe UI',
+    sans-serif;
+  font-size-adjust: 0.52;
+}
+
+/* ---------- Windows ---------- */
+.card,
+.garden,
+.plot,
+.village-scene,
+.garden-strip,
+.garden-strip-float,
+.offline-banner,
+.gather-dock,
+.toast {
+  --line: var(--frame-dark);
+  border: var(--px) solid var(--frame);
+  box-shadow:
+    inset var(--px) var(--px) var(--frame-lit),
+    inset calc(-1 * var(--px)) calc(-1 * var(--px)) var(--frame-shade),
+    var(--notch);
+}
+
+.card,
+.plot,
+.garden-expand,
+.gather-dock {
+  background: var(--window);
+}
+
+/* The scene paints over an inset frame, so the garden goes without. */
+.garden,
+.village-scene,
+.garden-strip-float {
+  box-shadow: var(--notch);
+}
+
+.garden-strip-float .garden-strip {
+  border: 0;
+  box-shadow: none;
+}
+
+.plot-locked {
+  --line: var(--border);
+  border: 0;
+  background: transparent;
+  box-shadow: var(--notch);
+}
+
+.plot-blessed {
+  --line: var(--butterfly);
+}
+
+.toast {
+  --frame: #fff;
+  --frame-lit: transparent;
+  --frame-shade: transparent;
+  --line: #14161c;
+}
+
+/* Frames reach just outside their boxes: leave scrolling columns room. */
+.side,
+.feed {
+  padding: var(--px);
+}
+
+/* ---------- Panels inside windows ---------- */
+.resource-card,
+.upgrade,
+.achievement-grid li,
+.material-pair,
+.seed-pill,
+.chip,
+.cost-chips > span,
+.dev-tools,
+.fairy-tip,
+.alert {
+  --line: var(--border);
+  border: 0;
+  box-shadow: var(--notch);
+}
+
+.upgrade.affordable {
+  --line: var(--accent);
+}
+
+.achievement-grid .earned {
+  --line: var(--butterfly);
+}
+
+.fairy-tip {
+  --line: var(--butterfly);
+}
+
+.cost-chips {
+  gap: 0.4rem;
+}
+
+.cost-chips > .cost-short {
+  --line: color-mix(in srgb, var(--danger) 55%, var(--surface));
+}
+
+.chip-income {
+  --line: var(--butterfly);
+}
+
+/* ---------- Buttons ---------- */
+button:not(
+  .tab,
+  .pill-half,
+  .band-toggle,
+  .plot-fairy,
+  .sighting,
+  .chrysalis-ready,
+  .dock-btn
+) {
+  --line: var(--key-line);
+  border: 0;
+  box-shadow:
+    inset var(--px) var(--px) var(--key-lit),
+    inset calc(-1 * var(--px)) calc(-1 * var(--px)) var(--key-shade),
+    var(--notch);
+}
+
+button:not(
+    .tab,
+    .pill-half,
+    .band-toggle,
+    .plot-fairy,
+    .sighting,
+    .chrysalis-ready,
+    .dock-btn
+  ):active:not(:disabled) {
+  box-shadow:
+    inset var(--px) var(--px) var(--key-shade),
+    var(--notch);
+}
+
+button.btn-danger {
+  --line: var(--danger);
+}
+
+select,
+textarea {
+  --line: var(--border);
+  border: 0;
+  box-shadow: var(--notch);
+}
+
+.dev-choice button + button {
+  margin-left: var(--px);
+}
+
+/* ---------- Tabs: folders standing on a shelf ---------- */
+.tabs {
+  gap: 0.4rem;
+  padding: var(--px) var(--px) 0;
+  border-bottom: var(--px) solid var(--frame-dark);
+}
+
+.tab {
+  border: 0;
+  padding: 0.4rem 0.65rem;
+}
+
+.tab[aria-selected='true'] {
+  --line: var(--frame-dark);
+  background: var(--frame);
+  color: var(--frame-text);
+  box-shadow:
+    inset var(--px) var(--px) var(--frame-lit),
+    0 calc(-1 * var(--px)) var(--line),
+    calc(-1 * var(--px)) 0 var(--line),
+    var(--px) 0 var(--line);
+}
+
+/* ---------- Bars ---------- */
+.topbar {
+  border-bottom: var(--px) solid var(--frame-dark);
+  background: var(--window);
+  backdrop-filter: none;
+  box-shadow: 0 var(--px) var(--frame);
+}
+
+.bar {
+  --line: var(--frame-dark);
+  border: 0;
+  box-shadow: var(--notch);
+}
+
+.bar-fill {
+  box-shadow: inset 0 var(--px) rgba(255, 255, 255, 0.35);
+}
+
+/* ---------- Lettering ---------- */
+/* White on a coloured button gets a soft lift off its background. */
+.btn-primary,
+.release-fill,
+.resource-card > button {
+  text-shadow: 0 1px 1px rgba(20, 12, 30, 0.45);
+}
+
+/* ---------- Fitting the wider letters ---------- */
+.resource-card {
+  column-gap: 0.35rem;
+}
+
+.resource-card > button {
+  padding-inline: 0.45rem;
+}
+
+.resource-card .rate-chip {
+  padding-inline: 0.2rem;
+}
+
+.plot-head-rows .plot-name-row {
+  gap: 0.35rem;
+}
+
+.plot-name-row h3 {
+  min-width: 0;
+  font-size: 1rem;
+  overflow-wrap: break-word;
+}
+
+.plant-count {
+  white-space: nowrap;
+}
+
+/* Beside its button, a store's outlook has to stay short. */
+.resource-meta .outlook {
+  letter-spacing: -0.03em;
+}
+
+/* A long name beside a long badge: the badge drops below. */
+.plot-name-row:has(.band-badge) {
+  flex-wrap: wrap;
+}
+
+.plot-name-row:has(.band-badge) h3 {
+  flex: 1 1 min-content;
+}
+
+.plot-name-row .band-badge {
+  padding-inline: 0.3rem;
+}
+
+.toast {
+  box-sizing: border-box;
+}

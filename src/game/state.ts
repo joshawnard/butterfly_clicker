@@ -197,7 +197,18 @@ export interface Settings {
   collapsedBands: BandId[];
   /** Light or dark colours; auto follows the device. */
   theme: Theme;
+  /** The lettering: a web font, or `plain` for the device's own. */
+  font: Font;
 }
+
+export const FONTS = [
+  'nunito',
+  'atkinson',
+  'fredoka',
+  'pixel',
+  'plain',
+] as const;
+export type Font = (typeof FONTS)[number];
 
 export const THEMES = ['auto', 'light', 'dark'] as const;
 export type Theme = (typeof THEMES)[number];
@@ -293,6 +304,7 @@ export const createInitialState = (seed = Date.now()): GameState => ({
     textSize: 'compact',
     collapsedBands: [],
     theme: 'auto',
+    font: 'nunito',
   },
   lastSaved: null,
   offlineSummary: null,

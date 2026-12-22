@@ -12,7 +12,7 @@ import {
   totalButterflyRate,
   totalKaleidoscopes,
 } from '../game/selectors';
-import butterflyImg from '../images/blue-butterfly.png';
+import ButterflySprite from './ButterflySprite';
 import Icon from './Icon';
 import CostLabel from './CostLabel';
 import ProgressBar from './ProgressBar';
@@ -62,7 +62,7 @@ const TopBar = () => {
   return (
     <header ref={bar} className="topbar">
       <div className="brand">
-        <img src={butterflyImg} alt="blue butterfly" height={32} />
+        <ButterflySprite id="milkweed" pixel={1.5} />
         <h1>Butterfly Garden Clicker</h1>
       </div>
       <NextGoal />

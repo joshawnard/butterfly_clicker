@@ -39,6 +39,7 @@ import {
   EventsState,
   MarketState,
   TraderOrder,
+  FONTS,
   THEMES,
   createInitialState,
   emptyDevotion,
@@ -188,6 +189,9 @@ export const sanitize = (state: GameState): GameState => {
       )
         ? state.settings.textSize
         : fresh.settings.textSize,
+      font: (FONTS as readonly string[]).includes(state.settings?.font)
+        ? state.settings.font
+        : fresh.settings.font,
       theme: (THEMES as readonly string[]).includes(state.settings?.theme)
         ? state.settings.theme
         : 'auto',
