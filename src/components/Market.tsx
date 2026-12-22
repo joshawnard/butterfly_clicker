@@ -73,6 +73,13 @@ const sellLimit = (state: GameState, good: TradeGood): string => {
     : 'all the trader can pay for';
 };
 
+/** The same colour as the good's bar in the left column. */
+const goodTone = (good: TradeGood) => {
+  if (good === 'fertilizer' || good === 'water' || good === 'mushrooms')
+    return `var(--${good})`;
+  return RESOURCES[good].kind === 'raw' ? 'var(--muted)' : 'var(--accent)';
+};
+
 /** One crate on the trader's shelves: press it to trade at the counter. */
 const Crate = ({
   good,
@@ -122,7 +129,12 @@ const Crate = ({
       </span>
       <span className="crate-name">{label}</span>
       <span className="crate-have">
-        <ProgressBar value={have} max={cap} label={`${label} you have`} />
+        <ProgressBar
+          value={have}
+          max={cap}
+          tone={goodTone(good)}
+          label={`${label} you have`}
+        />
         <small>you have {fmt(Math.floor(have))}</small>
       </span>
       <span className="crate-tag">
@@ -146,6 +158,38 @@ const SHARES = [
   { share: 0.5, label: 'Half' },
   { share: 1, label: 'Max' },
 ];
+
+/** Your store of a good, with what the trade would add or take striped. */
+const StoreBar = ({
+  good,
+  change,
+}: {
+  good: TradeGood;
+  /** Positive when buying. */
+  change: number;
+}) => {
+  const { state } = useGame();
+  const have = state.resources[good];
+  const cap = resourceCap(state, good);
+  const pct = (n: number) => Math.min(100, Math.max(0, (n / cap) * 100));
+  const kept = pct(Math.min(have, have + change));
+  const after = pct(Math.max(have, have + change));
+  return (
+    <div
+      aria-label={`Your ${RESOURCES[good].label} store`}
+      aria-valuemax={cap}
+      aria-valuemin={0}
+      aria-valuenow={Math.min(have, cap)}
+      className={`bar store-bar${change < 0 ? ' store-out' : ''}`}
+      data-testid="store-bar"
+      role="meter"
+      style={{ '--tone': goodTone(good) } as React.CSSProperties}
+    >
+      <div className="bar-fill" style={{ width: `${kept}%` }} />
+      <div className="store-change" style={{ width: `${after - kept}%` }} />
+    </div>
+  );
+};
 
 /** Where every trade happens: one good, how much, and what it comes to. */
 const Counter = ({
@@ -279,6 +323,14 @@ const Counter = ({
             {Number.isFinite(cap) && <small> / {fmt(cap)}</small>}
           </dd>
         </div>
+        {Number.isFinite(cap) && (
+          <div className="counter-store">
+            <dt className="sr-only">Your store</dt>
+            <dd>
+              <StoreBar good={good} change={buying ? amount : -amount} />
+            </dd>
+          </div>
+        )}
       </dl>
 
       <button

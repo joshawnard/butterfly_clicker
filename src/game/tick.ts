@@ -74,9 +74,41 @@ export const addCapped = (
 ): number => {
   if (amount <= 0) return 0;
   const room = Math.max(0, resourceCap(state, id) - state.resources[id]);
-  const added = Math.min(amount, room);
-  state.resources[id] += added;
+  if (amount < room) {
+    state.resources[id] += amount;
+    return amount;
+  }
+  // Exactly the cap: adding the room can land a hair under, and show as one
+  // less.
+  if (room > 0) state.resources[id] = resourceCap(state, id);
+  return room;
+};
+
+/** What was made this step but didn't fit in its store. */
+type Spill = Partial<Record<ResourceId, number>>;
+
+/** Adds up to the cap, keeping note of the rest; returns what fitted. */
+const addNoting = (
+  state: GameState,
+  id: ResourceId,
+  amount: number,
+  spill: Spill
+): number => {
+  const added = addCapped(state, id, amount);
+  spill[id] = (spill[id] ?? 0) + Math.max(0, amount - added);
   return added;
+};
+
+/**
+ * Making and using happen at once, so what didn't fit a full store replaces
+ * what was used this step. Otherwise a full store would always sit a little
+ * under its cap.
+ */
+const settleSpill = (state: GameState, spill: Spill) => {
+  for (const [id, amount] of Object.entries(spill) as [ResourceId, number][]) {
+    const added = addCapped(state, id, amount);
+    if (id === 'mushrooms') state.stats.mushroomsForaged += added;
+  }
 };
 
 /**
@@ -214,22 +246,23 @@ export const buildWonder = (state: GameState, dt: number) => {
 };
 
 /** Buildings that make resources on their own (Spring Wells). */
-const runBuildings = (state: GameState, dt: number) => {
+const runBuildings = (state: GameState, dt: number, spill: Spill) => {
   for (const id of BASE_RESOURCE_IDS) {
     const made = buildingProduction(state, id);
-    if (made > 0) addCapped(state, id, made * dt);
+    if (made > 0) addNoting(state, id, made * dt, spill);
   }
 };
 
-const runJobs = (state: GameState, dt: number) => {
+const runJobs = (state: GameState, dt: number, spill: Spill) => {
   for (const job of JOB_IDS) {
     const def = JOBS[job];
     if (state.jobs[job] === 0) continue;
     if (def.produces) {
-      const made = addCapped(
+      const made = addNoting(
         state,
         def.produces.resource,
-        jobProduction(state, job) * dt
+        jobProduction(state, job) * dt,
+        spill
       );
       if (def.produces.resource === 'crystalis') {
         state.stats.crystalisEarned += made;
@@ -239,7 +272,12 @@ const runJobs = (state: GameState, dt: number) => {
       }
     }
     if (def.rawDrop) {
-      addCapped(state, def.rawDrop.resource, jobRawDrop(state, job) * dt);
+      addNoting(
+        state,
+        def.rawDrop.resource,
+        jobRawDrop(state, job) * dt,
+        spill
+      );
     }
     if (def.refines) {
       const { from, to, ratio } = def.refines;
@@ -337,11 +375,14 @@ export const advance = (
   // Away, day and night even out, so it doesn't matter when you left.
   next.averageLight = !live;
 
-  runJobs(next, dt);
-  runBuildings(next, dt);
-  applyGnomeUpkeep(next, dt);
+  const spill: Spill = {};
+  // Before the workshops, so they can refill what it uses.
   buildWonder(next, dt);
+  runJobs(next, dt, spill);
+  runBuildings(next, dt, spill);
+  applyGnomeUpkeep(next, dt);
   growPlots(next, dt, waterPlants(next, dt), rng, options.holdChrysalises);
+  settleSpill(next, spill);
   next.stats.crystalisEarned += addCapped(
     next,
     'crystalis',

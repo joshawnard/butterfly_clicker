@@ -1605,7 +1605,8 @@ textarea {
     display: none;
   }
 
-  .bar-fill {
+  .bar-fill,
+  .store-change {
     transition: none;
   }
 }
@@ -2582,6 +2583,39 @@ textarea {
   margin: 0 0 0 auto;
 }
 
+.counter-sum .counter-store dd {
+  width: 100%;
+  margin: 0.1rem 0;
+}
+
+/* Your store of the good: solid is what you'd still have after the trade,
+   striped is what would come in or go out. */
+.store-bar {
+  position: relative;
+  display: flex;
+  height: 0.85rem;
+}
+
+.store-bar .bar-fill {
+  flex: none;
+  background: var(--tone, var(--accent));
+}
+
+.store-change {
+  flex: none;
+  height: 100%;
+  background: repeating-linear-gradient(
+    -45deg,
+    color-mix(in srgb, var(--tone, var(--accent)) 75%, var(--surface)) 0 4px,
+    color-mix(in srgb, var(--tone, var(--accent)) 30%, var(--surface)) 4px 8px
+  );
+  transition: width 0.25s ease-out;
+}
+
+.store-out .store-change {
+  opacity: 0.6;
+}
+
 .counter-total {
   font-size: 1.25rem;
   font-weight: 700;
@@ -2685,27 +2719,30 @@ textarea {
   background: var(--surface);
   color: var(--butterfly);
   white-space: nowrap;
-  font-size: 0.9rem;
-  /* Long enough to read: rises, holds, then fades. */
-  animation: chrysalis-pop 2.4s ease-out forwards;
+  font-size: 1.15rem;
+  transform-origin: bottom right;
+  /* Swells slowly out of the chrysalis, holds to be read, then fades. */
+  animation: chrysalis-pop 3s ease-out forwards;
 }
 
 @keyframes chrysalis-pop {
   0% {
     opacity: 0;
-    transform: translate(0, 0.3rem);
+    transform: translate(0, -0.8rem) scale(0.5);
   }
-  10% {
+  12% {
     opacity: 1;
-    transform: translate(0, -0.6rem);
   }
-  75% {
+  38% {
+    transform: translate(0, -2rem) scale(1);
+  }
+  80% {
     opacity: 1;
-    transform: translate(0, -1rem);
+    transform: translate(0, -2.2rem) scale(1);
   }
   100% {
     opacity: 0;
-    transform: translate(0, -1.6rem);
+    transform: translate(0, -2.8rem) scale(1);
   }
 }
 

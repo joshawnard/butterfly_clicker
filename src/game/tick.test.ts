@@ -3,9 +3,11 @@ import { gameReducer } from './reducer';
 import {
   caterpillarCap,
   gardenIncome,
+  gnomeUpkeep,
   happiness,
   resourceCap,
   resourceRates,
+  storageOutlook,
 } from './selectors';
 import { makeState } from './state';
 import { advance, advanceBy } from './tick';
@@ -263,6 +265,34 @@ describe('storage caps (B9)', () => {
       jobs: { composter: 1 },
     });
     expect(advanceBy(s, 5, noEvents).resources.fertilizer).toBe(10_000);
+  });
+
+  test('a full store stays exactly full while some of it is used', () => {
+    let s = makeState({
+      resources: { mushrooms: 1e9, water: 1e9 },
+      upgrades: ['gnomeVillage'],
+      population: 60,
+      jobs: { forager: 50, waterCarrier: 10 },
+      plots: { cabbage: { unlocked: true, plants: 5 } },
+    });
+    s = {
+      ...s,
+      resources: {
+        ...s.resources,
+        mushrooms: resourceCap(s, 'mushrooms') - 0.1,
+        water: resourceCap(s, 'water') - 0.1,
+      },
+    };
+    const rates = resourceRates(s);
+    expect(gnomeUpkeep(s)).toBeGreaterThan(0);
+    expect(rates.mushrooms).toBeGreaterThan(0);
+    expect(rates.water).toBeGreaterThan(0);
+    for (let i = 0; i < 20; i++) {
+      s = advance(s, 0.25, noEvents);
+      expect(s.resources.mushrooms).toBe(resourceCap(s, 'mushrooms'));
+      expect(s.resources.water).toBe(resourceCap(s, 'water'));
+      expect(storageOutlook(s, 'mushrooms').kind).toBe('full');
+    }
   });
 
   test('storage buildings add flat steps to caps', () => {

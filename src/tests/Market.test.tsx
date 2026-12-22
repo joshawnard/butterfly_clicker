@@ -57,6 +57,26 @@ describe('<Market />', () => {
     expect(screen.getByTestId('stall-puff')).toBeInTheDocument();
   });
 
+  test("the store's bar shows what a trade would add or take", async () => {
+    const { user } = renderGame(withMarket);
+    await openTab(user, 'Market');
+    await user.click(screen.getByTestId('market-clay'));
+    const widths = () =>
+      [...screen.getByTestId('store-bar').children].map((el) =>
+        parseFloat((el as HTMLElement).style.width)
+      );
+    const full = () => widths()[0] + widths()[1];
+    await user.click(screen.getByRole('button', { name: 'Sell' }));
+    await user.click(screen.getByRole('button', { name: 'Max' }));
+    const had = full();
+    expect(had).toBeGreaterThan(0);
+    expect(widths()[0]).toBe(0);
+    await user.click(screen.getByRole('button', { name: 'Buy' }));
+    await user.click(screen.getByRole('button', { name: 'Max' }));
+    expect(widths()[0]).toBeCloseTo(had);
+    expect(full()).toBeGreaterThan(had);
+  });
+
   test('selling all of something, from the same counter', async () => {
     const { user } = renderGame(withMarket);
     await openTab(user, 'Market');
