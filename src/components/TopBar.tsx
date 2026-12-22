@@ -1,21 +1,14 @@
-import React, { useEffect, useRef } from 'react';
+import React from 'react';
 
 import { useGame } from '../useGame';
-import { RESOURCES } from '../game/config';
-import { formatDuration, formatSmallRate } from '../game/format';
-import {
-  gardenIncome,
-  gardenRoom,
-  hasUpgrade,
-  nextGoal,
-  settlementTitle,
-  totalButterflyRate,
-  totalKaleidoscopes,
-} from '../game/selectors';
+import { useHeightVar } from '../useHeightVar';
+import { formatDuration } from '../game/format';
+import { hasUpgrade, nextGoal, settlementTitle } from '../game/selectors';
+import { SETTLEMENT_SPRITES } from '../game/isoSprites';
 import ButterflySprite from './ButterflySprite';
-import Icon from './Icon';
 import CostLabel from './CostLabel';
 import ProgressBar from './ProgressBar';
+import SpriteImg from './SpriteImg';
 
 /** What you're saving for, how close it is, and how long it'll take. */
 const NextGoal = () => {
@@ -41,24 +34,21 @@ const NextGoal = () => {
   );
 };
 
-const TopBar = () => {
-  // Things that stick under the top bar need its height, which changes
-  // with the text size setting.
-  const bar = useRef<HTMLElement>(null);
-  useEffect(() => {
-    const el = bar.current;
-    if (!el || typeof ResizeObserver === 'undefined') return;
-    const observer = new ResizeObserver(() =>
-      document.documentElement.style.setProperty(
-        '--topbar-h',
-        `${el.getBoundingClientRect().height}px`
-      )
-    );
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
+/** What the village has grown into, with its own little picture. */
+const Settlement = () => {
+  const { state } = useGame();
+  if (!hasUpgrade(state, 'gnomeVillage')) return null;
+  const title = settlementTitle(state);
+  return (
+    <div className="topbar-village" title={title}>
+      <SpriteImg def={SETTLEMENT_SPRITES[title]} pixel={1.25} />
+      <span>{title}</span>
+    </div>
+  );
+};
 
-  const { state, fmt, fmtRate } = useGame();
+const TopBar = () => {
+  const bar = useHeightVar<HTMLElement>('--topbar-h');
   return (
     <header ref={bar} className="topbar">
       <div className="brand">
@@ -66,37 +56,7 @@ const TopBar = () => {
         <h1>Butterfly Garden Clicker</h1>
       </div>
       <NextGoal />
-      <div className="topbar-stats">
-        {hasUpgrade(state, 'gnomeVillage') && (
-          <span className="chip chip-title">{settlementTitle(state)}</span>
-        )}
-        <span className="chip" title="Butterfly groups, and the garden's room">
-          <Icon char="🌼" />{' '}
-          <span className="chip-num">{fmt(totalKaleidoscopes(state))}</span> /{' '}
-          {fmt(gardenRoom(state))}
-        </span>
-        <span className="chip" title="Butterflies hatching">
-          <Icon char="🦋" />{' '}
-          <span className="chip-num chip-num-rate">
-            {formatSmallRate(
-              totalButterflyRate(state),
-              state.settings.numberFormat
-            )}
-          </span>
-          /s
-        </span>
-        <span className="chip" title={RESOURCES.crystalis.label}>
-          <Icon char={RESOURCES.crystalis.icon} />{' '}
-          <span className="chip-num">{fmt(state.resources.crystalis)}</span>
-        </span>
-        <span className="chip chip-income" title="Garden income">
-          <Icon char={RESOURCES.crystalis.icon} />{' '}
-          <span className="chip-num chip-num-rate">
-            {fmtRate(gardenIncome(state))}
-          </span>
-          /s
-        </span>
-      </div>
+      <Settlement />
     </header>
   );
 };

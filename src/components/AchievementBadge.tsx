@@ -12,11 +12,8 @@ import { FLOWER_SPRITES } from '../game/flowerSprites';
 import { ICON_SPRITES } from '../game/iconSprites';
 import { MUSHROOM_SPRITES } from '../game/mushroomSprites';
 import { PLANT_SPRITES, PlantSpriteDef } from '../game/plantSprites';
-import {
-  BUILDING_SPRITES,
-  GNOME_SPRITES,
-  IDLE_GNOME,
-} from '../game/villageSprites';
+import { BUILDING_SPRITES } from '../game/isoSprites';
+import { GNOME_SPRITES, IDLE_GNOME } from '../game/villageSprites';
 import ButterflySprite from './ButterflySprite';
 import SpriteImg from './SpriteImg';
 

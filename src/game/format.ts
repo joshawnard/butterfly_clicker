@@ -94,10 +94,20 @@ export const formatRate = (value: number): string => {
 
 export const formatDuration = (seconds: number): string => {
   const s = Math.floor(seconds);
-  const h = Math.floor(s / 3600);
+  const d = Math.floor(s / 86_400);
+  const h = Math.floor((s % 86_400) / 3600);
   const m = Math.floor((s % 3600) / 60);
   const rest = s % 60;
+  if (d > 0) return `${d.toLocaleString('en-US')}d ${h}h`;
   if (h > 0) return `${h}h ${m}m`;
   if (m > 0) return `${m}m ${rest}s`;
   return `${rest}s`;
+};
+
+/** The same in one unit, for tight spots: "40s", "28m", "5h", "3d". */
+export const formatShortDuration = (seconds: number): string => {
+  if (seconds < 60) return `${Math.max(1, Math.floor(seconds))}s`;
+  if (seconds < 3600) return `${Math.floor(seconds / 60)}m`;
+  if (seconds < 86_400) return `${Math.floor(seconds / 3600)}h`;
+  return `${Math.floor(seconds / 86_400).toLocaleString('en-US')}d`;
 };

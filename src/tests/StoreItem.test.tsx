@@ -73,7 +73,9 @@ describe('<Store /> upgrades', () => {
       resources: { crystalis: 400 },
       plots: { cabbage: { unlocked: true } },
     });
-    expect(screen.getByText(/Each click gathers 1 Nectar/)).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Gather Nectar' })
+    ).toHaveTextContent('+1');
 
     await openTab(user, 'Upgrades');
     expect(screen.getByTestId('upgrade-sturdyGloves')).toHaveClass(
@@ -81,7 +83,9 @@ describe('<Store /> upgrades', () => {
     );
     await user.click(screen.getByRole('button', { name: 'Buy Sturdy Gloves' }));
 
-    expect(screen.getByText(/Each click gathers 2 Nectar/)).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Gather Nectar' })
+    ).toHaveTextContent('+2');
     expect(
       screen.queryByTestId('upgrade-sturdyGloves')
     ).not.toBeInTheDocument();

@@ -49,6 +49,7 @@ import {
   WONDER,
   UpgradeId,
 } from './config';
+import { Light, lightEffects, phaseAt } from './daynight';
 import {
   Modifier,
   applyModifier,
@@ -70,6 +71,10 @@ export const achievementBonus = (state: GameState): number =>
     (sum, id) => sum + (ACHIEVEMENTS[id]?.bonus ?? 0),
     0
   );
+
+/** The part of the day whose effects apply. */
+export const lightOf = (state: GameState): Light =>
+  state.averageLight ? 'average' : phaseAt(state.clock).phase;
 
 export const activeEffects = (state: GameState): Effect[] => {
   const effects: Effect[] = [];
@@ -99,6 +104,7 @@ export const activeEffects = (state: GameState): Effect[] => {
   if (state.devotion.deity) {
     effects.push(...DEITY_KINDS[state.devotion.deity].blessingEffects);
   }
+  effects.push(...lightEffects(lightOf(state)));
   return effects;
 };
 
@@ -122,6 +128,7 @@ const effectInputs = (state: GameState) => [
   state.events.active,
   state.buffs,
   state.devotion.deity,
+  lightOf(state),
 ];
 const modifierCache = new WeakMap<
   object,
@@ -433,11 +440,11 @@ export const plotsNeedingYou = (state: GameState): number =>
     .length;
 
 /** Groups Release all would release now, across every plot. */
-export const releasableGroups = (state: GameState): number => {
+export const releasableGroups = (state: GameState, band?: BandId): number => {
   let groups = 0;
   for (const id of PLOT_IDS) {
     const p = state.plots[id];
-    if (!p.unlocked) continue;
+    if (!p.unlocked || (band && PLOTS[id].band !== band)) continue;
     let have = Math.floor(p.butterflies);
     let k = p.kaleidoscopes;
     for (let guard = 0; guard < 1_000; guard++) {
@@ -458,8 +465,9 @@ export const releasableGroups = (state: GameState): number => {
 };
 
 /** Rarer species' chrysalises hang longer before they open. */
-export const emergeRate = (_state: GameState, plot?: PlotId): number =>
-  GROWTH.emergeRate * (plot ? PLOTS[plot].rarity : 1);
+export const emergeRate = (state: GameState, plot?: PlotId): number =>
+  modified(state, 'emergeRate', GROWTH.emergeRate) *
+  (plot ? PLOTS[plot].rarity : 1);
 
 /** Butterflies a plot's chrysalises open into per second right now. */
 export const butterflyRate = (state: GameState, plot: PlotId): number =>

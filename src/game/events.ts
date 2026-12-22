@@ -14,6 +14,7 @@ import {
   RESOURCES,
   ResourceId,
 } from './config';
+import { eventLikelihood, phaseAt } from './daynight';
 import { formatNumber } from './format';
 import { pushLog } from './log';
 import { Rng } from './rng';
@@ -69,6 +70,17 @@ export const windfall = (state: GameState, id: ResourceId): number => {
   );
 };
 
+/** Starts a timed event's effects (mutates). */
+const begin = (state: GameState, id: EventId) => {
+  state.events = {
+    ...state.events,
+    active: [
+      ...state.events.active,
+      { id, remaining: EVENTS[id].durationSec ?? 0 },
+    ],
+  };
+};
+
 /** Raw goods your gnomes know how to find: what a magpie might bring. */
 const knownRawGoods = (state: GameState): ResourceId[] =>
   JOB_IDS.map((job) => JOBS[job].rawDrop)
@@ -100,6 +112,10 @@ export const EVENT_ELIGIBLE: Record<EventId, (s: GameState) => boolean> = {
   fairyGift: (s) => plantedPlots(s).length >= 2,
   fairyDust: (s) => plantedPlots(s).length >= 2,
   fairyBloom: (s) => PLOT_IDS.filter((id) => releasedFrom(s, id)).length >= 2,
+  goldenNoon: (s) => s.devotion.deity === 'sun',
+  risingSpring: (s) => s.devotion.deity === 'water',
+  turningSoil: (s) => s.devotion.deity === 'earth',
+  midnightFeast: (s) => s.devotion.deity === 'fungi',
 };
 
 /**
@@ -198,11 +214,13 @@ export const TARGETED_EVENTS: readonly EventId[] = [
   'fairyBloom',
 ];
 
-/** Whether an event has anything to act on, however unlikely it'd be. */
+/** Whether an event has anything to act on, however unlikely it'd be. A
+ *  deity's needs nothing, so the dev tools can try them all. */
 export const canTrigger = (state: GameState, id: EventId): boolean =>
-  TARGETED_EVENTS.includes(id)
+  EVENTS[id].deity !== undefined ||
+  (TARGETED_EVENTS.includes(id)
     ? plantedPlots(state).length > 0
-    : EVENT_ELIGIBLE[id](state);
+    : EVENT_ELIGIBLE[id](state));
 
 /**
  * Applies an event's immediate effect and logs it (mutates). `plot` sends it
@@ -286,10 +304,7 @@ export const applyEvent = (
     }
     case 'festival': {
       const duration = EVENTS.festival.durationSec ?? 0;
-      state.events = {
-        ...state.events,
-        active: [...state.events.active, { id, remaining: duration }],
-      };
+      begin(state, id);
       pushLog(
         state,
         'event',
@@ -402,6 +417,56 @@ export const applyEvent = (
       );
       break;
     }
+    case 'goldenNoon':
+      begin(state, id);
+      pushLog(
+        state,
+        'event',
+        '✨ Aurelia spread her wings: Golden Noon! Garden income ×2 for a minute.'
+      );
+      break;
+    case 'risingSpring': {
+      const added = addUpToCap(state, 'water', resourceCap(state, 'water'));
+      begin(state, id);
+      pushLog(
+        state,
+        'event',
+        `✨ A spring rose where Rillwen stood: +${formatNumber(added)} water, and plants drink half as much for 3 minutes.`
+      );
+      break;
+    }
+    case 'turningSoil': {
+      const added = addUpToCap(
+        state,
+        'fertilizer',
+        windfall(state, 'fertilizer') * EVENT_TUNING.deityWindfalls
+      );
+      begin(state, id);
+      pushLog(
+        state,
+        'event',
+        `✨ Old Mother Loam turned the soil: +${formatNumber(added)} fertilizer, and caterpillars appear twice as fast for 3 minutes.`
+      );
+      break;
+    }
+    case 'midnightFeast': {
+      const added = addUpToCap(
+        state,
+        'mushrooms',
+        windfall(state, 'mushrooms') * EVENT_TUNING.deityWindfalls
+      );
+      state.stats = {
+        ...state.stats,
+        mushroomsForaged: state.stats.mushroomsForaged + added,
+      };
+      begin(state, id);
+      pushLog(
+        state,
+        'event',
+        `✨ Sporrick threw a feast: +${formatNumber(added)} mushrooms, and every gnome but the Foragers works 50% faster for 2 minutes.`
+      );
+      break;
+    }
   }
   state.stats = { ...state.stats, eventsSeen: state.stats.eventsSeen + 1 };
   state.events = {
@@ -410,20 +475,29 @@ export const applyEvent = (
   };
 };
 
+/** An event's weight at this time of day. */
+const weightNow = (state: GameState, id: EventId): number =>
+  EVENTS[id].weight * eventLikelihood(id, phaseAt(state.clock).phase);
+
 export const eligibleEvents = (state: GameState): EventId[] =>
   EVENT_IDS.filter(
     (id) =>
       (state.events.cooldowns[id] ?? 0) <= 0 &&
       !state.events.active.some((a) => a.id === id) &&
+      weightNow(state, id) > 0 &&
       EVENT_ELIGIBLE[id](state)
   );
 
 /** Weighted pick; `roll` is in [0, 1). */
-export const pickEvent = (ids: EventId[], roll: number): EventId => {
-  const total = ids.reduce((sum, id) => sum + EVENTS[id].weight, 0);
+export const pickEvent = (
+  ids: EventId[],
+  roll: number,
+  weight = (id: EventId) => EVENTS[id].weight
+): EventId => {
+  const total = ids.reduce((sum, id) => sum + weight(id), 0);
   let target = roll * total;
   for (const id of ids) {
-    target -= EVENTS[id].weight;
+    target -= weight(id);
     if (target < 0) return id;
   }
   return ids[ids.length - 1];
@@ -462,5 +536,6 @@ export const updateEvents = (
   if (rng.next() >= EVENT_ROLL.chance) return;
   const options = eligibleEvents(state);
   if (options.length === 0) return;
-  applyEvent(state, pickEvent(options, rng.next()), rng);
+  const id = pickEvent(options, rng.next(), (e) => weightNow(state, e));
+  applyEvent(state, id, rng);
 };

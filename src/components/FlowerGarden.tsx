@@ -2,7 +2,9 @@ import React from 'react';
 
 import { useGame } from '../useGame';
 import { BUFFS, EVENTS, PLOTS, PLOT_IDS, PlotId } from '../game/config';
-import { formatDuration, formatSmallRate } from '../game/format';
+import { formatDuration } from '../game/format';
+import { phaseAt } from '../game/daynight';
+import { gardenGnomes, rowRise } from '../game/decor';
 import type { PlantSpriteDef } from '../game/plantSprites';
 import {
   MAX_SCENE,
@@ -19,28 +21,38 @@ import {
 import { Season, seasonOf } from '../game/season';
 import {
   eventLabel,
-  gardenIncome,
   canAfford,
   gardenRoom,
   nextExpansion,
   totalKaleidoscopes,
   speciesIncome,
-  totalButterflyRate,
+  wonderProgress,
 } from '../game/selectors';
+import { wingHabit } from '../game/wings';
 import Icon, { IconText } from './Icon';
 import ButterflySprite from './ButterflySprite';
 import CostLabel from './CostLabel';
+import DayBadge from './DayBadge';
+import DaySky from './DaySky';
 import Falling from './Falling';
+import Fireflies from './Fireflies';
+import GardenDeity from './GardenDeity';
 import GardenGround from './GardenGround';
 import GardenSwarm from './GardenSwarm';
 import Visitors from './Visitors';
+import WonderSprite from './WonderSprite';
 
-/** Deterministic spread so butterflies don't jump around on re-render. */
-const spot = (i: number): React.CSSProperties => ({
+/** Deterministic spread so butterflies don't jump around on re-render.
+ *  Resting ones settle low, among the flowers, and stay put. */
+const spot = (i: number, night: boolean): React.CSSProperties => ({
   left: `${(i * 37 + 7) % 92}%`,
-  top: `${(i * 53 + 11) % 70}%`,
-  animationDelay: `${-((i * 0.7) % 6)}s`,
-  animationDuration: `${5 + (i % 4)}s`,
+  ...(wingHabit(i, night).resting
+    ? { top: `${72 + ((i * 53) % 24)}%`, animation: 'none' }
+    : {
+        top: `${(i * 53 + 11) % 66}%`,
+        animationDelay: `${-((i * 1.7) % 12)}s`,
+        animationDuration: `${11 + (i % 5) * 1.5}s`,
+      }),
 });
 
 /** What drifts through the sky in each season; summer is clear. */
@@ -82,7 +94,7 @@ const ExpandGarden = () => {
 };
 
 const FlowerGarden = () => {
-  const { state, fmt, fmtRate } = useGame();
+  const { state, fmt } = useGame();
   const groups = PLOT_IDS.filter((id) => state.plots[id].kaleidoscopes > 0);
   const counts: [PlotId, number][] = groups.map((id) => [
     id,
@@ -94,7 +106,12 @@ const FlowerGarden = () => {
   const total = counts.reduce((n, [, c]) => n + c, 0);
   const swarmSize = sceneCount(total) - MAX_SPRITES;
   const room = gardenRoom(state);
-  const season = seasonOf(new Date());
+  const { phase } = phaseAt(state.clock);
+  const night = phase === 'night';
+  const { deity } = state.devotion;
+  const wonder = wonderProgress(state);
+  const today = new Date();
+  const season = seasonOf(today);
   const drift = DRIFT[season];
   // Only changes when releases change, so the swarm keeps flying smoothly.
   const swarmKey =
@@ -109,10 +126,21 @@ const FlowerGarden = () => {
         style={
           {
             '--fill': Math.max(0, swarmSize) / (MAX_SCENE - MAX_SPRITES),
+            '--horizon': `${1.6 + rowRise(state.gardenExpansions)}rem`,
             '--grown': Math.min(state.gardenExpansions, GROUND_SPRITES.length),
           } as React.CSSProperties
         }
       >
+        <DaySky />
+        {deity && wonder > 0 && (
+          <div
+            aria-hidden
+            className="garden-wonder"
+            data-testid="garden-wonder"
+          >
+            <WonderSprite deity={deity} pixel={3} progress={wonder} />
+          </div>
+        )}
         {drift && (
           <Falling
             className="season-drift"
@@ -123,25 +151,9 @@ const FlowerGarden = () => {
           />
         )}
         <div className="garden-head">
-          <div>
-            <h2>Flower Garden</h2>
-            <div className="garden-income">
-              Garden income <strong>{fmtRate(gardenIncome(state))}</strong>{' '}
-              Nectar/s
-              <span className="garden-hatching" data-testid="garden-hatching">
-                {' · '}Hatching{' '}
-                <strong>
-                  {formatSmallRate(
-                    totalButterflyRate(state),
-                    state.settings.numberFormat
-                  )}
-                </strong>{' '}
-                <Icon char="🦋" />
-                /s
-              </span>
-            </div>
-          </div>
+          <h2 className="sr-only">Flower Garden</h2>
           <div className="garden-events">
+            <DayBadge />
             {total > room && (
               <span
                 className="badge badge-crowded"
@@ -172,25 +184,32 @@ const FlowerGarden = () => {
             ))}
           </div>
         </div>
+        <GardenDeity />
         <div className="garden-sky">
-          {swarmKey && <GardenSwarm ids={swarmKey} />}
+          {swarmKey && <GardenSwarm ids={swarmKey} night={night} />}
           <div aria-hidden>
             {sprites.map((id, i) => (
-              <span key={i} className="sprite" style={spot(i)}>
+              <span key={i} className="sprite" style={spot(i, night)}>
                 <ButterflySprite
                   id={id}
                   animate
+                  night={night}
                   pixel={1.5}
-                  style={{ animationDelay: `${-((i * 0.13) % 0.5)}s` }}
+                  seed={i}
                 />
               </span>
             ))}
           </div>
         </div>
         <GardenGround
+          day={Math.floor(today.getTime() / 86_400_000)}
           expansions={state.gardenExpansions}
+          gnomes={gardenGnomes(state).join(',')}
+          night={night}
+          seed={state.gardenSeed}
           upgrades={state.upgrades}
         />
+        {phase !== 'day' && <Fireflies />}
         <Visitors />
       </div>
 

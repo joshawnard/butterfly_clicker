@@ -1,65 +1,15 @@
-import React, { useState } from 'react';
+import React from 'react';
 
 import { useGame } from '../useGame';
 import { BANDS, PLOTS, PLOT_IDS, PlotId } from '../game/config';
 import { formatSmallRate } from '../game/format';
-import {
-  butterflyRate,
-  plotAttention,
-  releasableGroups,
-} from '../game/selectors';
-import Icon, { IconText } from './Icon';
+import { butterflyRate, plotAttention } from '../game/selectors';
+import Icon from './Icon';
 import Plot from './Plot';
+import ReleaseAllButton from './ReleaseAllButton';
 
 /** Locked species shown ahead of you; the rest stay a mystery. */
 export const LOCKED_PREVIEW = 2;
-
-let popSeq = 0;
-
-/** Cards or rows, and Release all. */
-const Toolbar = () => {
-  const { state, dispatch, fmt } = useGame();
-  const [pops, setPops] = useState<{ key: number; text: string }[]>([]);
-  const groups = releasableGroups(state);
-
-  const releaseAll = () => {
-    dispatch({ type: 'RELEASE_ALL' });
-    setPops((p) => [
-      ...p.slice(-2),
-      { key: ++popSeq, text: `+${fmt(groups)} 🦋` },
-    ]);
-  };
-
-  return (
-    <div className="plots-toolbar">
-      <span className="release-all-wrap">
-        <button
-          className="btn-primary release-btn"
-          data-testid="release-all"
-          disabled={groups === 0}
-          onClick={releaseAll}
-          type="button"
-        >
-          <Icon char="🦋" /> Release all
-          {groups > 0 &&
-            ` (${fmt(groups)} ${groups === 1 ? 'group' : 'groups'})`}
-        </button>
-        {pops.map(({ key, text }) => (
-          <span
-            key={key}
-            className="pop release-all-pop"
-            aria-hidden
-            onAnimationEnd={() =>
-              setPops((p) => p.filter((pop) => pop.key !== key))
-            }
-          >
-            <IconText text={text} />
-          </span>
-        ))}
-      </span>
-    </div>
-  );
-};
 
 const Plots = () => {
   const { state, dispatch } = useGame();
@@ -78,7 +28,9 @@ const Plots = () => {
           growing.
         </p>
       )}
-      <Toolbar />
+      <div className="plots-toolbar">
+        <ReleaseAllButton />
+      </div>
       {BANDS.map((band) => {
         const inBand = visible.filter((id) => PLOTS[id].band === band.id);
         if (inBand.length === 0) return null;

@@ -11,6 +11,7 @@ import {
   UPGRADE_IDS,
   POLLINATOR_BONUS,
 } from './config';
+import { SUNRISE } from './daynight';
 import { MILESTONE_CHECKS, checkAchievements, isEarned } from './achievements';
 import {
   EVENT_ELIGIBLE,
@@ -475,6 +476,7 @@ describe('random events', () => {
     let s = fire(busy(), 'festival');
     expect(gardenIncome(s)).toBeCloseTo(1 * 1.5);
     s = advanceBy(s, 61, { events: false });
+    s = { ...s, clock: SUNRISE };
     expect(s.events.active).toEqual([]);
     expect(gardenIncome(s)).toBeCloseTo(1 + achievementBonus(s));
   });

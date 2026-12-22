@@ -446,6 +446,8 @@ export const GNOME_UPKEEP = {
   leaveEverySec: 5,
 };
 
+/** A daily player has about 140 gnomes after two days and 190 after twenty,
+ *  so the Empire is something to reach for at the very end. */
 export const SETTLEMENT_TITLES: { minPopulation: number; title: string }[] = [
   { minPopulation: 0, title: 'Empty Glade' },
   { minPopulation: 1, title: 'Gnome Camp' },
@@ -453,6 +455,8 @@ export const SETTLEMENT_TITLES: { minPopulation: number; title: string }[] = [
   { minPopulation: 15, title: 'Village' },
   { minPopulation: 40, title: 'Town' },
   { minPopulation: 100, title: 'Gnome City' },
+  { minPopulation: 150, title: 'Gnome Kingdom' },
+  { minPopulation: 200, title: 'Gnome Empire' },
 ];
 
 // ----------------------------------------------------------------- effects
@@ -468,6 +472,8 @@ export type EffectTarget =
   | 'caterpillarSpawn'
   | 'caterpillarCapPerPlant'
   | 'hatchRate'
+  /** How fast chrysalises open by themselves. */
+  | 'emergeRate'
   | 'happiness'
   | 'gnomeUpkeep'
   | 'hireMushrooms'
@@ -2584,6 +2590,11 @@ export const EVENT_IDS = [
   'fairyGift',
   'fairyDust',
   'fairyBloom',
+  // One for each deity, only while you follow them.
+  'goldenNoon',
+  'risingSpring',
+  'turningSoil',
+  'midnightFeast',
 ] as const;
 export type EventId = (typeof EVENT_IDS)[number];
 
@@ -2597,9 +2608,11 @@ export interface EventDef {
   effects?: Effect[];
   /** Blessings land on one plot, and add these while active. */
   plotEffects?: (plot: PlotId) => Effect[];
+  /** Only happens while you follow this deity. */
+  deity?: DeityId;
   /** What a blessing does, for the plot's badge. */
   blessing?: string;
-  /** The same in a sentence, for when you point at the fairy. */
+  /** The same in a sentence, for when you point at the fairy or deity. */
   blessingHint?: string;
 }
 
@@ -2690,7 +2703,58 @@ export const EVENTS: Record<EventId, EventDef> = {
     blessingHint: "This plot's butterflies earn 3 times the Nectar.",
     plotEffects: (plot) => [mult(`income.${plot}`, 2)],
   },
+  goldenNoon: {
+    id: 'goldenNoon',
+    label: 'Golden Noon',
+    deity: 'sun',
+    weight: 2,
+    cooldownSec: 900,
+    durationSec: 60,
+    blessingHint: 'Garden income doubles for a minute. By day only.',
+    effects: [mult('gardenIncome', 1)],
+  },
+  risingSpring: {
+    id: 'risingSpring',
+    label: 'Rising Spring',
+    deity: 'water',
+    weight: 2,
+    cooldownSec: 900,
+    durationSec: 180,
+    blessingHint:
+      'Your water store fills up, and plants drink half as much for 3 minutes.',
+    effects: [mult('plantWaterUse', -0.5)],
+  },
+  turningSoil: {
+    id: 'turningSoil',
+    label: 'Turning Soil',
+    deity: 'earth',
+    weight: 2,
+    cooldownSec: 900,
+    durationSec: 180,
+    blessingHint:
+      'A heap of fertilizer, and caterpillars appear twice as fast for 3 minutes.',
+    effects: [mult('caterpillarSpawn', 1)],
+  },
+  midnightFeast: {
+    id: 'midnightFeast',
+    label: 'Midnight Feast',
+    deity: 'fungi',
+    weight: 2,
+    cooldownSec: 900,
+    durationSec: 120,
+    blessingHint:
+      'A pile of mushrooms, and every gnome but the Foragers works 50% faster for 2 minutes. Likelier at night.',
+    // Not Foragers: a short boost would make it look as if you need fewer,
+    // and the gnomes would go hungry once it ends.
+    effects: JOB_IDS.filter(
+      (id) => !['forager', 'gardener', 'guardian'].includes(id)
+    ).map((id) => mult(`job.${id}`, 0.5)),
+  },
 };
+
+/** The event a deity brings. */
+export const deityEvent = (deity: DeityId): EventId =>
+  EVENT_IDS.find((id) => EVENTS[id].deity === deity)!;
 
 export const EVENT_TUNING = {
   /** Aphids hit this many planted plots and kill this share of their plants. */
@@ -2723,8 +2787,76 @@ export const EVENT_TUNING = {
   maxProtection: 0.9,
   /** At full cover, defenders turn away this share of raids before they land. */
   maxRepel: 0.5,
+  /** Loam and Sporrick bring this many windfalls at once. */
+  deityWindfalls: 2,
   crystalVeinSeconds: 30,
   crystalVeinMinimum: 50,
+};
+
+// ----------------------------------------------------------- day and night
+
+/** In the order they come round. */
+export const DAY_PHASES = ['day', 'dusk', 'night', 'dawn'] as const;
+export type DayPhase = (typeof DAY_PHASES)[number];
+
+export interface DayPhaseDef {
+  label: string;
+  seconds: number;
+  effects: Effect[];
+  /** Events more or less likely than usual now; 0 never happen. */
+  events?: Partial<Record<EventId, number>>;
+  /** What's different, for the player. */
+  notes: string[];
+}
+
+export const DAY_NIGHT: Record<DayPhase, DayPhaseDef> = {
+  day: {
+    label: 'Day',
+    seconds: 420,
+    effects: [mult('gardenIncome', 0.1)],
+    notes: [
+      'Butterflies are busy: garden income +10%',
+      'Songbirds and wasps are about',
+    ],
+  },
+  dusk: {
+    label: 'Dusk',
+    seconds: 30,
+    effects: [],
+    notes: ['Butterflies are settling down for the night'],
+  },
+  night: {
+    label: 'Night',
+    seconds: 240,
+    effects: [
+      mult('gardenIncome', -0.1),
+      mult('emergeRate', 0.15),
+      mult('plantWaterUse', -0.25),
+      mult('job.forager', 0.25),
+    ],
+    events: {
+      waspRaid: 0,
+      songbird: 0,
+      fairyGift: 3,
+      fairyDust: 3,
+      fairyBloom: 3,
+      goldenNoon: 0,
+      midnightFeast: 3,
+    },
+    notes: [
+      'Most butterflies rest: garden income −10%',
+      'Chrysalises hatch 15% faster',
+      'Dew falls: plants drink 25% less',
+      'Foragers find 25% more',
+      'Fairies visit more often, and wasps sleep',
+    ],
+  },
+  dawn: {
+    label: 'Dawn',
+    seconds: 30,
+    effects: [],
+    notes: ['Butterflies are waking up'],
+  },
 };
 
 // -------------------------------------------------------------------- misc

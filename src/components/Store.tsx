@@ -145,7 +145,9 @@ const Store = () => {
         </label>
       </div>
       {available.length === 0 && (
-        <p className="hint">Nothing to buy yet. Keep growing your garden.</p>
+        <p className="hint">
+          Nothing to buy right now. New upgrades turn up as your garden grows.
+        </p>
       )}
       {available.length > 0 && upgrades.length === 0 && (
         <p className="hint">Nothing affordable right now.</p>

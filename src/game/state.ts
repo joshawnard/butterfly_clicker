@@ -19,6 +19,7 @@ import {
   STARTING_RESOURCES,
   UpgradeId,
 } from './config';
+import { SUNRISE } from './daynight';
 import { DeityId } from './deities';
 import { BandId } from './species';
 
@@ -190,7 +191,12 @@ export interface OfflineSummary {
 export const TEXT_SIZES = ['compact', 'normal', 'large', 'xlarge'] as const;
 export type TextSize = (typeof TEXT_SIZES)[number];
 
+/** How the Garden tab draws your plots: a card each, or beds in a meadow. */
+export const GARDEN_LOOKS = ['cards', 'meadow'] as const;
+export type GardenLook = (typeof GARDEN_LOOKS)[number];
+
 export interface Settings {
+  gardenLook: GardenLook;
   numberFormat: 'short' | 'full';
   textSize: TextSize;
   /** Bands of species folded to a one-line summary. */
@@ -229,6 +235,8 @@ export interface GameState {
   log: LogEntry[];
   logSeq: number;
   rngSeed: number;
+  /** Lays out the garden's boulders and decorations; never changes. */
+  gardenSeed: number;
   /** The last raw good a mine click turned up; `seq` changes per find. */
   lastFind: {
     from: BaseResourceId;
@@ -238,6 +246,10 @@ export interface GameState {
   } | null;
   /** True while plots are short of water, so the warning is logged once. */
   dry: boolean;
+  /** Time of day in the garden, in seconds (see daynight.ts). */
+  clock: number;
+  /** True only while catching up on time away, which uses a day's average. */
+  averageLight: boolean;
   hunger: HungerState;
   devotion: DevotionState;
   market: MarketState;
@@ -294,7 +306,10 @@ export const createInitialState = (seed = Date.now()): GameState => ({
   log: [],
   logSeq: 0,
   rngSeed: seed >>> 0,
+  gardenSeed: seed >>> 0,
   dry: false,
+  clock: SUNRISE,
+  averageLight: false,
   hunger: fedHunger(),
   devotion: emptyDevotion(),
   market: emptyMarket(),
@@ -304,7 +319,8 @@ export const createInitialState = (seed = Date.now()): GameState => ({
     textSize: 'compact',
     collapsedBands: [],
     theme: 'auto',
-    font: 'nunito',
+    font: 'plain',
+    gardenLook: 'meadow',
   },
   lastSaved: null,
   offlineSummary: null,

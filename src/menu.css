@@ -88,8 +88,7 @@ body {
     .upgrade-name,
     .chip-income,
     .plot-blessing,
-    .release-fill,
-    .garden-strip-stats
+    .release-fill
   ) {
   font-family:
     'Jersey 10',
@@ -104,8 +103,6 @@ body {
 .garden,
 .plot,
 .village-scene,
-.garden-strip,
-.garden-strip-float,
 .offline-banner,
 .gather-dock,
 .toast {
@@ -126,14 +123,8 @@ body {
 
 /* The scene paints over an inset frame, so the garden goes without. */
 .garden,
-.village-scene,
-.garden-strip-float {
+.village-scene {
   box-shadow: var(--notch);
-}
-
-.garden-strip-float .garden-strip {
-  border: 0;
-  box-shadow: none;
 }
 
 .plot-locked {
@@ -205,7 +196,9 @@ button:not(
   .tab,
   .pill-half,
   .band-toggle,
+  .bed-pick,
   .plot-fairy,
+  .garden-deity,
   .sighting,
   .chrysalis-ready,
   .dock-btn
@@ -222,7 +215,9 @@ button:not(
     .tab,
     .pill-half,
     .band-toggle,
+    .bed-pick,
     .plot-fairy,
+    .garden-deity,
     .sighting,
     .chrysalis-ready,
     .dock-btn

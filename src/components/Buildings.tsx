@@ -3,7 +3,7 @@ import React from 'react';
 import { useGame } from '../useGame';
 import { BUILDINGS, BuildingDef, BuildingId } from '../game/config';
 import { availableBuildings, buildingCost, canAfford } from '../game/selectors';
-import { BUILDING_SPRITES } from '../game/villageSprites';
+import { BUILDING_SPRITES } from '../game/isoSprites';
 import CostLabel from './CostLabel';
 import SpriteImg from './SpriteImg';
 
@@ -22,7 +22,9 @@ const BuildingRow = ({ id }: { id: BuildingId }) => {
     <tr data-testid={`building-${id}`}>
       <td>
         <div className="with-sprite">
-          <SpriteImg def={BUILDING_SPRITES[id]} />
+          <span className="building-sprite">
+            <SpriteImg def={BUILDING_SPRITES[id]} />
+          </span>
           <div>
             <div>
               {def.label} <small>×{state.buildings[id]}</small>

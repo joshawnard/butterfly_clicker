@@ -24,12 +24,32 @@ describe('sprites around the game', () => {
     });
     await openTab(user, 'Village');
     const scene = screen.getByTestId('village-scene');
-    expect(scene.querySelectorAll('[data-building=gnomeHut]')).toHaveLength(2);
+    expect(scene.querySelectorAll('[data-building=gnomeHut]')).toHaveLength(8);
     expect(scene.querySelectorAll('[data-building=springWell]')).toHaveLength(
-      1
+      8
     );
-    expect(scene.querySelectorAll('[data-gnome^=forager]')).toHaveLength(2);
-    expect(scene.querySelectorAll('[data-gnome^=idle]')).toHaveLength(1);
+    expect(scene.querySelectorAll('[data-gnome^=forager]')).toHaveLength(4);
+    expect(scene.querySelectorAll('[data-gnome^=idle]')).toHaveLength(2);
+  });
+
+  test('a building hops up each time you build one', async () => {
+    const { user } = renderGame({
+      upgrades: ['gnomeVillage'],
+      resources: { crystalis: 1e6 },
+      buildings: { leafTent: 2 },
+    });
+    await openTab(user, 'Village');
+    const scene = screen.getByTestId('village-scene');
+    expect(scene.querySelector('.village-new')).toBeNull();
+    const build = screen.getByRole('button', { name: 'Build Leaf Tent' });
+    await user.click(build);
+    expect(scene.querySelectorAll('[data-building=leafTent]')).toHaveLength(3);
+    const third = scene.querySelector('.village-new');
+    expect(third).toHaveAttribute('data-building', 'leafTent');
+    // The fourth isn't drawn, but building it still shows.
+    await user.click(build);
+    expect(scene.querySelectorAll('.village-new')).toHaveLength(1);
+    expect(scene.querySelector('.village-new')).not.toBe(third);
   });
 
   test('a fairy stays over a plot while she blesses it', () => {

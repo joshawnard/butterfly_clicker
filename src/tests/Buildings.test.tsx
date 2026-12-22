@@ -1,5 +1,7 @@
 import { screen, within } from '@testing-library/react';
 
+import { availableUpgrades } from '../game/selectors';
+import { makeState } from '../game/state';
 import { openTab, renderGame } from './renderGame';
 
 describe('<Buildings />', () => {
@@ -58,12 +60,12 @@ describe('<Buildings />', () => {
       plots: { cabbage: { unlocked: true, kaleidoscopes: 50 } },
     });
     await openTab(user, 'Village');
-    const before = screen.getByTitle('Garden income').textContent;
+    const before = screen.getByTestId('rate-crystalis').textContent;
     await user.click(
       screen.getByRole('button', { name: 'Build Nectar Feeder' })
     );
     expect(screen.getByTestId('building-crystalVault')).toHaveTextContent('×1');
-    expect(screen.getByTitle('Garden income').textContent).not.toBe(before);
+    expect(screen.getByTestId('rate-crystalis').textContent).not.toBe(before);
   });
 
   test('unaffordable buildings are disabled and show the short resource', async () => {
@@ -118,6 +120,25 @@ describe('owned upgrades', () => {
     ).not.toBeInTheDocument();
   });
 
+  test('the Upgrades tab stays when there is nothing left to buy', async () => {
+    // Every upgrade that a garden with one plot can have.
+    let state = makeState({ plots: { cabbage: { unlocked: true } } });
+    while (availableUpgrades(state).length > 0) {
+      state = {
+        ...state,
+        upgrades: [...state.upgrades, ...availableUpgrades(state)],
+      };
+    }
+    const { user } = renderGame({
+      plots: { cabbage: { unlocked: true } },
+      upgrades: state.upgrades,
+    });
+    await openTab(user, 'Upgrades');
+    expect(screen.getByTestId('store')).toHaveTextContent(
+      'Nothing to buy right now'
+    );
+  });
+
   test('nothing is listed before the first purchase', async () => {
     const { user } = renderGame({ plots: { cabbage: { unlocked: true } } });
     await openTab(user, 'Upgrades');
@@ -132,14 +153,12 @@ describe('<MaterialsPanel />', () => {
       expect(screen.getByTestId(`material-pair-${raw}`)).toBeInTheDocument();
     }
     const clay = screen.getByTestId('material-pair-clay');
-    expect(within(clay).getByTestId('material-clay')).toHaveTextContent(
-      'Clay (raw)'
-    );
+    expect(within(clay).getByTestId('material-clay')).toHaveTextContent('Clay');
     expect(clay).toHaveTextContent('Terra Cotta Pots: learn Pottery');
     expect(screen.queryByTestId('material-clayPots')).not.toBeInTheDocument();
   });
 
-  test('learning the craft shows the refined good under its raw good', () => {
+  test('learning the craft shows the refined good beside its raw good', () => {
     renderGame({
       upgrades: ['gnomeVillage', 'pottery'],
       resources: { clay: 12, clayPots: 3 },
@@ -165,7 +184,7 @@ describe('<MaterialsPanel />', () => {
     for (let i = 0; i < 200; i++) await user.click(button);
     expect(screen.getByTestId('find-crystalis')).toHaveTextContent('+1 🌲');
     expect(screen.getByTestId('material-geodes')).not.toHaveTextContent(
-      /^🌲Resin \(raw\)0 \//
+      /Resin0 \//
     );
     // 200 real clicks: slow under coverage.
   }, 20_000);

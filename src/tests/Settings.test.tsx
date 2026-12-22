@@ -98,7 +98,7 @@ describe('<Settings />', () => {
 
   test('the font setting changes the lettering', async () => {
     const { user } = renderGame();
-    expect(document.documentElement.dataset.font).toBe('nunito');
+    expect(document.documentElement.dataset.font).toBe('plain');
     const settings = await openSettings(user);
     await user.selectOptions(
       within(settings).getByRole('combobox', { name: /Font/ }),

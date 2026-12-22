@@ -1,4 +1,5 @@
 import {
+  EVENTS,
   BUILDINGS,
   BaseResourceId,
   CLICK_RAW,
@@ -76,7 +77,8 @@ export type GameAction =
   | { type: 'PLANT'; plot: PlotId }
   | { type: 'RELEASE'; plot: PlotId }
   /** Release every group every plot can afford. */
-  | { type: 'RELEASE_ALL' }
+  /** Every full group, or just those in one tier. */
+  | { type: 'RELEASE_ALL'; band?: BandId }
   /** Expand the Flower Garden, doubling its room. */
   | { type: 'EXPAND_GARDEN' }
   | { type: 'TOGGLE_BAND'; band: BandId }
@@ -105,6 +107,7 @@ export type GameAction =
   | { type: 'SET_TEXT_SIZE'; value: GameState['settings']['textSize'] }
   | { type: 'SET_THEME'; value: GameState['settings']['theme'] }
   | { type: 'SET_FONT'; value: GameState['settings']['font'] }
+  | { type: 'SET_GARDEN_LOOK'; value: GameState['settings']['gardenLook'] }
   | { type: 'MARK_SAVED'; at: number }
   /** Dev tools: pass time as if you'd been away. */
   | { type: 'SKIP'; seconds: number }
@@ -347,6 +350,7 @@ export const gameReducer = (
       let next = state;
       for (const plot of PLOT_IDS) {
         if (!next.plots[plot].unlocked) continue;
+        if (action.band && PLOTS[plot].band !== action.band) continue;
         for (let guard = 0; guard < 1_000; guard++) {
           const p = next.plots[plot];
           const cost = releaseCost(next, plot);
@@ -580,6 +584,11 @@ export const gameReducer = (
           {
             ...spend(state, cost),
             jobs: { ...state.jobs, builder: 0 },
+            // Whatever they were in the middle of ends too.
+            events: {
+              ...state.events,
+              active: state.events.active.filter((e) => !EVENTS[e.id].deity),
+            },
             // The wonder's gift and devotion upgrades go with the deity.
             upgrades: state.upgrades.filter(
               (id) =>
@@ -622,6 +631,11 @@ export const gameReducer = (
         settings: { ...state.settings, theme: action.value },
       };
 
+    case 'SET_GARDEN_LOOK':
+      return {
+        ...state,
+        settings: { ...state.settings, gardenLook: action.value },
+      };
     case 'SET_FONT':
       return {
         ...state,

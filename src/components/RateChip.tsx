@@ -2,11 +2,17 @@ import React from 'react';
 
 import { useGame } from '../useGame';
 import { ResourceId } from '../game/config';
-import { formatDuration, formatRate } from '../game/format';
+import {
+  formatDuration,
+  formatRate,
+  formatShortDuration,
+} from '../game/format';
 import { resourceRates, storageOutlook } from '../game/selectors';
 
 /** Draining faster than this many seconds to empty is flagged. */
 export const SOON_SEC = 60;
+/** Too far off to mention: 99 days. */
+const FAR_SEC = 99 * 86_400;
 
 /**
  * A store's rate as a coloured chip (▲ rising, ▼ falling) and where it's
@@ -26,10 +32,14 @@ const RateChip = ({
   const dir = rate > 1e-9 ? 'up' : rate < -1e-9 ? 'down' : '';
   const soon = outlook.kind === 'draining' && outlook.seconds < SOON_SEC;
   let note = '';
-  if (outlook.kind === 'filling')
-    note = `full in ${formatDuration(outlook.seconds)}`;
-  if (outlook.kind === 'draining')
-    note = `empty in ${formatDuration(outlook.seconds)}`;
+  let exact: string | undefined;
+  const moving = outlook.kind === 'filling' || outlook.kind === 'draining';
+  if (moving && outlook.seconds < FAR_SEC) {
+    const end = outlook.kind === 'filling' ? 'full in' : 'empty in';
+    // One unit, so it always fits beside the button.
+    note = `${end} ${formatShortDuration(outlook.seconds)}`;
+    exact = `${end} ${formatDuration(outlook.seconds)}`;
+  }
   if (outlook.kind === 'full' && !brief) note = 'full';
   if (outlook.kind === 'unlimited' && !brief) note = 'no limit';
   return (
@@ -47,6 +57,7 @@ const RateChip = ({
         <span
           className={`outlook${soon ? ' soon' : ''}${outlook.kind === 'full' ? ' is-full' : ''}`}
           data-testid={`outlook-${id}`}
+          title={exact}
         >
           {note}
         </span>

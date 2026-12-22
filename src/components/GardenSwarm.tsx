@@ -2,10 +2,13 @@ import { useEffect, useRef } from 'react';
 
 import { PlotId } from '../game/config';
 import { SPRITES, SPRITE_SIZE, butterflyPicture } from '../game/sprites';
+import { wingHabit, wingPose } from '../game/wings';
 
 /** Screen pixels per sprite pixel: smaller than the front row, for depth. */
 const PIXEL = 1;
 const ALPHA = 0.55;
+/** Seconds a butterfly takes to settle for the night, or to take off. */
+const SETTLE_SEC = 5;
 
 interface Wings {
   /** Open, then closed, as drawn. */
@@ -53,10 +56,16 @@ const noise = (i: number, salt: number) => {
  * drifting on one canvas so hundreds stay cheap. Holds still for reduced
  * motion.
  */
-const GardenSwarm = ({ ids }: { ids: string }) => {
+const GardenSwarm = ({ ids, night }: { ids: string; night: boolean }) => {
   // A comma-separated list, so the swarm only restarts when releases change.
   const sprites = ids.split(',') as PlotId[];
   const ref = useRef<HTMLCanvasElement>(null);
+
+  // Read as it draws, so nightfall settles the swarm instead of restarting it.
+  const isNight = useRef(night);
+  useEffect(() => {
+    isNight.current = night;
+  }, [night]);
 
   useEffect(() => {
     const canvas = ref.current;
@@ -67,13 +76,20 @@ const GardenSwarm = ({ ids }: { ids: string }) => {
     ).matches;
     const flyers = (ids.split(',') as PlotId[]).map((id, i) => ({
       wings: wingsFor(id),
+      byDay: wingHabit(i),
+      byNight: wingHabit(i, true),
       x: noise(i, 1),
-      y: noise(i, 2),
+      // Resting ones settle low, among the flowers.
+      low: 0.78 + noise(i, 2) * 0.22,
+      high: noise(i, 2) * 0.85,
       phase: noise(i, 3) * Math.PI * 2,
-      speed: 0.3 + noise(i, 4) * 0.4,
+      speed: 0.15 + noise(i, 4) * 0.25,
+      // 1 once it has settled, 0 in the air.
+      settled: wingHabit(i, isNight.current).resting ? 1 : 0,
     }));
 
     let frame = 0;
+    let last = 0;
     const draw = (now: number) => {
       const ratio = window.devicePixelRatio || 1;
       const w = canvas.clientWidth;
@@ -87,13 +103,25 @@ const GardenSwarm = ({ ids }: { ids: string }) => {
       ctx.clearRect(0, 0, w, h);
       ctx.globalAlpha = ALPHA;
       const t = still ? 0 : now / 1000;
+      const step = last ? Math.min(0.1, (now - last) / 1000) / SETTLE_SEC : 0;
+      last = now;
       for (const f of flyers) {
         if (!f.wings) continue;
         const { frames, size } = f.wings;
-        const wing = still ? 0 : Math.floor(t * 4 + f.phase) % 2;
-        const img = frames[wing];
-        const x = f.x * (w - size) + Math.sin(t * f.speed + f.phase) * 12;
-        const y = f.y * (h - size) + Math.cos(t * f.speed * 1.3 + f.phase) * 6;
+        const habit = isNight.current ? f.byNight : f.byDay;
+        const goal = habit.resting ? 1 : 0;
+        f.settled = still
+          ? goal
+          : f.settled + Math.max(-step, Math.min(step, goal - f.settled));
+        const air = 1 - f.settled;
+        const pose = still
+          ? 'open'
+          : wingPose(air > 0 && habit.resting ? f.byDay : habit, t);
+        const img = frames[pose === 'open' ? 0 : 1];
+        const x = f.x * (w - size) + Math.sin(t * f.speed + f.phase) * 12 * air;
+        const y =
+          (f.high * air + f.low * f.settled) * (h - size) +
+          Math.cos(t * f.speed * 1.3 + f.phase) * 6 * air;
         ctx.drawImage(img, Math.round(x), Math.round(y), size, size);
       }
       if (!still) frame = requestAnimationFrame(draw);

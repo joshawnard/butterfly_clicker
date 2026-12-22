@@ -1,4 +1,10 @@
-import { formatDuration, formatLong, formatNumber, formatRate } from './format';
+import {
+  formatDuration,
+  formatShortDuration,
+  formatLong,
+  formatNumber,
+  formatRate,
+} from './format';
 import { Rng, nextRandom } from './rng';
 
 describe('formatNumber', () => {
@@ -38,10 +44,21 @@ test('formatRate keeps one decimal and a sign', () => {
   expect(formatRate(0)).toBe('0');
 });
 
+test('formatShortDuration keeps to one unit', () => {
+  expect([0.2, 42, 1702, 7384, 300_000].map(formatShortDuration)).toEqual([
+    '1s',
+    '42s',
+    '28m',
+    '2h',
+    '3d',
+  ]);
+});
+
 test('formatDuration', () => {
   expect(formatDuration(42)).toBe('42s');
   expect(formatDuration(125)).toBe('2m 5s');
   expect(formatDuration(7384)).toBe('2h 3m');
+  expect(formatDuration(3 * 86_400 + 7384)).toBe('3d 2h');
 });
 
 describe('formatLong', () => {

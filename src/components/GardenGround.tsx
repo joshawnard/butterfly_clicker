@@ -1,13 +1,35 @@
 import React, { useMemo } from 'react';
 
 import { BLEND_UPGRADE_IDS, UPGRADES, UpgradeId } from '../game/config';
+import {
+  FLOWER_PITCH,
+  GardenGnome,
+  PHONE_LEFTS,
+  RECEDE,
+  clearings,
+  gardenDecor,
+  onPhone,
+  rowRise,
+} from '../game/decor';
 import { rowTile } from '../game/pixelArt';
 import type { PlantSpriteDef } from '../game/plantSprites';
 import { BEE, GROUND_SPRITES, frontRow } from '../game/scenerySprites';
+import { GNOME_SPRITES, IDLE_GNOME } from '../game/villageSprites';
+import GardenDecor from './GardenDecor';
 import SpriteImg from './SpriteImg';
 
 const FRONT_PIXEL = 1.75;
 const MAX_BEES = 5;
+
+/** Sprite pixels from one flower to the next, less rowTile's gap of 3. */
+const PLOT_WIDTH = FLOWER_PITCH / FRONT_PIXEL - 3;
+/** Every flower in the middle of the same width, so clearings fit exactly. */
+const inPlot = (def: PlantSpriteDef): PlantSpriteDef => {
+  const spare = PLOT_WIDTH - def.rows[0].length;
+  const before = '.'.repeat(Math.floor(spare / 2));
+  const after = '.'.repeat(Math.ceil(spare / 2));
+  return { ...def, rows: def.rows.map((row) => before + row + after) };
+};
 
 /** A row of plants as one repeating image. */
 const rowStyle = (
@@ -24,11 +46,6 @@ const rowStyle = (
   };
 };
 
-/** Each row back is this much smaller, and that much closer to the last. */
-const RECEDE = 0.86;
-/** Rem from the first row up to row `i`: the gaps close with distance. */
-const rowRise = (i: number) => (1.15 * (1 - RECEDE ** i)) / (1 - RECEDE);
-
 /** Each expansion's row, smaller the further back it is. */
 const GROUND_STYLES = GROUND_SPRITES.map((defs, i) =>
   rowStyle(defs, 1.5 * RECEDE ** i, i * 23)
@@ -36,37 +53,58 @@ const GROUND_STYLES = GROUND_SPRITES.map((defs, i) =>
 
 interface Props {
   expansions: number;
+  /** Bees are home in the hive. */
+  night: boolean;
   upgrades: UpgradeId[];
+  /** Decides where the boulders and decorations stand. */
+  seed: number;
+  /** Counts days, as some of what's out changes daily. */
+  day: number;
+  /** Who's tending the flowers, as a comma-separated list. */
+  gnomes: string;
 }
 
 /**
  * The planted ground: a row for each expansion, and in front the flower of
- * every nectar blend you've bought, with bees once there are some.
+ * every nectar blend you've bought, with bees by day once there are some.
  */
-const GardenGround = ({ expansions, upgrades }: Props) => {
+const GardenGround = ({
+  expansions,
+  night,
+  upgrades,
+  seed,
+  day,
+  gnomes,
+}: Props) => {
   const { style, flowers, bees } = useMemo(() => {
     const owned = new Set(upgrades);
     const blends = BLEND_UPGRADE_IDS.filter((id) => owned.has(id)).map(
       (id) => UPGRADES[id].blend!
     );
     return {
-      style: rowStyle(frontRow(blends), FRONT_PIXEL),
+      style: rowStyle(frontRow(blends).map(inPlot), FRONT_PIXEL),
       flowers: new Set(blends.map((b) => b.flower)).size,
       bees: Math.min(MAX_BEES, Math.ceil(blends.length / 5)),
     };
   }, [upgrades]);
+  const decor = useMemo(
+    () => gardenDecor(seed, expansions, upgrades, day),
+    [seed, expansions, upgrades, day]
+  );
+  const helpers = gnomes && !night ? (gnomes.split(',') as GardenGnome[]) : [];
+  const phone = onPhone(decor);
 
   return (
-    <div aria-hidden>
+    <div>
       <div
         className="garden-turf"
         style={{ height: `${1.6 + rowRise(expansions)}rem` }}
       />
       {/* Furthest first, so nearer rows stand in front. */}
       {GROUND_STYLES.slice(0, expansions)
-        .map((ground, i) => (
+        .map((ground, i) => [
           <div
-            key={i}
+            key={`ground-${i}`}
             className="garden-ground"
             data-testid={`garden-ground-${i}`}
             style={
@@ -76,18 +114,60 @@ const GardenGround = ({ expansions, upgrades }: Props) => {
                 '--rise': `${rowRise(i)}rem`,
               } as React.CSSProperties
             }
-          />
-        ))
+          />,
+        ])
+        .flat()
         .reverse()}
+      <div className="garden-helpers" aria-hidden>
+        {helpers.map((job, i) => (
+          <span
+            key={i}
+            className="garden-gnome"
+            data-testid="garden-gnome"
+            style={{
+              left: `${(i * 31 + 12 + (seed % 7)) % 80}%`,
+              animationDuration: `${26 + i * 4}s`,
+              animationDelay: `${-i * 5.3}s`,
+            }}
+          >
+            <i className="ground-shade" />
+            <SpriteImg
+              def={job === 'idle' ? IDLE_GNOME : GNOME_SPRITES[job]}
+              pixel={1.5}
+            />
+          </span>
+        ))}
+      </div>
       <div
         className="garden-flowers"
         data-flowers={flowers}
         data-testid="garden-flowers"
-        style={style}
+        style={
+          {
+            ...style,
+            '--clear': clearings(
+              decor
+                .map((d) => d.left)
+                .sort((x, y) => x - y)
+                .map((l) => `${l}%`)
+            ),
+            '--clear-phone': clearings(PHONE_LEFTS.slice(0, phone.length)),
+          } as React.CSSProperties
+        }
       />
-      {Array.from({ length: bees }, (_, i) => (
+      <div className="garden-decor" aria-hidden>
+        {decor.map((item) => (
+          <GardenDecor
+            key={item.kind === 'boulder' ? item.index : item.upgrade}
+            item={item}
+            phoneLeft={PHONE_LEFTS[phone.indexOf(item)]}
+          />
+        ))}
+      </div>
+      {Array.from({ length: night ? 0 : bees }, (_, i) => (
         <span
           key={i}
+          aria-hidden
           className="bee"
           style={{
             left: `${(i * 23 + 6) % 85}%`,

@@ -128,6 +128,36 @@ export const DEITY_SPRITES: Record<DeityId, PlantSpriteDef> = {
   },
 };
 
+/** The portrait without its backdrop: `hide` lists the palette keys to drop. */
+const standing = (
+  def: PlantSpriteDef,
+  hide: string,
+  from: number,
+  to: number
+): PlantSpriteDef => ({
+  ...def,
+  rows: def.rows
+    .slice(from, to)
+    .map((row) =>
+      [...row].map((ch) => (hide.includes(ch) ? '.' : ch)).join('')
+    ),
+});
+
+/** The deities as they stand (or hover) in the Flower Garden. */
+export const GARDEN_DEITIES: Record<DeityId, PlantSpriteDef> = {
+  sun: standing(DEITY_SPRITES.sun, 'r', 1, 14),
+  water: standing(DEITY_SPRITES.water, 'd', 1, 16),
+  earth: {
+    ...DEITY_SPRITES.earth,
+    rows: [
+      ...DEITY_SPRITES.earth.rows.slice(1, 12),
+      '..mmnmmPppmmnm..',
+      '.mnmmmmmmmnmmmm.',
+    ],
+  },
+  fungi: DEITY_SPRITES.fungi,
+};
+
 /** Wonders are drawn bigger than portraits, and rise row by row as built. */
 export const WONDER_SPRITE_SIZE = 24;
 
