@@ -1096,7 +1096,7 @@ export const BLENDS = {
   extraBonus: 0.02,
 };
 
-const BLEND_FLOWERS = [
+export const BLEND_FLOWERS = [
   'Black-Eyed Susan',
   'Dandelion',
   'Purple Coneflower',
@@ -1121,11 +1121,18 @@ const BLEND_FLOWERS = [
   'Obedient Plant',
   'Rattlesnake Master',
   'Cup Plant',
-];
-const BLEND_GRADES = ['', 'Golden ', 'Aged ', 'Royal '];
+] as const;
+export type BlendFlower = (typeof BLEND_FLOWERS)[number];
 
-interface Blend {
-  label: string;
+/** Each time round the flowers, the blends are a finer grade. */
+const BLEND_GRADES = ['', 'Golden', 'Aged', 'Royal'] as const;
+
+export interface BlendInfo {
+  flower: BlendFlower;
+  grade: (typeof BLEND_GRADES)[number];
+}
+
+interface Blend extends BlendInfo {
   plots: number;
   price: number;
   bonus: number;
@@ -1154,7 +1161,8 @@ const BLEND_LIST: Blend[] = (() => {
     });
   }
   return slots.map(({ plots, price, bonus }, i) => ({
-    label: `${BLEND_GRADES[Math.floor(i / BLEND_FLOWERS.length)]}${BLEND_FLOWERS[i % BLEND_FLOWERS.length]} Nectar`,
+    flower: BLEND_FLOWERS[i % BLEND_FLOWERS.length],
+    grade: BLEND_GRADES[Math.floor(i / BLEND_FLOWERS.length)],
     plots,
     price: roundPrice(price),
     bonus,
@@ -1220,7 +1228,7 @@ export interface UpgradeDef {
   /** Mushroom kinds are grouped together and grow in the Mushroom Garden. */
   mushroom?: MushroomId;
   /** Nectar blends: small, regular garden income boosts. */
-  blend?: boolean;
+  blend?: BlendInfo;
   /** The gift a deity's finished wonder unlocks. */
   wonder?: DeityId;
   /** Unlocked by devotion to this deity; lost on renouncing. */
@@ -2152,16 +2160,16 @@ const GATHER_UPGRADES = Object.fromEntries(
 ) as Record<GatherUpgradeId, UpgradeDef>;
 
 const BLEND_UPGRADES = Object.fromEntries(
-  BLEND_LIST.map(({ label, plots, price, bonus }, i) => {
+  BLEND_LIST.map(({ flower, grade, plots, price, bonus }, i) => {
     const id = BLEND_UPGRADE_IDS[i];
     const def: UpgradeDef = {
       id,
-      label,
+      label: `${grade} ${flower} Nectar`.trim(),
       description: `Garden income +${Math.round(bonus * 100)}%.`,
       cost: { crystalis: price },
       requires: { plotsUnlocked: plots },
       effects: [mult('gardenIncome', bonus)],
-      blend: true,
+      blend: { flower, grade },
     };
     return [id, def];
   })

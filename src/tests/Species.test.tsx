@@ -127,6 +127,9 @@ describe('species upgrades and the field guide', () => {
     await openTab(user, 'Upgrades');
     const group = screen.getByTestId('upgrade-group-blend');
     expect(group).toHaveTextContent('Black-Eyed Susan Nectar');
+    expect(
+      group.querySelector('[data-flower="Black-Eyed Susan"]')
+    ).toBeInTheDocument();
     await user.click(within(group).getByTestId('buy-blends'));
     expect(screen.queryByTestId('upgrade-group-blend')).toBeNull();
   });

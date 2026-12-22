@@ -22,7 +22,7 @@ export const SOIL: Readonly<Record<string, string>> = {
   n: '#5e3d22',
 };
 
-const LEAF = {
+export const LEAF = {
   k: '#2c4f24',
   d: '#3f7a32',
   g: '#62a645',

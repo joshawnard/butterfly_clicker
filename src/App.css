@@ -1043,6 +1043,39 @@ textarea {
   flex: 1;
 }
 
+.upgrade-head {
+  display: flex;
+  flex: 1;
+  gap: 0.55rem;
+}
+
+/* A nectar blend's flower, on sky so that white petals show. */
+.flower-tile {
+  display: inline-flex;
+  flex: none;
+  align-self: flex-start;
+  padding: 0.15rem;
+  border: 2px solid transparent;
+  border-radius: 8px;
+  background: #8dbfe0;
+}
+
+.flower-golden {
+  border-color: #f2b705;
+}
+
+.flower-aged {
+  border-color: #9c4f1c;
+}
+
+.owned-list .flower-tile {
+  margin-right: 0.35rem;
+  padding: 0;
+  border-width: 1px;
+  border-radius: 4px;
+  vertical-align: middle;
+}
+
 .upgrade-foot {
   display: flex;
   justify-content: space-between;
