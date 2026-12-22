@@ -122,7 +122,7 @@ const Gnomes = () => {
       >
         Hire Gnome
       </button>{' '}
-      <CostLabel cost={cost} />
+      <CostLabel cost={cost} chips />
       {state.population >= room && (
         <div>
           <small className="hint">Build housing to hire more.</small>

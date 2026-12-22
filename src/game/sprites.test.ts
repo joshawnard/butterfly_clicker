@@ -7,7 +7,7 @@ import {
   SPRITE_HALF_WIDTH,
   SPRITE_IDS,
   SPRITE_SIZE,
-  frameToRects,
+  butterflyPicture,
 } from './sprites';
 
 const FRAMES = ['open', 'closed'] as const;
@@ -62,38 +62,50 @@ describe('sprites', () => {
     }
   });
 
-  test('frameToRects mirrors rows and merges same-colour runs', () => {
-    const rects = frameToRects(['k..aa..b'], {
-      k: '#000000',
-      a: '#111111',
-      b: '#222222',
-    });
-    expect(rects).toEqual([
-      { x: 0, y: 0, w: 1, fill: '#000000' },
-      { x: 3, y: 0, w: 2, fill: '#111111' },
-      { x: 7, y: 0, w: 2, fill: '#222222' },
-      { x: 11, y: 0, w: 2, fill: '#111111' },
-      { x: 15, y: 0, w: 1, fill: '#000000' },
-    ]);
+  test('pale-edged species have no dark outline', () => {
+    for (const id of ['cabbage', 'willow', 'turtlehead', 'lupine'] as const) {
+      const { palette, open } = SPRITES[id];
+      // The outermost wing pixels of the hindwing rows.
+      for (const row of open.slice(8, 12)) {
+        const n = parseInt(palette[row.replace(/\./g, '')[0]].slice(1), 16);
+        const sum = (n >> 16) + ((n >> 8) & 255) + (n & 255);
+        expect(sum, id).toBeGreaterThan(330);
+      }
+    }
+  });
+
+  test.each(SPRITE_IDS)('%s has matching wings and keeps its shape', (id) => {
+    for (const frame of FRAMES) {
+      const { width, height, data } = butterflyPicture(id, frame);
+      expect([width, height]).toEqual([SPRITE_SIZE, SPRITE_SIZE]);
+      SPRITES[id][frame].forEach((half, y) =>
+        [...half].forEach((ch, x) => {
+          const at = (y * width + x) * 4;
+          const twin = (y * width + width - 1 - x) * 4;
+          expect(data[at + 3]).toBe(ch === '.' ? 0 : 255);
+          expect(data.slice(twin, twin + 4)).toEqual(data.slice(at, at + 4));
+        })
+      );
+    }
   });
 });
 
 describe('<ButterflySprite />', () => {
-  test('renders an svg made of rects', () => {
+  test('renders an svg holding the picture', () => {
     const { container } = render(
       createElement(ButterflySprite, { id: 'milkweed' })
     );
     const svg = container.querySelector('svg');
     expect(svg).not.toBeNull();
     expect(svg).toHaveAttribute('viewBox', '0 0 16 16');
-    expect(svg!.querySelectorAll('rect').length).toBeGreaterThan(0);
+    expect(svg!.querySelectorAll('image')).toHaveLength(1);
   });
 
   test('animate stacks both frames', () => {
     const { container } = render(
       createElement(ButterflySprite, { id: 'lupine', animate: true })
     );
-    expect(container.querySelector('.bsprite-open rect')).not.toBeNull();
-    expect(container.querySelector('.bsprite-closed rect')).not.toBeNull();
+    expect(container.querySelector('image.bsprite-open')).not.toBeNull();
+    expect(container.querySelector('image.bsprite-closed')).not.toBeNull();
   });
 });

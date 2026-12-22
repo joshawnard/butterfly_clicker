@@ -1,7 +1,8 @@
 // Helpers for original pixel art drawn as text, and for turning any palette
 // sprite into one cached image, so a screen full of them stays cheap.
 
-import { PlantSpriteDef, plantToRects } from './plantSprites';
+import { PlantSpriteDef, SOIL } from './plantSprites';
+import { Picture, paint, sideBySide, toPng } from './shading';
 
 /**
  * A sprite from a block of text, one line per row. `.` or a missing end of a
@@ -41,27 +42,30 @@ export const overlay = (
   ),
 });
 
-const toUrl = (width: number, height: number, body: string) =>
-  `data:image/svg+xml,${encodeURIComponent(
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" shape-rendering="crispEdges">${body}</svg>`
-  )}`;
+const pictures = new WeakMap<PlantSpriteDef, Picture>();
 
-const rectMarkup = (def: PlantSpriteDef) =>
-  plantToRects(def)
-    .map((r) => `<path fill="${r.fill}" d="M${r.x} ${r.y}h${r.w}v1h${-r.w}z"/>`)
-    .join('');
-
-const urls = new WeakMap<PlantSpriteDef, string>();
-
-/** The sprite as an image address, made once. */
-export const spriteUrl = (def: PlantSpriteDef): string => {
-  let url = urls.get(def);
-  if (!url) {
-    url = toUrl(def.rows[0].length, def.rows.length, rectMarkup(def));
-    urls.set(def, url);
+/** The sprite's finished picture, made once. */
+export const pictureOf = (def: PlantSpriteDef): Picture => {
+  let picture = pictures.get(def);
+  if (!picture) {
+    picture = paint(def.rows, { ...SOIL, ...def.palette });
+    pictures.set(def, picture);
   }
+  return picture;
+};
+
+const urls = new WeakMap<Picture, string>();
+
+/** A finished picture as an image address, made once. */
+export const pictureUrl = (picture: Picture): string => {
+  let url = urls.get(picture);
+  if (!url) urls.set(picture, (url = toPng(picture)));
   return url;
 };
+
+/** The sprite as an image address. */
+export const spriteUrl = (def: PlantSpriteDef): string =>
+  pictureUrl(pictureOf(def));
 
 export interface RowTile {
   url: string;
@@ -71,12 +75,7 @@ export interface RowTile {
 
 /** Several sprites side by side as one image, to repeat along the ground. */
 export const rowTile = (defs: PlantSpriteDef[], gap = 3): RowTile => {
-  const height = Math.max(...defs.map((d) => d.rows.length));
-  let x = 0;
-  const parts = defs.map((def) => {
-    const part = `<g transform="translate(${x} ${height - def.rows.length})">${rectMarkup(def)}</g>`;
-    x += def.rows[0].length + gap;
-    return part;
-  });
-  return { url: toUrl(x, height, parts.join('')), width: x, height };
+  const picture = sideBySide(defs.map(pictureOf), gap);
+  const { width, height } = picture;
+  return { url: pictureUrl(picture), width, height };
 };

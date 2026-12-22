@@ -13,16 +13,16 @@ export const ICON_SPRITES: Record<string, PlantSpriteDef> = {
     `
     ..uuuuuuuu..
     ..uuuuuuuu..
-    ...kkkkkk...
-    ..kyyyyyok..
-    .kywyyyyook.
-    .kywyyyyook.
-    .kywyyyyook.
-    .kyyyyyyook.
-    .kyyyyyoook.
-    .koyyyooook.
-    ..kooooook..
-    ...kkkkkk...`
+    ...ykkkko...
+    ..yyyyyyoo..
+    .yywyyyyooo.
+    .yywyyyyooo.
+    .yywyyyyooo.
+    .yyyyyyyooo.
+    .yyyyyyoooo.
+    .ooyyyooooo.
+    ..oooooooo..
+    ...oooooo...`
   ),
   '🍂': pixelArt(
     'Fallen leaf',
@@ -84,12 +84,12 @@ export const ICON_SPRITES: Record<string, PlantSpriteDef> = {
     .uuutuuuut..
     .utuuoouut..
     .uuukooktu..
-    .utuoyook...
-    .uukoyoook..
-    .uukoyoook..
-    .utkooooook.
-    .uuukooook..
-    .utuukkkk...
+    .utuoyooo...
+    .uukoyoooo..
+    .uukoyoooo..
+    .utkooooooo.
+    .uuukooooo..
+    .utuuoooo...
     .uuuut......`
   ),
   '🪱': pixelArt(
@@ -130,17 +130,17 @@ export const ICON_SPRITES: Record<string, PlantSpriteDef> = {
     'Amber',
     { o: '#f0901e', y: '#ffce5c', k: '#b35a0a', u: '#6b3608' },
     `
-    .....kk.....
-    ....kook....
-    ...kyyook...
-    ..kyyyoook..
-    .kyyoooook..
-    kyyooouoook.
-    kyoouuuoook.
-    .koooouoook.
-    ..koooooook.
-    ...kooooook.
-    ....kkkkkk..`
+    .....oo.....
+    ....yooo....
+    ...yyyooo...
+    ..yyyyoooo..
+    .yyyoooooo..
+    yyyooouoooo.
+    yyoouuuoooo.
+    .ooooouoooo.
+    ..ooooooooo.
+    ...oooooooo.
+    ....oooooo..`
   ),
   '🟫': pixelArt(
     'Rich loam',
@@ -180,16 +180,16 @@ export const ICON_SPRITES: Record<string, PlantSpriteDef> = {
     { b: '#4f8df0', c: '#2a5bb8', k: '#26304a', w: '#cfe2ff' },
     `
     ...k....k...
-    .cc.k..k.cc.
-    cbbc.kk.cbbc
-    cbwbckkcbwbc
-    cbbbbkkbbbbc
-    .cbbbkkbbbc.
-    ..ccbkkbcc..
-    ..cbbkkbbc..
-    .cbwbkkbwbc.
-    .cbbc.k.cbc.
-    ..cc.....c..`
+    .bb.k..k.bb.
+    bbbb.kk.bbbb
+    bbwbbkkbbwbb
+    bbbbbkkbbbbb
+    .bbbbkkbbbb.
+    ..bcbkkbcb..
+    ..bbbkkbbb..
+    .bbwbkkbwbb.
+    .bbbb.k.bbb.
+    ..bb.....b..`
   ),
   '🌼': pixelArt(
     'Flower',
@@ -208,45 +208,51 @@ export const ICON_SPRITES: Record<string, PlantSpriteDef> = {
     ..gg.d.gg...
     ...ggdgg....`
   ),
+  // A wood nymph: leaf wings, autumn hair with a flower crown, a mossy dress
+  // with a bark belt.
   '🧚': pixelArt(
     'Fairy',
     {
-      h: '#f2c14e',
-      f: '#f6cfae',
-      p: '#e673b0',
-      w: '#bfe9f5',
-      v: '#8ccbe0',
-      s: '#fff6b0',
+      h: '#9c4524',
+      c: '#f28ab4',
+      y: '#fbe08a',
+      f: '#f8d0ac',
+      b: '#8a5a34',
+      d: '#3f7a44',
+      l: '#8cc63e',
+      v: '#cdea7c',
+      s: '#fff2a0',
     },
     `
-    .....hh...s.
-    ....hhhh.sss
-    ....hffh..s.
-    .ww.hff..f..
-    wwww.pp.fww.
-    wvwwpppfwvww
-    .wvwpppwwvw.
-    ..wwpppwww..
-    .ww.pppp.ww.
-    ...ppppp....
-    ....f.f.....
-    ....f.f.....`
+    ....cyyc..s.
+    ...chhhhcsss
+    ...hhffhh.s.
+    l..hffffh..l
+    vl.h.ffhh.lv
+    vvl.fddfhlvv
+    lvvlddddlvvl
+    .lvfddddfvl.
+    ..lfbbbbfl..
+    .lvddddddvl.
+    .l.dddddd.l.
+    ...d.dd.d...
+    ....f..f....`
   ),
   '📜': pixelArt(
     'Scroll',
     { c: '#f2dfb0', d: '#c9a765', k: '#7a5a2c' },
     `
-    .dddddddddd.
-    dcccccccccdd
-    .dccccccccd.
-    .dckkkkkccd.
-    .dccccccccd.
-    .dckkkkkkcd.
-    .dccccccccd.
-    .dckkkkcccd.
-    .dccccccccd.
-    ddcccccccccd
-    .dddddddddd.`
+    .cccccccccc.
+    cccccccccccc
+    .cccccccccc.
+    .cckkkkkccc.
+    .cccccccccc.
+    .cckkkkkkcc.
+    .cccccccccc.
+    .cckkkkcccc.
+    .cccccccccc.
+    cccccccccccc
+    .cccccccccc.`
   ),
   '🔥': pixelArt(
     'Flame',
@@ -401,12 +407,12 @@ export const ICON_SPRITES: Record<string, PlantSpriteDef> = {
     ....ssss....
     .ss.ssss.ss.
     .ssssssssss.
-    ..sssddsss..
-    ssssd..dssss
-    sssd....dsss
-    sssd....dsss
-    ssssd..dssss
-    ..sssddsss..
+    ..ssssssss..
+    sssss..sssss
+    ssss....ssss
+    ssss....ssss
+    sssss..sssss
+    ..ssssssss..
     .ssssssssss.
     .ss.ssss.ss.
     ....ssss....`

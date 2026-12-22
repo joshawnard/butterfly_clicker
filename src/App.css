@@ -176,6 +176,36 @@ textarea {
   font-variant-numeric: tabular-nums;
 }
 
+/* Each part of a price as a chip, on as many lines as it takes. */
+.cost-chips {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  vertical-align: middle;
+}
+
+.cost-chips > span {
+  padding: 0.1rem 0.4rem 0.1rem 0.25rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  font-size: 0.85rem;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+
+/* Short of this one: the fill is how much of it you have. */
+.cost-chips > .cost-short {
+  border-color: color-mix(in srgb, var(--danger) 45%, transparent);
+  background:
+    linear-gradient(
+      to right,
+      color-mix(in srgb, var(--danger) 20%, transparent) var(--have, 0%),
+      transparent var(--have, 0%)
+    ),
+    var(--surface);
+}
+
 .rate {
   color: var(--muted);
   font-variant-numeric: tabular-nums;
@@ -843,6 +873,7 @@ textarea {
 }
 
 .csprite {
+  image-rendering: pixelated;
   animation: crawl 1.6s ease-in-out infinite;
 }
 
@@ -1079,20 +1110,15 @@ textarea {
 .upgrade-foot {
   display: flex;
   justify-content: space-between;
-  align-items: center;
+  align-items: flex-end;
   gap: 0.5rem;
   font-size: 0.9rem;
 }
 
-/* A long cost wraps between its parts, so Buy stays inside the card. */
+/* Chips take what room they need; Buy keeps its own, level with the last. */
 .upgrade-foot .cost {
   flex: 1;
   min-width: 0;
-  white-space: normal;
-}
-
-.upgrade-foot .cost > span {
-  white-space: nowrap;
 }
 
 .upgrade-foot .btn-small {
@@ -3030,6 +3056,12 @@ textarea {
   user-select: none;
 }
 
+/* Sprites are small images, so rows of them must stay crisp too. */
+.garden-ground,
+.garden-flowers {
+  image-rendering: pixelated;
+}
+
 /* A pixel icon sits in the line like the emoji it replaces. */
 .icon {
   /* Holds the hidden emoji, so it can't widen the page from a scroller. */
@@ -3042,20 +3074,10 @@ textarea {
 
 .icon img {
   display: block;
+  image-rendering: pixelated;
   width: 100%;
   height: 100%;
   object-fit: contain;
-}
-
-/* Long costs wrap between parts, leaving room for the sprite and text. */
-.table .cost {
-  display: flex;
-  flex-wrap: wrap;
-  column-gap: 0.25rem;
-}
-
-.table .cost > span {
-  white-space: nowrap;
 }
 
 .with-sprite {

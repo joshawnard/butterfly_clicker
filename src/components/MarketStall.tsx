@@ -8,35 +8,28 @@ import {
   STALL_WIDTH,
   StallLayer,
 } from '../game/marketSprites';
-import { PlantRect, plantToRects } from '../game/plantSprites';
+import { Picture, paint } from '../game/shading';
+import SpritePicture from './SpritePicture';
 
-const layerCache = new Map<StallLayer, PlantRect[]>();
+const layerCache = new Map<StallLayer, Picture>();
 
-const rectsFor = (layer: StallLayer): PlantRect[] => {
-  let rects = layerCache.get(layer);
-  if (!rects) {
-    rects = plantToRects({
-      name: layer,
-      palette: STALL_PALETTE,
-      rows: STALL_LAYERS[layer],
+/** Lights and eyelids lie flat; everything else has form. */
+const FLAT: StallLayer[] = ['glow', 'blink'];
+
+const pictureFor = (layer: StallLayer): Picture => {
+  let picture = layerCache.get(layer);
+  if (!picture) {
+    picture = paint(STALL_LAYERS[layer], STALL_PALETTE, {
+      flat: FLAT.includes(layer),
     });
-    layerCache.set(layer, rects);
+    layerCache.set(layer, picture);
   }
-  return rects;
+  return picture;
 };
 
 const Layer = ({ layer }: { layer: StallLayer }) => (
   <g className={`stall-${layer}`} data-layer={layer}>
-    {rectsFor(layer).map((r) => (
-      <rect
-        key={`${r.x},${r.y}`}
-        x={r.x}
-        y={r.y}
-        width={r.w}
-        height={1}
-        fill={r.fill}
-      />
-    ))}
+    <SpritePicture picture={pictureFor(layer)} />
   </g>
 );
 

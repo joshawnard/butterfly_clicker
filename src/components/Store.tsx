@@ -17,7 +17,7 @@ import {
 } from '../game/selectors';
 import { IconText } from './Icon';
 import CostLabel from './CostLabel';
-import FlowerTile from './FlowerTile';
+import UpgradeTile from './UpgradeTile';
 
 const UpgradeCard = ({ id }: { id: UpgradeId }) => {
   const { state, dispatch } = useGame();
@@ -29,14 +29,14 @@ const UpgradeCard = ({ id }: { id: UpgradeId }) => {
       data-testid={`upgrade-${id}`}
     >
       <div className="upgrade-head">
-        {def.blend && <FlowerTile blend={def.blend} />}
+        <UpgradeTile id={id} />
         <div>
           <div className="upgrade-name">{def.label}</div>
           <p className="upgrade-desc">{def.description}</p>
         </div>
       </div>
       <div className="upgrade-foot">
-        <CostLabel cost={def.cost} />
+        <CostLabel cost={def.cost} chips />
         <button
           aria-label={`Buy ${def.label}`}
           className="btn-primary btn-small"
@@ -94,10 +94,10 @@ const OwnedUpgrades = () => {
               .filter((id) => upgradeGroup(id) === group)
               .map((id) => (
                 <li key={id} data-testid={`owned-${id}`}>
-                  {UPGRADES[id].blend && (
-                    <FlowerTile blend={UPGRADES[id].blend} pixel={1} />
-                  )}
-                  <span className="upgrade-name">✓ {UPGRADES[id].label}</span>{' '}
+                  <UpgradeTile id={id} pixel={1} />
+                  <span className="upgrade-name">
+                    ✓ {UPGRADES[id].label}
+                  </span>{' '}
                   <span className="upgrade-desc">
                     {UPGRADES[id].description}
                   </span>

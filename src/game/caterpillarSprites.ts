@@ -280,6 +280,18 @@ const KEY = {
   saddle: 's',
 } as const;
 
+/** The colour halfway between two, so legs sit with the body they're on. */
+const between = (a: string, b: string): string =>
+  `#${[1, 3, 5]
+    .map((i) =>
+      Math.round(
+        (parseInt(a.slice(i, i + 2), 16) + parseInt(b.slice(i, i + 2), 16)) / 2
+      )
+        .toString(16)
+        .padStart(2, '0')
+    )
+    .join('')}`;
+
 /**
  * Draws a look at a size. `length` is the whole sprite's width; body rows
  * sit between a top row (spines, feelers) and a bottom row of legs.
@@ -291,7 +303,7 @@ const draw = (
 ): { rows: string[]; palette: Record<string, string> } => {
   const palette: Record<string, string> = {
     [KEY.body]: look.body,
-    [KEY.legs]: look.legs,
+    [KEY.legs]: between(look.legs, look.body),
     [KEY.pupil]: BLACK,
   };
   const bandKeys = (look.bands?.colors ?? []).map((c, i) => {
@@ -388,7 +400,13 @@ const draw = (
     grid[0][1] = KEY.feelers;
     grid[0][bodyEnd] = KEY.feelers;
   }
-  for (let x = 1; x <= bodyEnd; x += 2) grid[height - 1][x] = KEY.legs;
+  // Legs in groups with gaps between, as real ones are: a clasper at the
+  // tail, prolegs in the middle, true legs behind the head.
+  const front = bodyEnd % 2 ? bodyEnd : bodyEnd - 1;
+  const middle = Math.floor(front / 4) * 2 + 1;
+  const legs = [1, middle, front];
+  if (length > 12) legs.push(middle - 2, front - 2);
+  for (const x of legs) grid[height - 1][x] = KEY.legs;
 
   return { rows: grid.map((r) => r.join('')), palette };
 };

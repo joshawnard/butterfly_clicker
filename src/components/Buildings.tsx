@@ -32,7 +32,7 @@ const BuildingRow = ({ id }: { id: BuildingId }) => {
         </div>
       </td>
       <td>
-        <CostLabel cost={cost} />
+        <CostLabel cost={cost} chips />
       </td>
       <td>
         <div className="build-buttons">

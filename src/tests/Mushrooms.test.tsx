@@ -140,6 +140,11 @@ describe('<MushroomGarden />', () => {
     expect(
       screen.getByRole('heading', { name: /Mushroom kinds/ })
     ).toBeInTheDocument();
+    expect(
+      screen
+        .getByTestId('upgrade-mushroom.oyster')
+        .querySelector('[data-mushroom=oyster]')
+    ).toBeInTheDocument();
     expect(screen.getByTestId('upgrade-mushroom.oyster')).toHaveTextContent(
       'Oyster Mushrooms'
     );

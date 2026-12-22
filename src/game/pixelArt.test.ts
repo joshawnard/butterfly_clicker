@@ -77,7 +77,7 @@ describe('pixel art', () => {
 
   test('a sprite is one cached image, and a row of them one wide image', () => {
     const def = FLOWER_SPRITES.Dandelion;
-    expect(spriteUrl(def)).toMatch(/^data:image\/svg\+xml,/);
+    expect(spriteUrl(def)).toMatch(/^data:image\/png;base64,/);
     expect(spriteUrl(def)).toBe(spriteUrl(def));
     expect(rowTile([def, def], 2)).toMatchObject({ width: 36, height: 16 });
   });

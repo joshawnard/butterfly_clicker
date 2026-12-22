@@ -290,7 +290,7 @@ const Devotion = ({ deity }: { deity: DeityId }) => {
           >
             Make an offering
           </button>{' '}
-          <CostLabel cost={cost} />
+          <CostLabel cost={cost} chips />
         </div>
       ) : (
         <p className="hint">
@@ -360,7 +360,7 @@ const Shrine = () => {
           onConfirm={() => dispatch({ type: 'RENOUNCE_DEITY' })}
           testId="renounce-deity"
         />{' '}
-        <CostLabel cost={cost} />
+        <CostLabel cost={cost} chips />
         <small className="hint renounce-note">
           Renouncing loses the blessing, your devotion and its upgrades, the
           wonder and its gift. Materials and offerings are not returned.

@@ -37,7 +37,7 @@ const BuyPlotButton = ({ plot }: { plot: PlotId }) => {
       >
         Unlock {def.hostPlant} plot
       </button>
-      <CostLabel cost={cost} />
+      <CostLabel cost={cost} chips />
     </div>
   );
 };
