@@ -10,11 +10,14 @@ import {
 } from '../game/config';
 import {
   UpgradeGroup,
+  availableBlends,
   availableUpgrades,
   canAfford,
   upgradeGroup,
 } from '../game/selectors';
+import { IconText } from './Icon';
 import CostLabel from './CostLabel';
+import UpgradeTile from './UpgradeTile';
 
 const UpgradeCard = ({ id }: { id: UpgradeId }) => {
   const { state, dispatch } = useGame();
@@ -25,10 +28,15 @@ const UpgradeCard = ({ id }: { id: UpgradeId }) => {
       className={affordable ? 'upgrade affordable' : 'upgrade'}
       data-testid={`upgrade-${id}`}
     >
-      <div className="upgrade-name">{def.label}</div>
-      <p className="upgrade-desc">{def.description}</p>
+      <div className="upgrade-head">
+        <UpgradeTile id={id} />
+        <div>
+          <div className="upgrade-name">{def.label}</div>
+          <p className="upgrade-desc">{def.description}</p>
+        </div>
+      </div>
       <div className="upgrade-foot">
-        <CostLabel cost={def.cost} />
+        <CostLabel cost={def.cost} chips />
         <button
           aria-label={`Buy ${def.label}`}
           className="btn-primary btn-small"
@@ -45,20 +53,23 @@ const UpgradeCard = ({ id }: { id: UpgradeId }) => {
 };
 
 const groupHeading = (id: UpgradeGroup) =>
-  id === 'wonder'
-    ? '🛕 Shrine'
-    : id === 'species'
-      ? '🦋 Species upgrades'
-      : id === 'mushroomKinds'
-        ? `${RESOURCES.mushrooms.icon} Mushroom kinds`
-        : id === 'crystalis'
-          ? `${RESOURCES.crystalis.icon} Nectar upgrades`
-          : `${RESOURCES[id as ResourceId].icon} ${RESOURCES[id as ResourceId].label} upgrades`;
+  id === 'blend'
+    ? '🍯 Nectar blends'
+    : id === 'wonder'
+      ? '🛕 Shrine'
+      : id === 'species'
+        ? '🦋 Species upgrades'
+        : id === 'mushroomKinds'
+          ? `${RESOURCES.mushrooms.icon} Mushroom kinds`
+          : id === 'crystalis'
+            ? `${RESOURCES.crystalis.icon} Nectar upgrades`
+            : `${RESOURCES[id as ResourceId].icon} ${RESOURCES[id as ResourceId].label} upgrades`;
 
 /** A wonder's gift, species, mushroom kinds, then the rest in shop order. */
 const GROUP_RANK: Partial<Record<UpgradeGroup, number>> = {
   wonder: 3,
   species: 2,
+  blend: 1.5,
   mushroomKinds: 1,
 };
 const groupOrder = (a: UpgradeGroup, b: UpgradeGroup) =>
@@ -75,13 +86,18 @@ const OwnedUpgrades = () => {
       <summary>Owned upgrades ({owned.length})</summary>
       {groups.map((group) => (
         <div key={group}>
-          <h3 className="subhead">{groupHeading(group)}</h3>
+          <h3 className="subhead">
+            <IconText text={groupHeading(group)} />
+          </h3>
           <ul className="owned-list">
             {owned
               .filter((id) => upgradeGroup(id) === group)
               .map((id) => (
                 <li key={id} data-testid={`owned-${id}`}>
-                  <span className="upgrade-name">✓ {UPGRADES[id].label}</span>{' '}
+                  <UpgradeTile id={id} pixel={1} />
+                  <span className="upgrade-name">
+                    ✓ {UPGRADES[id].label}
+                  </span>{' '}
                   <span className="upgrade-desc">
                     {UPGRADES[id].description}
                   </span>
@@ -102,7 +118,7 @@ const price = (id: UpgradeId) => UPGRADES[id].cost.crystalis ?? 0;
  * upgrades come first, cheapest first, since they're the main ×2 boosts.
  */
 const Store = () => {
-  const { state } = useGame();
+  const { state, dispatch } = useGame();
   const [onlyAffordable, setOnlyAffordable] = useState(false);
   const available = availableUpgrades(state);
   const upgrades = (
@@ -111,6 +127,9 @@ const Store = () => {
       : available
   ).sort((a, b) => price(a) - price(b));
   const groups = [...new Set(upgrades.map(upgradeGroup))].sort(groupOrder);
+  const affordsBlend = availableBlends(state).some((id) =>
+    canAfford(state, UPGRADES[id].cost)
+  );
 
   return (
     <section className="card store" data-testid="store">
@@ -133,7 +152,22 @@ const Store = () => {
       )}
       {groups.map((group) => (
         <div key={group} data-testid={`upgrade-group-${group}`}>
-          <h3 className="subhead">{groupHeading(group)}</h3>
+          <div className="card-title-row">
+            <h3 className="subhead">
+              <IconText text={groupHeading(group)} />
+            </h3>
+            {group === 'blend' && (
+              <button
+                className="btn-small"
+                data-testid="buy-blends"
+                disabled={!affordsBlend}
+                onClick={() => dispatch({ type: 'BUY_BLENDS' })}
+                type="button"
+              >
+                Buy all you can
+              </button>
+            )}
+          </div>
           <ul className="upgrade-grid">
             {upgrades
               .filter((id) => upgradeGroup(id) === group)

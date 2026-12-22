@@ -201,6 +201,7 @@ describe('sanitize', () => {
       textSize: 'compact',
       collapsedBands: [],
       theme: 'auto',
+      font: 'nunito',
     });
     expect(
       migrate(
@@ -212,6 +213,7 @@ describe('sanitize', () => {
       textSize: 'compact',
       collapsedBands: [],
       theme: 'auto',
+      font: 'nunito',
     });
     expect(
       migrate(
@@ -223,7 +225,17 @@ describe('sanitize', () => {
       textSize: 'xlarge',
       collapsedBands: [],
       theme: 'auto',
+      font: 'nunito',
     });
+  });
+
+  test('the font keeps a known choice, and anything else is the default', () => {
+    const font = (value: unknown) =>
+      migrate({ version: 4, settings: { font: value } }, 1).settings.font;
+    expect(font('plain')).toBe('plain');
+    expect(font('pixel')).toBe('pixel');
+    expect(font('comic')).toBe('nunito');
+    expect(font(undefined)).toBe('nunito');
   });
 
   test('the theme keeps light or dark, and anything else is auto', () => {

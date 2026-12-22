@@ -17,7 +17,10 @@ import {
   workMultiplier,
 } from '../game/selectors';
 import { formatRate } from '../game/format';
+import { GNOME_SPRITES, IDLE_GNOME } from '../game/villageSprites';
+import Icon, { IconText } from './Icon';
 import CostLabel from './CostLabel';
+import SpriteImg from './SpriteImg';
 
 export const JobRow = ({ job }: { job: JobId }) => {
   const { state, dispatch } = useGame();
@@ -28,12 +31,17 @@ export const JobRow = ({ job }: { job: JobId }) => {
 
   return (
     <tr data-testid={`job-${job}`}>
-      <td className="job-name">
-        <div>{label}</div>
-        <small className="job-desc">{def.description}</small>
-        <small className="job-output" data-testid={`job-output-${job}`}>
-          {jobOutputLabel(state, job)}
-        </small>
+      <td>
+        <div className="with-sprite">
+          <SpriteImg def={GNOME_SPRITES[job]} />
+          <div className="job-name">
+            <div>{label}</div>
+            <small className="job-desc">{def.description}</small>
+            <small className="job-output" data-testid={`job-output-${job}`}>
+              <IconText text={jobOutputLabel(state, job)} />
+            </small>
+          </div>
+        </div>
       </td>
       <td>
         <button
@@ -77,7 +85,9 @@ const Gnomes = () => {
 
   return (
     <section className="card" data-testid="gnomes">
-      <h2 className="card-title">🧙🏼‍♂️ Gnomes</h2>
+      <h2 className="card-title">
+        <SpriteImg def={IDLE_GNOME} pixel={1.25} /> Gnomes
+      </h2>
       <div className="settlement" data-testid="settlement">
         {settlementTitle(state)}
       </div>
@@ -95,7 +105,8 @@ const Gnomes = () => {
       >
         Food:{' '}
         <span className={food < 0 ? 'rate down' : 'rate up'}>
-          {formatRate(food)} 🍄/s
+          {formatRate(food)} <Icon char="🍄" />
+          /s
         </span>
       </div>
       {state.hunger.starving && state.population > 0 && (
@@ -111,7 +122,7 @@ const Gnomes = () => {
       >
         Hire Gnome
       </button>{' '}
-      <CostLabel cost={cost} />
+      <CostLabel cost={cost} chips />
       {state.population >= room && (
         <div>
           <small className="hint">Build housing to hire more.</small>

@@ -6,6 +6,7 @@ import { formatDuration, formatSmallRate } from '../game/format';
 import {
   bestDeal,
   buyPrice,
+  canFillOrder,
   marketGoods,
   marketStock,
   maxBuy,
@@ -16,6 +17,7 @@ import {
   sellShare,
   usualPrice,
 } from '../game/selectors';
+import Icon, { IconText } from './Icon';
 import MarketStall from './MarketStall';
 import ProgressBar from './ProgressBar';
 
@@ -76,7 +78,12 @@ const Row = ({
     <tr data-testid={`market-${good}`}>
       <td className="market-good">
         <div>
-          {icon} {label} {deal && <span title="Best deal right now">🔥</span>}
+          <Icon char={icon} /> {label}{' '}
+          {deal && (
+            <span title="Best deal right now">
+              <Icon char="🔥" />
+            </span>
+          )}
         </div>
         <ProgressBar
           value={stock}
@@ -90,7 +97,7 @@ const Row = ({
       </td>
       <td className="market-price">
         <span data-testid={`price-${good}`}>
-          🍯 {formatSmallRate(price, style)}
+          <Icon char="🍯" /> {formatSmallRate(price, style)}
         </span>
         <small className={drift > 1.02 ? 'down' : drift < 0.98 ? 'up' : ''}>
           {drift > 1.02 ? ' ▲' : drift < 0.98 ? ' ▼' : ''}
@@ -123,7 +130,7 @@ const Row = ({
       </td>
       <td className="market-price">
         <span data-testid={`sell-${good}`}>
-          sells 🍯 {formatSmallRate(sell, style)}
+          sells <Icon char="🍯" /> {formatSmallRate(sell, style)}
         </span>
         <div className="market-buttons">
           <button
@@ -151,6 +158,42 @@ const Row = ({
         </div>
       </td>
     </tr>
+  );
+};
+
+/** What the trader wants right now, for a good price. */
+const Order = () => {
+  const { state, dispatch, fmt } = useGame();
+  const order = state.market.order;
+  const left = formatDuration(state.market.nextShift);
+  if (!order) {
+    return (
+      <p className="hint" data-testid="market-order">
+        <Icon char="📜" /> The trader posts a new order in {left}.
+      </p>
+    );
+  }
+  const { icon, label } = RESOURCES[order.good];
+  return (
+    <div className="market-order" data-testid="market-order">
+      <span>
+        <Icon char="📜" /> <strong>Wanted:</strong> <Icon char={icon} />{' '}
+        {fmt(order.amount)} {label} for <Icon char="🍯" /> {fmt(order.reward)}
+        <small>
+          {' '}
+          · you have {fmt(state.resources[order.good])} · {left} left
+        </small>
+      </span>
+      <button
+        className="btn-primary btn-small"
+        data-testid="fill-order"
+        disabled={!canFillOrder(state)}
+        onClick={() => dispatch({ type: 'FILL_ORDER' })}
+        type="button"
+      >
+        Fill order
+      </button>
+    </div>
   );
 };
 
@@ -184,7 +227,7 @@ const Market = () => {
                 setPops((p) => p.filter((pop) => pop.key !== key))
               }
             >
-              {text}
+              <IconText text={text} />
             </span>
           ))}
         </div>
@@ -199,7 +242,9 @@ const Market = () => {
             price.
           </p>
           <div className="market-purse" data-testid="market-purse">
-            <span>Trader&apos;s purse: 🍯 {fmt(traderPurse(state))}</span>
+            <span>
+              Trader&apos;s purse: <Icon char="🍯" /> {fmt(traderPurse(state))}
+            </span>
             <ProgressBar
               value={state.market.purse}
               max={1}
@@ -209,11 +254,12 @@ const Market = () => {
           </div>
           {notes.map((n) => (
             <p key={n} className="market-note">
-              {n}
+              <IconText text={n} />
             </p>
           ))}
         </div>
       </div>
+      <Order />
       <table className="table market-table">
         <tbody>
           {goods.map((g) => (

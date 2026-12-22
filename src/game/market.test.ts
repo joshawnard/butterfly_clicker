@@ -58,7 +58,9 @@ describe('the Trading Post', () => {
     });
     const rate = grossProduction(s, 'fertilizer');
     expect(rate).toBeGreaterThan(1);
-    expect(buyPrice(s, 'fertilizer')).toBeCloseTo(nectarIncome(s) / rate);
+    expect(buyPrice(s, 'fertilizer')).toBeCloseTo(
+      (MARKET.premium * nectarIncome(s)) / rate
+    );
     // More composters make Fertilizer cheaper.
     const more = open({
       plots: { cabbage: { kaleidoscopes: 20 } },
@@ -70,9 +72,11 @@ describe('the Trading Post', () => {
       buyPrice(s, 'fertilizer')
     );
     // Goods nobody makes are priced as if made at 1 a second.
-    expect(buyPrice(s, 'clay')).toBeCloseTo(nectarIncome(s) / MARKET.minRate);
+    expect(buyPrice(s, 'clay')).toBeCloseTo(
+      (MARKET.premium * nectarIncome(s)) / MARKET.minRate
+    );
     expect(sellPrice(s, 'fertilizer')).toBeCloseTo(
-      buyPrice(s, 'fertilizer') * 0.25
+      buyPrice(s, 'fertilizer') * MARKET.sellShare
     );
   });
 
@@ -90,16 +94,18 @@ describe('the Trading Post', () => {
     const fest = open({
       events: { active: [{ id: 'festival', remaining: 60 }] },
     });
-    expect(sellPrice(fest, 'clay')).toBeCloseTo(buyPrice(fest, 'clay') * 0.4);
+    expect(sellPrice(fest, 'clay')).toBeCloseTo(
+      buyPrice(fest, 'clay') * MARKET.festivalSellShare
+    );
   });
 
-  test('stock is a tenth of your storage and refills over 10 minutes', () => {
+  test('stock is half your storage and refills over 5 minutes', () => {
     const s = open({ market: { stock: { water: 0 } } });
     expect(marketStock(open(), 'water')).toBe(
-      Math.floor(0.1 * resourceCap(s, 'water'))
+      Math.floor(0.5 * resourceCap(s, 'water'))
     );
     expect(marketStock(s, 'water')).toBe(0);
-    const later = advanceBy(s, 300, quiet);
+    const later = advanceBy(s, 150, quiet);
     expect(later.market.stock.water).toBeCloseTo(0.5, 1);
     expect(advanceBy(later, 400, quiet).market.stock.water).toBe(1);
   });
@@ -176,8 +182,8 @@ describe('trading', () => {
     ).toEqual(after);
   });
 
-  test("selling is paid from the trader's purse: a minute of income", () => {
-    const s = open({ resources: { crystalis: 0, water: 500, clay: 200 } });
+  test("selling is paid from the trader's purse", () => {
+    const s = open({ resources: { crystalis: 0, water: 500, clay: 2_000 } });
     const purse = MARKET.purseSec * nectarIncome(s);
     const sold = gameReducer(s, {
       type: 'TRADE',
@@ -239,6 +245,53 @@ describe('trading', () => {
     expect(s.achievements).toEqual(
       expect.arrayContaining(['openForBusiness', 'marketRegular'])
     );
+  });
+});
+
+describe("the trader's orders", () => {
+  const village = open({
+    plots: { cabbage: { kaleidoscopes: 20 } },
+    population: 20,
+    // Enough Foragers that nobody goes hungry and leaves.
+    jobs: { waterCarrier: 8, forager: 12 },
+  });
+
+  test('a new order comes with each price change, for something you make', () => {
+    expect(village.market.order).toBeNull();
+    const s = advanceBy(village, MARKET.shiftSec + 1, quiet);
+    const order = s.market.order!;
+    expect(grossProduction(s, order.good)).toBeGreaterThan(0);
+    expect(order.amount).toBeLessThanOrEqual(resourceCap(s, order.good) / 2);
+    // Worth a few minutes of income.
+    expect(order.reward / nectarIncome(s)).toBeGreaterThan(150);
+  });
+
+  test('filling it swaps the goods for Nectar, once', () => {
+    const s = {
+      ...village,
+      market: {
+        ...village.market,
+        order: { good: 'clay' as const, amount: 30, reward: 5_000 },
+      },
+    };
+    expect(gameReducer(s, { type: 'FILL_ORDER' })).toBe(s);
+    const stocked = { ...s, resources: { ...s.resources, clay: 40 } };
+    const after = gameReducer(stocked, { type: 'FILL_ORDER' });
+    expect(after.resources.clay).toBe(10);
+    expect(after.resources.crystalis).toBe(s.resources.crystalis + 5_000);
+    expect(after.market.order).toBeNull();
+    expect(after.market.trades).toBe(1);
+    expect(gameReducer(after, { type: 'FILL_ORDER' })).toBe(after);
+  });
+
+  test('saves keep a good order and drop a broken one', () => {
+    const load = (order: unknown) =>
+      migrate({ ...village, market: { ...village.market, order } }).market
+        .order;
+    const good = { good: 'water', amount: 50, reward: 100 };
+    expect(load(good)).toEqual(good);
+    expect(load({ ...good, good: 'gold' })).toBeNull();
+    expect(load(undefined)).toBeNull();
   });
 });
 

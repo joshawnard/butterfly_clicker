@@ -10,6 +10,8 @@ import {
   resourceRates,
   storageOutlook,
 } from '../game/selectors';
+import DevTools from './DevTools';
+import Icon from './Icon';
 import ProgressBar from './ProgressBar';
 import RateChip, { SOON_SEC } from './RateChip';
 import TickingNumber from './TickingNumber';
@@ -70,7 +72,7 @@ const ResourceCard = ({ id }: { id: BaseResourceId }) => {
     >
       <div className="resource-top">
         <span className="resource-icon" aria-hidden>
-          {icon}
+          <Icon char={icon} />
         </span>
         <span className="resource-name">{label}</span>
         {id !== 'crystalis' && (
@@ -117,7 +119,7 @@ const ResourceCard = ({ id }: { id: BaseResourceId }) => {
             aria-hidden
             onAnimationEnd={() => setShownFind(find.seq)}
           >
-            +1 {RESOURCES[find.resource].icon}
+            +{fmt(find.amount)} <Icon char={RESOURCES[find.resource].icon} />
           </span>
         )}
         {pops.map(({ key, text }) => (
@@ -134,58 +136,6 @@ const ResourceCard = ({ id }: { id: BaseResourceId }) => {
         ))}
       </button>
     </div>
-  );
-};
-
-const DevTools = () => {
-  const { dispatch } = useGame();
-  // Off: Skip is time away (no random events, a summary). On: played live.
-  const [withEvents, setWithEvents] = useState(false);
-  const skip = (seconds: number) =>
-    dispatch(
-      withEvents ? { type: 'TICK', dt: seconds } : { type: 'SKIP', seconds }
-    );
-  return (
-    <details className="dev-tools">
-      <summary>Dev tools</summary>
-      {BASE_RESOURCE_IDS.map((id) => (
-        <button
-          key={id}
-          className="btn-ghost"
-          onClick={() =>
-            dispatch({ type: 'CHEAT', resource: id, amount: 10_000 })
-          }
-          type="button"
-        >
-          Get {RESOURCES[id].label}!
-        </button>
-      ))}
-      <button className="btn-ghost" onClick={() => skip(600)} type="button">
-        Skip 10 minutes
-      </button>
-      <button className="btn-ghost" onClick={() => skip(3600)} type="button">
-        Skip 1 hour
-      </button>
-      <label className="dev-toggle">
-        <input
-          checked={withEvents}
-          onChange={(e) => setWithEvents(e.target.checked)}
-          type="checkbox"
-        />{' '}
-        Random events while skipping
-      </label>
-      <button
-        className="btn-ghost"
-        onClick={() => {
-          for (const resource of ['prisms', 'richLoam', 'clayPots'] as const) {
-            dispatch({ type: 'CHEAT', resource, amount: 500 });
-          }
-        }}
-        type="button"
-      >
-        Get materials!
-      </button>
-    </details>
   );
 };
 
@@ -210,7 +160,9 @@ const DockButton = ({ id }: { id: BaseResourceId }) => {
       style={{ '--tone': TONES[id] } as React.CSSProperties}
       type="button"
     >
-      <span aria-hidden>{icon}</span>
+      <span aria-hidden>
+        <Icon char={icon} />
+      </span>
       <span className="dock-amount" data-testid={`dock-amount-${id}`}>
         {fmt(state.resources[id])}
       </span>
@@ -250,7 +202,7 @@ const GatherDock = ({ shown }: { shown: boolean }) => {
               title={RESOURCES[id].label}
               data-testid={`dock-material-${id}`}
             >
-              {RESOURCES[id].icon} {fmt(state.resources[id])}
+              <Icon char={RESOURCES[id].icon} /> {fmt(state.resources[id])}
             </span>
           ))}
         </div>

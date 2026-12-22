@@ -2,10 +2,10 @@ import type { CSSProperties } from 'react';
 import {
   SPRITES,
   SPRITE_SIZE,
-  frameToRects,
+  butterflyPicture,
   type SpriteId,
-  type SpriteRect,
 } from '../game/sprites';
+import SpritePicture from './SpritePicture';
 
 type Frame = 'open' | 'closed';
 
@@ -24,20 +24,7 @@ interface Props {
   style?: CSSProperties;
 }
 
-const rectCache = new Map<string, SpriteRect[]>();
-
-function rectsFor(id: SpriteId, frame: Frame): SpriteRect[] {
-  const key = `${id}:${frame}`;
-  let rects = rectCache.get(key);
-  if (!rects) {
-    const def = SPRITES[id];
-    rects = frameToRects(def[frame], def.palette);
-    rectCache.set(key, rects);
-  }
-  return rects;
-}
-
-function FrameGroup({
+const Wings = ({
   id,
   frame,
   className,
@@ -45,22 +32,9 @@ function FrameGroup({
   id: SpriteId;
   frame: Frame;
   className?: string;
-}) {
-  return (
-    <g className={className}>
-      {rectsFor(id, frame).map((r) => (
-        <rect
-          key={`${r.x},${r.y}`}
-          x={r.x}
-          y={r.y}
-          width={r.w}
-          height={1}
-          fill={r.fill}
-        />
-      ))}
-    </g>
-  );
-}
+}) => (
+  <SpritePicture picture={butterflyPicture(id, frame)} className={className} />
+);
 
 export default function ButterflySprite({
   id,
@@ -88,17 +62,16 @@ export default function ButterflySprite({
       viewBox="0 0 16 16"
       width={px}
       height={px}
-      shapeRendering="crispEdges"
       aria-hidden
       data-sprite={id}
     >
       {animate ? (
         <>
-          <FrameGroup id={id} frame="closed" className="bsprite-closed" />
-          <FrameGroup id={id} frame="open" className="bsprite-open" />
+          <Wings id={id} frame="closed" className="bsprite-closed" />
+          <Wings id={id} frame="open" className="bsprite-open" />
         </>
       ) : (
-        <FrameGroup id={id} frame={frame} />
+        <Wings id={id} frame={frame} />
       )}
     </svg>
   );

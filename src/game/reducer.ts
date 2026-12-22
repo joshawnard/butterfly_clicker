@@ -30,10 +30,13 @@ import { checkAchievements } from './achievements';
 import { formatNumber } from './format';
 import { withLog } from './log';
 import {
+  availableBlends,
   buildingCost,
   canAfford,
+  canFillOrder,
   gardenIncome,
   gatherPower,
+  rawFindAmount,
   rawFindChance,
   buyPrice,
   hasUpgrade,
@@ -60,6 +63,7 @@ import {
   unemployed,
 } from './selectors';
 import { nextRandom } from './rng';
+import { DevOp, applyDev } from './devTools';
 import { clickSighting } from './sightings';
 import { addCapped, advanceBy } from './tick';
 import { GameState, createInitialState, emptyDevotion } from './state';
@@ -76,7 +80,7 @@ export type GameAction =
   /** Expand the Flower Garden, doubling its room. */
   | { type: 'EXPAND_GARDEN' }
   | { type: 'TOGGLE_BAND'; band: BandId }
-  /** Click a plot's ready chrysalis open early. */
+  /** Click a plot's ready chrysalis for bonus butterflies and Nectar. */
   | { type: 'OPEN_CHRYSALIS'; plot: PlotId }
   | { type: 'HIRE_GNOME' }
   | { type: 'ASSIGN_JOB'; job: JobId; delta: 1 | -1 }
@@ -85,6 +89,10 @@ export type GameAction =
   | { type: 'BUY_UPGRADE'; upgrade: UpgradeId }
   /** amount > 0 buys, < 0 sells; Infinity buys Max, -Infinity sells All. */
   | { type: 'TRADE'; good: TradeGood; amount: number }
+  /** Hand the trader what their order asks for. */
+  | { type: 'FILL_ORDER' }
+  /** Buy every Nectar blend you can afford, cheapest first. */
+  | { type: 'BUY_BLENDS' }
   | { type: 'CHOOSE_DEITY'; deity: DeityId }
   | { type: 'RENOUNCE_DEITY' }
   /** Offer your deity their resource, for a devotion level. */
@@ -96,10 +104,12 @@ export type GameAction =
   | { type: 'SET_NUMBER_FORMAT'; value: GameState['settings']['numberFormat'] }
   | { type: 'SET_TEXT_SIZE'; value: GameState['settings']['textSize'] }
   | { type: 'SET_THEME'; value: GameState['settings']['theme'] }
+  | { type: 'SET_FONT'; value: GameState['settings']['font'] }
   | { type: 'MARK_SAVED'; at: number }
   /** Dev tools: pass time as if you'd been away. */
   | { type: 'SKIP'; seconds: number }
-  | { type: 'CHEAT'; resource: ResourceId; amount: number };
+  | { type: 'CHEAT'; resource: ResourceId; amount: number }
+  | ({ type: 'DEV' } & DevOp);
 
 /** The most one Build Max click builds, so a huge bank can't stall a tick. */
 export const MAX_BULK_BUILD = 1_000;
@@ -229,10 +239,16 @@ const mine = (state: GameState, resource: BaseResourceId): GameState => {
   // A small chance to turn up a raw good, from the very first click.
   const [roll, rngSeed] = nextRandom(state.rngSeed);
   next.rngSeed = rngSeed;
-  if (roll < rawFindChance(state, resource)) {
-    const raw = CLICK_RAW[resource];
-    if (raw && addCapped(next, raw, 1) > 0) {
-      next.lastFind = { from: resource, resource: raw, seq: next.stats.clicks };
+  const raw = CLICK_RAW[resource];
+  if (raw && roll < rawFindChance(state, resource)) {
+    const amount = addCapped(next, raw, rawFindAmount(state, raw));
+    if (amount > 0) {
+      next.lastFind = {
+        from: resource,
+        resource: raw,
+        amount,
+        seq: next.stats.clicks,
+      };
     }
   }
   return next;
@@ -388,7 +404,6 @@ export const gameReducer = (
       const bonus = CHRYSALIS.clickBonusSec * gardenIncome(state);
       return finish({
         ...updatePlot(state, action.plot, {
-          chrysalises: p.chrysalises - opened,
           butterflies: p.butterflies + opened,
           readyIn: CHRYSALIS.readySec,
         }),
@@ -407,6 +422,54 @@ export const gameReducer = (
 
     case 'TRADE':
       return finish(trade(state, action.good, action.amount));
+
+    case 'FILL_ORDER': {
+      const order = state.market.order;
+      if (!order || !canFillOrder(state)) return state;
+      const { good, amount, reward } = order;
+      const paid = spend(state, { [good]: amount });
+      return finish(
+        withLog(
+          {
+            ...paid,
+            resources: {
+              ...paid.resources,
+              crystalis: paid.resources.crystalis + reward,
+            },
+            stats: {
+              ...paid.stats,
+              crystalisEarned: paid.stats.crystalisEarned + reward,
+            },
+            market: {
+              ...paid.market,
+              order: null,
+              trades: paid.market.trades + 1,
+            },
+          },
+          'event',
+          `📜 Order filled: ${formatNumber(amount)} ${RESOURCES[good].label} for ${formatNumber(reward)} ${RESOURCES.crystalis.label}.`
+        )
+      );
+    }
+
+    case 'BUY_BLENDS': {
+      let next = state;
+      let bought = 0;
+      for (const id of availableBlends(state)) {
+        const { cost } = UPGRADES[id];
+        if (!canAfford(next, cost)) break;
+        next = { ...spend(next, cost), upgrades: [...next.upgrades, id] };
+        bought++;
+      }
+      if (bought === 0) return state;
+      return finish(
+        withLog(
+          next,
+          'info',
+          `Bought ${bought} Nectar ${bought === 1 ? 'blend' : 'blends'}.`
+        )
+      );
+    }
 
     case 'BUILD': {
       const def = BUILDINGS[action.building];
@@ -559,6 +622,12 @@ export const gameReducer = (
         settings: { ...state.settings, theme: action.value },
       };
 
+    case 'SET_FONT':
+      return {
+        ...state,
+        settings: { ...state.settings, font: action.value },
+      };
+
     case 'SET_TEXT_SIZE':
       return {
         ...state,
@@ -583,6 +652,9 @@ export const gameReducer = (
 
     case 'MARK_SAVED':
       return { ...state, lastSaved: action.at };
+
+    case 'DEV':
+      return finish(applyDev(state, action));
 
     case 'CHEAT':
       return {

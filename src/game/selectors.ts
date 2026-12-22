@@ -3,6 +3,7 @@
 
 import {
   ACHIEVEMENTS,
+  BLEND_UPGRADE_IDS,
   BUFFS,
   BUILDINGS,
   BUILDING_IDS,
@@ -59,7 +60,7 @@ import {
   scaledCost,
 } from './formulas';
 import { MUSHROOM_IDS, MushroomId } from './mushrooms';
-import { GameState } from './state';
+import { ActiveEvent, GameState } from './state';
 
 // ----------------------------------------------------------------- effects
 
@@ -90,7 +91,9 @@ export const activeEffects = (state: GameState): Effect[] => {
     effects.push(mult('gardenIncome', achievementBonus(state)));
   }
   for (const event of state.events.active) {
-    effects.push(...(EVENTS[event.id].effects ?? []));
+    const { effects: always, plotEffects } = EVENTS[event.id];
+    effects.push(...(always ?? []));
+    if (event.plot && plotEffects) effects.push(...plotEffects(event.plot));
   }
   for (const buff of state.buffs) effects.push(...BUFFS[buff.id].effects);
   if (state.devotion.deity) {
@@ -156,8 +159,17 @@ export const modified = (
 
 // ----------------------------------------------------------- requirements
 
-export const hasUpgrade = (state: GameState, id: UpgradeId) =>
-  state.upgrades.includes(id);
+/** Upgrade lists are replaced, never mutated, so each gets one Set. */
+const ownedSets = new WeakMap<UpgradeId[], Set<UpgradeId>>();
+
+export const hasUpgrade = (state: GameState, id: UpgradeId): boolean => {
+  let owned = ownedSets.get(state.upgrades);
+  if (!owned) {
+    owned = new Set(state.upgrades);
+    ownedSets.set(state.upgrades, owned);
+  }
+  return owned.has(id);
+};
 
 export const plotsUnlocked = (state: GameState) =>
   PLOT_IDS.filter((id) => state.plots[id].unlocked).length;
@@ -381,11 +393,11 @@ export const caterpillarSpawnPerPlant = (
   plot?: PlotId
 ): number =>
   modified(state, 'caterpillarSpawn', GROWTH.caterpillarSpawnPerPlant) *
-  (plot ? PLOTS[plot].rarity : 1);
+  (plot ? PLOTS[plot].rarity * modified(state, `growth.${plot}`, 1) : 1);
 
 export const hatchRate = (state: GameState, plot?: PlotId): number =>
   modified(state, 'hatchRate', GROWTH.hatchRate) *
-  (plot ? PLOTS[plot].rarity : 1);
+  (plot ? PLOTS[plot].rarity * modified(state, `growth.${plot}`, 1) : 1);
 
 /** Why a plot wants you: a release, a ready chrysalis, a seed to plant. */
 export type AttentionReason = 'release' | 'chrysalis' | 'plant';
@@ -406,6 +418,14 @@ export const plotAttention = (
   }
   return reasons;
 };
+
+/** An active event's name, and where a blessing landed. */
+export const eventLabel = ({ id, plot }: ActiveEvent): string =>
+  plot ? `🧚 ${EVENTS[id].label}: ${PLOTS[plot].hostPlant}` : EVENTS[id].label;
+
+/** Blessings on a plot right now. */
+export const plotBlessings = (state: GameState, plot: PlotId): ActiveEvent[] =>
+  state.events.active.filter((e) => e.plot === plot);
 
 /** Plots with a release or a chrysalis waiting: the Garden tab's badge. */
 export const plotsNeedingYou = (state: GameState): number =>
@@ -462,7 +482,7 @@ export const buildingProduction = (
   BUILDING_IDS.reduce((sum, b) => {
     const made = BUILDINGS[b].produces;
     return made?.resource === resource
-      ? sum + made.rate * state.buildings[b]
+      ? sum + state.buildings[b] * modified(state, `building.${b}`, made.rate)
       : sum;
   }, 0);
 
@@ -507,7 +527,8 @@ const ROMAN = ['II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
 export const gardenExpansion = (n: number): { label: string; cost: Cost } => {
   const named = GARDEN_EXPANSIONS[n];
   const priceOf = (i: number) =>
-    PLOTS[PLOT_IDS[GARDEN_EXPANSIONS[i].priceAt - 1]].unlockCost / 4;
+    PLOTS[PLOT_IDS[GARDEN_EXPANSIONS[i].priceAt - 1]].unlockCost *
+    GARDEN_EXPANSIONS[i].share;
   if (named) {
     return { label: named.label, cost: { crystalis: roundPrice(priceOf(n)) } };
   }
@@ -569,7 +590,8 @@ const GATHER_JOB: Record<GatherResourceId, JobId> = {
 
 /**
  * What one click on a resource's button gathers: Nectar's click power, or
- * for the others a flat amount plus some seconds of their gnomes' output.
+ * for the others a flat amount plus some seconds of what your gnomes (and
+ * Spring Wells) bring in.
  */
 export const gatherPower = (
   state: GameState,
@@ -578,8 +600,26 @@ export const gatherPower = (
   if (resource === 'crystalis') return clickPower(state);
   const flat = modified(state, `gather.${resource}`, 1);
   const sec = modified(state, `gatherSec.${resource}`, 0);
-  return flat + sec * jobProduction(state, GATHER_JOB[resource]);
+  return (
+    flat +
+    sec *
+      (jobProduction(state, GATHER_JOB[resource]) +
+        buildingProduction(state, resource))
+  );
 };
+
+/** How much of a raw good one lucky click turns up: more as you find more. */
+export const rawFindAmount = (state: GameState, raw: ResourceId): number =>
+  Math.max(
+    1,
+    Math.floor(
+      CLICK.rawFindSec *
+        JOB_IDS.filter((job) => JOBS[job].rawDrop?.resource === raw).reduce(
+          (sum, job) => sum + jobRawDrop(state, job),
+          0
+        )
+    )
+  );
 
 /** Chance a click on this button turns up a raw good. */
 export const rawFindChance = (
@@ -734,12 +774,21 @@ export const availableUpgrades = (state: GameState): UpgradeId[] =>
       meetsRequirement(state, UPGRADES[id].requires)
   );
 
-export type UpgradeGroup = ResourceId | 'species' | 'mushroomKinds' | 'wonder';
+export type UpgradeGroup =
+  ResourceId | 'species' | 'mushroomKinds' | 'wonder' | 'blend';
+
+/** Nectar blends on sale, cheapest first. */
+export const availableBlends = (state: GameState): UpgradeId[] =>
+  BLEND_UPGRADE_IDS.filter(
+    (id) =>
+      !hasUpgrade(state, id) && meetsRequirement(state, UPGRADES[id].requires)
+  ).sort((a, b) => UPGRADES[a].cost.crystalis! - UPGRADES[b].cost.crystalis!);
 
 /** Store heading: Species, or the first non-base resource it costs. */
 export const upgradeGroup = (id: UpgradeId): UpgradeGroup => {
   if (UPGRADES[id].species) return 'species';
   if (UPGRADES[id].mushroom) return 'mushroomKinds';
+  if (UPGRADES[id].blend) return 'blend';
   if (UPGRADES[id].wonder || UPGRADES[id].devotion) return 'wonder';
   const ids = Object.keys(UPGRADES[id].cost) as ResourceId[];
   return ids.find((r) => RESOURCES[r].kind !== 'base') ?? 'crystalis';
@@ -834,8 +883,8 @@ const eventPriceFactor = (state: GameState, good: TradeGood): number =>
   );
 
 /**
- * Nectar for one unit, before drift: what you'd earn while your gnomes make
- * one. It's also what "usual" means for the 🔥 deal.
+ * Nectar for one unit, before drift: MARKET.premium × what you'd earn while
+ * your gnomes make one. It's also what "usual" means for the 🔥 deal.
  */
 export const usualPrice = (state: GameState, good: TradeGood): number =>
   (MARKET.premium * nectarIncome(state)) /
@@ -846,7 +895,7 @@ export const buyPrice = (state: GameState, good: TradeGood): number =>
   state.market.drift[good] *
   eventPriceFactor(state, good);
 
-/** Selling pays a quarter of the buy price (more during a Festival). */
+/** Selling pays a share of the buy price (more during a Festival). */
 export const sellShare = (state: GameState): number =>
   state.events.active.some((e) => e.id === 'festival')
     ? MARKET.festivalSellShare
@@ -889,6 +938,42 @@ export const marketGoods = (state: GameState): TradeGood[] =>
   hasUpgrade(state, 'tradingPost')
     ? TRADE_GOODS.filter((g) => isDiscovered(state, g))
     : [];
+
+/** Whether you have what the trader's order asks for. */
+export const canFillOrder = (state: GameState): boolean => {
+  const order = state.market.order;
+  return order !== null && state.resources[order.good] >= order.amount;
+};
+
+// ------------------------------------------------------------- next goal
+
+export interface Goal {
+  label: string;
+  cost: Cost;
+  /** How close the slowest part of the price is, 0–1. */
+  progress: number;
+  /** Seconds until you can pay, or Infinity if some part isn't growing. */
+  eta: number;
+}
+
+/** What you're saving for: the next species, then the next expansion. */
+export const nextGoal = (state: GameState): Goal => {
+  const plot = PLOT_IDS.find((id) => !state.plots[id].unlocked);
+  const { label, cost } = plot
+    ? { label: PLOTS[plot].hostPlant, cost: plotUnlockCost(plot) }
+    : nextExpansion(state);
+  const rates = resourceRates(state);
+  let progress = 1;
+  let eta = 0;
+  for (const [id, amount] of Object.entries(cost) as [ResourceId, number][]) {
+    const have = state.resources[id];
+    if (have >= amount) continue;
+    progress = Math.min(progress, have / amount);
+    const reachable = rates[id] > 0 && resourceCap(state, id) >= amount;
+    eta = Math.max(eta, reachable ? (amount - have) / rates[id] : Infinity);
+  }
+  return { label, cost, progress, eta };
+};
 
 /** The good furthest below its usual price, for the 🔥 marker. */
 export const bestDeal = (state: GameState): TradeGood | null => {

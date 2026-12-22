@@ -56,6 +56,23 @@ describe('<Market />', () => {
     ).toBeDisabled();
   });
 
+  test("shows the trader's order, and filling it pays", async () => {
+    const { user } = renderGame({
+      ...withMarket,
+      market: { order: { good: 'clay', amount: 30, reward: 5_000 } },
+    });
+    expect(screen.getByRole('tab', { name: /Market/ })).toHaveTextContent('📜');
+    await openTab(user, 'Market');
+    expect(screen.getByTestId('market-order')).toHaveTextContent(
+      /Wanted: 🟤 30 Clay for 🍯 5,000/
+    );
+    await user.click(screen.getByTestId('fill-order'));
+    expect(screen.getByTestId('market-clay')).toHaveTextContent('you have 10');
+    expect(screen.getByTestId('market-order')).toHaveTextContent(
+      'new order in'
+    );
+  });
+
   test('marks the best deal and says why a purchase is blocked', async () => {
     const { user } = renderGame({
       ...withMarket,

@@ -1,24 +1,28 @@
 import React from 'react';
 
 import { useGame } from '../useGame';
-import { BANDS, PLOTS, PlotId } from '../game/config';
-import { formatSmallRate } from '../game/format';
+import { BANDS, EVENTS, PLOTS, PlotId } from '../game/config';
+import { formatDuration, formatSmallRate } from '../game/format';
 import {
   caterpillarSprites,
   caterpillarsShown,
 } from '../game/caterpillarSprites';
+import { FAIRY } from '../game/scenerySprites';
 import {
   butterflyRate,
   canAfford,
   caterpillarCap,
+  plotBlessings,
   plotWaterUse,
   seedCost,
   waterPerPlant,
 } from '../game/selectors';
+import Icon from './Icon';
 import BuyPlotButton from './BuyPlotButton';
 import ButterflySprite from './ButterflySprite';
 import CaterpillarSprite from './CaterpillarSprite';
 import ChrysalisRow from './ChrysalisRow';
+import SpriteImg from './SpriteImg';
 import PlantSprite from './PlantSprite';
 import CostLabel from './CostLabel';
 import MoveKaleidoscopeButton from './MoveKaleidoscopeButton';
@@ -66,9 +70,36 @@ const Plot = ({ plot }: { plot: PlotId }) => {
   const maxed = plants > 0 && caterpillars >= cap;
   const shown = caterpillarsShown(caterpillars, cap, plants);
   const cost = seedCost(state, plot);
+  const blessings = plotBlessings(state, plot);
 
   return (
-    <article className="plot" data-testid={`unlocked-plot-section-${plot}`}>
+    <article
+      className={blessings.length > 0 ? 'plot plot-blessed' : 'plot'}
+      data-testid={`unlocked-plot-section-${plot}`}
+    >
+      {blessings.length > 0 && (
+        <>
+          <button
+            aria-describedby={`fairy-tip-${plot}`}
+            aria-label={`Fairy blessing the ${host}`}
+            className="plot-fairy"
+            data-testid={`fairy-${plot}`}
+            type="button"
+          >
+            <SpriteImg def={FAIRY} pixel={2.25} />
+          </button>
+          <span className="fairy-tip" id={`fairy-tip-${plot}`} role="tooltip">
+            {blessings.map(({ id, remaining }) => (
+              <span key={id}>
+                <strong>{EVENTS[id].label}</strong> ·{' '}
+                {formatDuration(remaining)} left
+                <br />
+                {EVENTS[id].blessingHint}
+              </span>
+            ))}
+          </span>
+        </>
+      )}
       <div className="plot-head plot-head-rows">
         <div className="plot-name-row">
           <span className="plot-name-sprite">
@@ -79,6 +110,17 @@ const Plot = ({ plot }: { plot: PlotId }) => {
         </div>
       </div>
 
+      {blessings.map((b) => (
+        <p
+          key={b.id}
+          className="plot-blessing"
+          data-testid={`blessing-${plot}`}
+        >
+          <Icon char="🧚" /> {EVENTS[b.id].blessing} ·{' '}
+          {formatDuration(b.remaining)}
+        </p>
+      ))}
+
       <div className="plot-stat plot-stat-row">
         <span className="plant-count" data-testid={`plants-${plot}`}>
           <strong>{plants}</strong> {plants === 1 ? 'plant' : 'plants'}
@@ -88,7 +130,8 @@ const Plot = ({ plot }: { plot: PlotId }) => {
           data-testid={`plot-water-${plot}`}
           title={`Each ${host} plant drinks ${waterPerPlant(state, plot).toFixed(2)} water/s`}
         >
-          💧 {plotWaterUse(state, plot).toFixed(plants > 0 ? 1 : 0)}/s
+          <Icon char="💧" />{' '}
+          {plotWaterUse(state, plot).toFixed(plants > 0 ? 1 : 0)}/s
           <small> ({waterPerPlant(state, plot).toFixed(2)} each)</small>
         </span>
       </div>

@@ -1,38 +1,45 @@
 import { useEffect, useRef } from 'react';
 
 import { PlotId } from '../game/config';
-import { SPRITES, SPRITE_SIZE, frameToRects } from '../game/sprites';
+import { SPRITES, SPRITE_SIZE, butterflyPicture } from '../game/sprites';
 
 /** Screen pixels per sprite pixel: smaller than the front row, for depth. */
 const PIXEL = 1;
 const ALPHA = 0.55;
 
-type Frames = [HTMLCanvasElement, HTMLCanvasElement];
-const frameCache = new Map<PlotId, Frames>();
+interface Wings {
+  /** Open, then closed, as drawn. */
+  frames: [HTMLCanvasElement, HTMLCanvasElement];
+  /** Size on screen. */
+  size: number;
+}
+const wingCache = new Map<PlotId, Wings>();
 
-/** Both wing frames of a species, drawn once at swarm size. */
-const framesFor = (id: PlotId): Frames | null => {
-  const cached = frameCache.get(id);
+/** Both wing frames of a species, drawn once. */
+const wingsFor = (id: PlotId): Wings | null => {
+  const cached = wingCache.get(id);
   if (cached) return cached;
-  const def = SPRITES[id];
-  const size = Math.round(SPRITE_SIZE * PIXEL * def.size);
   const draw = (frame: 'open' | 'closed') => {
+    const { width, height, data } = butterflyPicture(id, frame);
     const c = document.createElement('canvas');
-    c.width = c.height = size;
+    c.width = width;
+    c.height = height;
     const ctx = c.getContext('2d');
     if (!ctx) return null;
-    const scale = size / SPRITE_SIZE;
-    for (const r of frameToRects(def[frame], def.palette)) {
-      ctx.fillStyle = r.fill;
-      ctx.fillRect(r.x * scale, r.y * scale, r.w * scale, scale);
-    }
+    const image = ctx.createImageData(width, height);
+    image.data.set(data);
+    ctx.putImageData(image, 0, 0);
     return c;
   };
   const open = draw('open');
   const closed = draw('closed');
   if (!open || !closed) return null;
-  frameCache.set(id, [open, closed]);
-  return [open, closed];
+  const wings: Wings = {
+    frames: [open, closed],
+    size: Math.round(SPRITE_SIZE * PIXEL * SPRITES[id].size),
+  };
+  wingCache.set(id, wings);
+  return wings;
 };
 
 /** Deterministic 0–1 noise, so the swarm doesn't reshuffle on re-render. */
@@ -59,7 +66,7 @@ const GardenSwarm = ({ ids }: { ids: string }) => {
       '(prefers-reduced-motion: reduce)'
     ).matches;
     const flyers = (ids.split(',') as PlotId[]).map((id, i) => ({
-      frames: framesFor(id),
+      wings: wingsFor(id),
       x: noise(i, 1),
       y: noise(i, 2),
       phase: noise(i, 3) * Math.PI * 2,
@@ -81,13 +88,13 @@ const GardenSwarm = ({ ids }: { ids: string }) => {
       ctx.globalAlpha = ALPHA;
       const t = still ? 0 : now / 1000;
       for (const f of flyers) {
-        if (!f.frames) continue;
+        if (!f.wings) continue;
+        const { frames, size } = f.wings;
         const wing = still ? 0 : Math.floor(t * 4 + f.phase) % 2;
-        const img = f.frames[wing];
-        const x = f.x * (w - img.width) + Math.sin(t * f.speed + f.phase) * 12;
-        const y =
-          f.y * (h - img.height) + Math.cos(t * f.speed * 1.3 + f.phase) * 6;
-        ctx.drawImage(img, Math.round(x), Math.round(y));
+        const img = frames[wing];
+        const x = f.x * (w - size) + Math.sin(t * f.speed + f.phase) * 12;
+        const y = f.y * (h - size) + Math.cos(t * f.speed * 1.3 + f.phase) * 6;
+        ctx.drawImage(img, Math.round(x), Math.round(y), size, size);
       }
       if (!still) frame = requestAnimationFrame(draw);
     };

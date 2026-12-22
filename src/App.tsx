@@ -3,6 +3,7 @@ import React from 'react';
 import ButterflyClicker from './ButterflyClicker';
 
 import './App.css';
+import './menu.css';
 
 function App() {
   return <ButterflyClicker />;

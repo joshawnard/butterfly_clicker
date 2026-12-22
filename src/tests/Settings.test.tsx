@@ -96,6 +96,17 @@ describe('<Settings />', () => {
     expect(document.documentElement.dataset.theme).toBeUndefined();
   });
 
+  test('the font setting changes the lettering', async () => {
+    const { user } = renderGame();
+    expect(document.documentElement.dataset.font).toBe('nunito');
+    const settings = await openSettings(user);
+    await user.selectOptions(
+      within(settings).getByRole('combobox', { name: /Font/ }),
+      'pixel'
+    );
+    expect(document.documentElement.dataset.font).toBe('pixel');
+  });
+
   test('text size scales the root font and defaults to compact', async () => {
     const { user } = renderGame();
     expect(document.documentElement.style.fontSize).toBe('81.25%');

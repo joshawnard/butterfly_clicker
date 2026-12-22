@@ -2,8 +2,10 @@
 import {
   ACHIEVEMENTS,
   ACHIEVEMENT_IDS,
+  BLEND_UPGRADE_IDS,
   EVENT_ROLL,
   EVENTS,
+  PLOTS,
   PLOT_IDS,
   UPGRADES,
   UPGRADE_IDS,
@@ -24,9 +26,17 @@ import {
 } from './events';
 import { gameReducer } from './reducer';
 import { Rng } from './rng';
+import { migrate } from './save';
 import {
   achievementBonus,
+  availableBlends,
   availableUpgrades,
+  caterpillarSpawnPerPlant,
+  grossProduction,
+  nextGoal,
+  releaseCost,
+  resourceCap,
+  speciesIncome,
   clickPower,
   gardenIncome,
   hatchRate,
@@ -100,6 +110,67 @@ describe('upgrade tree', () => {
       'gnomeVillage',
       'geodeSifting',
     ]);
+  });
+});
+
+describe('Nectar blends', () => {
+  const plots = (n: number) =>
+    Object.fromEntries(
+      PLOT_IDS.slice(0, n).map((id) => [id, { unlocked: true }])
+    );
+
+  test('every species from the fifth on brings a few, sold cheapest first', () => {
+    expect(availableBlends(makeState({ plots: plots(4) }))).toEqual([]);
+    for (let n = 5; n <= PLOT_IDS.length; n++) {
+      const more =
+        availableBlends(makeState({ plots: plots(n) })).length -
+        availableBlends(makeState({ plots: plots(n - 1) })).length;
+      expect(more).toBeGreaterThanOrEqual(n >= 13 ? 4 : 2);
+    }
+    const prices = availableBlends(
+      makeState({ plots: plots(PLOT_IDS.length) })
+    ).map((id) => UPGRADES[id].cost.crystalis!);
+    expect([...prices].sort((a, b) => a - b)).toEqual(prices);
+    const labels = BLEND_UPGRADE_IDS.map((id) => UPGRADES[id].label);
+    expect(new Set(labels).size).toBe(labels.length);
+  });
+
+  test('each adds a percent or two, and one click buys all you can', () => {
+    const [a, b, c] = BLEND_UPGRADE_IDS;
+    const cost = (id: typeof a) => UPGRADES[id].cost.crystalis!;
+    const s = makeState({
+      plots: plots(5),
+      resources: { crystalis: cost(a) + cost(b) + 1 },
+    });
+    const after = gameReducer(s, { type: 'BUY_BLENDS' });
+    expect(after.upgrades).toEqual([a, b]);
+    expect(after.upgrades).not.toContain(c);
+    expect(after.resources.crystalis).toBeCloseTo(1);
+    expect(UPGRADES[a].effects).toEqual([
+      { target: 'gardenIncome', op: 'mult', value: 0.01 },
+    ]);
+    expect(gameReducer(after, { type: 'BUY_BLENDS' })).toBe(after);
+  });
+});
+
+describe('next goal', () => {
+  test('is the next species, held back by its scarcest part', () => {
+    const s = makeState({
+      plots: { cabbage: { unlocked: true, kaleidoscopes: 2 } },
+      resources: { crystalis: PLOTS.clover.unlockCost / 2 },
+    });
+    const goal = nextGoal(s);
+    expect(goal.label).toBe('White clover');
+    expect(goal.progress).toBeCloseTo(0.5);
+    expect(goal.eta).toBeCloseTo(PLOTS.clover.unlockCost / 2 / gardenIncome(s));
+  });
+
+  test('after the last species, it is the next garden expansion', () => {
+    const s = makeState({
+      plots: Object.fromEntries(PLOT_IDS.map((id) => [id, { unlocked: true }])),
+      gardenExpansions: 7,
+    });
+    expect(nextGoal(s)).toMatchObject({ label: 'Wild Valley', eta: Infinity });
   });
 });
 
@@ -314,6 +385,83 @@ describe('random events', () => {
     ).toBe(500);
   });
 
+  test('windfalls grow with the village and its stores', () => {
+    const late = busy({
+      upgrades: ['gnomeVillage', 'riverbankDigging'],
+      population: 60,
+      jobs: { waterCarrier: 60 },
+      buildings: { rainBarrel: 20, compostBin: 100 },
+    });
+    // Three minutes of water, or a tenth of the store.
+    const cap = resourceCap(late, 'water');
+    expect(fire(late, 'rainstorm').resources.water).toBe(
+      Math.floor(Math.max(cap / 10, grossProduction(late, 'water') * 180))
+    );
+    expect(fire(late, 'rainstorm').resources.water).toBeGreaterThan(5_000);
+    expect(fire(late, 'leafFall').resources.fertilizer).toBeGreaterThan(5_000);
+    expect(fire(late, 'mushroomFlush').resources.mushrooms).toBeGreaterThan(50);
+    expect(fire(late, 'magpie').resources.clay).toBeGreaterThan(15);
+  });
+
+  /** Two planted plots with groups released, for fairies to choose from. */
+  const blessed = () =>
+    busy({
+      resources: { water: 500 },
+      plots: { clover: { unlocked: true, plants: 40, kaleidoscopes: 5 } },
+    });
+
+  test('a songbird plants a few more, and a fairy brings a release', () => {
+    expect(fire(blessed(), 'songbird').plots.cabbage.plants).toBe(2);
+    const s = blessed();
+    const gift = fire(s, 'fairyGift').plots.cabbage.butterflies;
+    expect(gift - s.plots.cabbage.butterflies).toBeGreaterThanOrEqual(
+      releaseCost(s, 'cabbage')
+    );
+  });
+
+  test('fairy blessings speed up or enrich one plot, then fade', () => {
+    const s = blessed();
+    const dusted = fire(s, 'fairyDust');
+    expect(dusted.events.active[0].plot).toBe('cabbage');
+    expect(hatchRate(dusted, 'cabbage')).toBeCloseTo(
+      hatchRate(s, 'cabbage') * 3
+    );
+    expect(caterpillarSpawnPerPlant(dusted, 'cabbage')).toBeCloseTo(
+      caterpillarSpawnPerPlant(s, 'cabbage') * 3
+    );
+    expect(hatchRate(dusted, 'clover')).toBeCloseTo(hatchRate(s, 'clover'));
+    const bloomed = fire(s, 'fairyBloom');
+    expect(speciesIncome(bloomed, 'cabbage')).toBeCloseTo(
+      speciesIncome(s, 'cabbage') * 3
+    );
+    expect(speciesIncome(bloomed, 'clover')).toBeCloseTo(
+      speciesIncome(s, 'clover')
+    );
+    const later = advanceBy(dusted, 181, { events: false });
+    expect(later.events.active).toEqual([]);
+    expect(hatchRate(later, 'cabbage')).toBeCloseTo(hatchRate(s, 'cabbage'));
+  });
+
+  test('saves keep a blessing and drop events they do not know', () => {
+    const s = migrate({
+      ...blessed(),
+      events: {
+        timer: 5,
+        cooldowns: { fairyDust: 60, dragons: 9 },
+        active: [
+          { id: 'fairyDust', remaining: 50, plot: 'cabbage' },
+          { id: 'fairyDust', remaining: 50, plot: 'nowhere' },
+          { id: 'dragons', remaining: 50 },
+        ],
+      },
+    });
+    expect(s.events).toEqual({
+      timer: 5,
+      cooldowns: { fairyDust: 60 },
+      active: [{ id: 'fairyDust', remaining: 50, plot: 'cabbage' }],
+    });
+  });
+
   test('a nectar flow gives 30s of income, at least 50', () => {
     expect(fire(makeState(), 'crystalVein').resources.crystalis).toBe(50);
     const rich = busy({ plots: { cabbage: { kaleidoscopes: 20 } } });
@@ -349,9 +497,19 @@ describe('random events', () => {
       'rainstorm',
       'festival',
       'crystalVein',
+      'leafFall',
     ]);
-    expect(eligibleEvents(busy({ upgrades: ['gnomeVillage'] }))).toHaveLength(
-      5
+    expect(eligibleEvents(busy({ upgrades: ['gnomeVillage'] }))).toEqual(
+      expect.arrayContaining(['aphids', 'waspRaid', 'mushroomFlush'])
+    );
+    // Fairies and songbirds need a couple of plots to choose from.
+    expect(eligibleEvents(blessed())).toEqual(
+      expect.arrayContaining([
+        'songbird',
+        'fairyGift',
+        'fairyDust',
+        'fairyBloom',
+      ])
     );
   });
 

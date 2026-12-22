@@ -20,7 +20,7 @@ const ACTIVE_WINDOWS: Record<number, [number, number]> = {
 const DAILY_WINDOWS: Record<number, [number, number]> = {
   12: [12 * HOUR, 3 * DAY],
   16: [36 * HOUR, 7 * DAY],
-  20: [12 * DAY, 35 * DAY],
+  20: [10 * DAY, 25 * DAY],
 };
 
 /** Big numbers should feel earned: trillions after a couple of days. */

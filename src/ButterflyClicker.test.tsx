@@ -86,6 +86,16 @@ describe('<ButterflyClicker />', () => {
       );
     });
 
+    test('the top bar shows what you are saving for', () => {
+      renderGame({
+        resources: { crystalis: 138 },
+        plots: { cabbage: { unlocked: true, kaleidoscopes: 2 } },
+      });
+      expect(screen.getByTestId('next-goal')).toHaveTextContent(
+        /Next: White clover.*(49|50)% · /
+      );
+    });
+
     test('the garden income shows in the top bar', () => {
       renderGame({ plots: { cabbage: { unlocked: true, kaleidoscopes: 2 } } });
       expect(screen.getByTitle('Garden income')).toHaveTextContent('2/s');

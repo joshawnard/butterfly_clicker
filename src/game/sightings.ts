@@ -1,5 +1,5 @@
-// Rare sightings: Cookie Clicker's golden cookie. Every few minutes a rare
-// butterfly crosses the garden; clicking it in time gives a windfall or a
+// Rare sightings: every few minutes a rare butterfly appears somewhere on
+// the screen; clicking it in time gives a windfall or a
 // short buff.
 
 import {
@@ -47,11 +47,30 @@ export const luckyFindAmount = (state: GameState): number =>
     clickPower(state) * SIGHTING.luckyMinClicks
   );
 
+const between = ([lo, hi]: number[], roll: number) => lo + (hi - lo) * roll;
+
 const addBuff = (state: GameState, id: BuffId) => {
   state.buffs = [
     ...state.buffs.filter((b) => b.id !== id),
     { id, remaining: BUFFS[id].durationSec },
   ];
+};
+
+/** Puts a sighting on screen (mutates); `outcome` fixes what it gives. */
+export const showSighting = (
+  state: GameState,
+  rng: Rng,
+  outcome?: SightingOutcome
+) => {
+  state.sighting = {
+    timer: nextSightingDelay(state, rng.next()),
+    active: {
+      remaining: sightingDuration(state),
+      x: between(SIGHTING.area.x, rng.next()),
+      y: between(SIGHTING.area.y, rng.next()),
+      ...(outcome && { outcome }),
+    },
+  };
 };
 
 /**
@@ -84,14 +103,7 @@ export const updateSighting = (
     state.sighting = { timer: left, active: null };
     return;
   }
-  state.sighting = {
-    timer: nextSightingDelay(state, rng.next()),
-    active: {
-      remaining: sightingDuration(state),
-      x: 0.1 + 0.8 * rng.next(),
-      y: 0.15 + 0.6 * rng.next(),
-    },
-  };
+  showSighting(state, rng);
 };
 
 /** Resolves a click on the sighting on screen (returns a new state). */
@@ -107,7 +119,7 @@ export const clickSighting = (state: GameState): GameState => {
     },
     sighting: { ...state.sighting, active: null },
   };
-  const outcome = pickOutcome(rng.next());
+  const outcome = state.sighting.active.outcome ?? pickOutcome(rng.next());
   next.rngSeed = rng.seed;
   if (outcome === 'luckyFind') {
     const amount = luckyFindAmount(state);

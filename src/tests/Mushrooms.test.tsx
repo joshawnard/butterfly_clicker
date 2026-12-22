@@ -137,7 +137,14 @@ describe('<MushroomGarden />', () => {
       resources: { crystalis: 5000, mushrooms: 100 },
     });
     await openTab(user, 'Upgrades');
-    expect(screen.getByText('🍄 Mushroom kinds')).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: /Mushroom kinds/ })
+    ).toBeInTheDocument();
+    expect(
+      screen
+        .getByTestId('upgrade-mushroom.oyster')
+        .querySelector('[data-mushroom=oyster]')
+    ).toBeInTheDocument();
     expect(screen.getByTestId('upgrade-mushroom.oyster')).toHaveTextContent(
       'Oyster Mushrooms'
     );

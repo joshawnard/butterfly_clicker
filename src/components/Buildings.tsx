@@ -3,7 +3,9 @@ import React from 'react';
 import { useGame } from '../useGame';
 import { BUILDINGS, BuildingDef, BuildingId } from '../game/config';
 import { availableBuildings, buildingCost, canAfford } from '../game/selectors';
+import { BUILDING_SPRITES } from '../game/villageSprites';
 import CostLabel from './CostLabel';
+import SpriteImg from './SpriteImg';
 
 const CATEGORIES: { id: BuildingDef['category']; label: string }[] = [
   { id: 'garden', label: 'Garden' },
@@ -19,13 +21,18 @@ const BuildingRow = ({ id }: { id: BuildingId }) => {
   return (
     <tr data-testid={`building-${id}`}>
       <td>
-        <div>
-          {def.label} <small>×{state.buildings[id]}</small>
+        <div className="with-sprite">
+          <SpriteImg def={BUILDING_SPRITES[id]} />
+          <div>
+            <div>
+              {def.label} <small>×{state.buildings[id]}</small>
+            </div>
+            <small>{def.description}</small>
+          </div>
         </div>
-        <small>{def.description}</small>
       </td>
       <td>
-        <CostLabel cost={cost} />
+        <CostLabel cost={cost} chips />
       </td>
       <td>
         <div className="build-buttons">

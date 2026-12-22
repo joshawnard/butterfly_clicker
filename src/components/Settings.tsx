@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 
 import { useGame } from '../useGame';
 import { clearSave, exportSave, importSave } from '../game/save';
-import { TextSize, Theme } from '../game/state';
+import { Font, TextSize, Theme } from '../game/state';
 
 const Settings = () => {
   const { state, dispatch, save } = useGame();
@@ -43,6 +43,22 @@ const Settings = () => {
           <option value="auto">Auto (match your device)</option>
           <option value="light">Light</option>
           <option value="dark">Dark</option>
+        </select>
+      </label>
+
+      <label className="field">
+        Font{' '}
+        <select
+          value={state.settings.font}
+          onChange={(e) =>
+            dispatch({ type: 'SET_FONT', value: e.target.value as Font })
+          }
+        >
+          <option value="nunito">Nunito (default)</option>
+          <option value="atkinson">Atkinson (easiest to read)</option>
+          <option value="fredoka">Fredoka (playful)</option>
+          <option value="pixel">Pixel (retro)</option>
+          <option value="plain">Your device's font</option>
         </select>
       </label>
 

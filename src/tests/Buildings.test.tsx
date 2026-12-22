@@ -110,7 +110,9 @@ describe('owned upgrades', () => {
     expect(within(owned).getByTestId('owned-gnomeVillage')).toHaveTextContent(
       'Gnome Village'
     );
-    expect(within(owned).getByText('🦋 Species upgrades')).toBeInTheDocument();
+    expect(
+      within(owned).getByRole('heading', { name: /Species upgrades/ })
+    ).toBeInTheDocument();
     expect(
       within(owned).queryByRole('button', { name: /Buy/ })
     ).not.toBeInTheDocument();

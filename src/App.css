@@ -1,28 +1,37 @@
 /* ---------- Theme ---------- */
 :root {
-  --bg: #f2f5ec;
-  --surface: #ffffff;
-  --surface-2: #f6f8f2;
-  --border: #dde5d3;
-  --text: #1d2a1a;
-  --muted: #637060;
+  --bg: #bfd199;
+  --surface: #fbf3dc;
+  --surface-2: #f4e8c8;
+  --border: #d5bf90;
+  --text: #33241a;
+  --muted: #6e5a42;
   --accent: #2f7d4f;
   --accent-strong: #236240;
-  --accent-soft: #e2f0e6;
+  --accent-soft: #dcebc4;
   --butterfly: #7c5cd6;
-  --butterfly-soft: #efe9fd;
+  --butterfly-soft: #ebe0f6;
   --caterpillar: #6aa84f;
   --crystalis: #8b5cf6;
   --fertilizer: #9a6b3b;
   --water: #2f86d1;
   --mushrooms: #b5563a;
-  --warn: #b45309;
-  --warn-soft: #fff4e5;
+  --warn: #9a4508;
+  --warn-soft: #fbe3b8;
   --danger: #c2410c;
   --sky-top: #cfe8ff;
   --sky-bottom: #f4fbe9;
-  --shadow: 0 1px 2px rgba(30, 50, 20, 0.06), 0 2px 8px rgba(30, 50, 20, 0.05);
-  --radius: 12px;
+  --window: linear-gradient(#fdf7e6, #f7ecd0);
+  --good: #2f7d32;
+  --tile: rgba(70, 110, 30, 0.05);
+  --frame: #c08a4e;
+  --frame-lit: #fffaf0;
+  --frame-shade: #ead9b0;
+  --frame-dark: #5a3a22;
+  --frame-text: #2e1c10;
+  --key-line: #8a6a42;
+  --key-lit: rgba(255, 255, 255, 0.55);
+  --key-shade: rgba(60, 35, 10, 0.2);
   color-scheme: light;
 }
 
@@ -30,55 +39,75 @@
    Settings), or whenever Dark is picked. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
-    --bg: #121811;
-    --surface: #1a2219;
-    --surface-2: #212b1f;
-    --border: #2f3b2c;
-    --text: #e6eee1;
-    --muted: #9aa894;
+    --bg: #0c1024;
+    --surface: #1c2556;
+    --surface-2: #27326c;
+    --border: #46549a;
+    --text: #f3f5ff;
+    --muted: #b3bce6;
     --accent: #5fb37f;
     --accent-strong: #7cc99a;
-    --accent-soft: #213325;
-    --butterfly: #a78bfa;
-    --butterfly-soft: #2a2340;
+    --accent-soft: #1d4a50;
+    --butterfly: #bfa8ff;
+    --butterfly-soft: #3b3075;
     --caterpillar: #86c26b;
     --crystalis: #a78bfa;
     --fertilizer: #c08a55;
     --water: #5aa9ec;
     --mushrooms: #e0876a;
     --warn: #f59e0b;
-    --warn-soft: #33270f;
+    --warn-soft: #4b3518;
     --danger: #f97316;
     --sky-top: #1d2c44;
     --sky-bottom: #1d2a1b;
-    --shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+    --window: linear-gradient(#26327a, #141b42);
+    --good: #7ddc8e;
+    --tile: rgba(120, 140, 255, 0.04);
+    --frame: #c6cee9;
+    --frame-lit: #3d4b9c;
+    --frame-shade: #0f1534;
+    --frame-dark: #070917;
+    --frame-text: #141a3a;
+    --key-line: #8591cc;
+    --key-lit: rgba(255, 255, 255, 0.28);
+    --key-shade: rgba(0, 0, 0, 0.35);
     color-scheme: dark;
   }
 }
 
 :root[data-theme='dark'] {
-  --bg: #121811;
-  --surface: #1a2219;
-  --surface-2: #212b1f;
-  --border: #2f3b2c;
-  --text: #e6eee1;
-  --muted: #9aa894;
+  --bg: #0c1024;
+  --surface: #1c2556;
+  --surface-2: #27326c;
+  --border: #46549a;
+  --text: #f3f5ff;
+  --muted: #b3bce6;
   --accent: #5fb37f;
   --accent-strong: #7cc99a;
-  --accent-soft: #213325;
-  --butterfly: #a78bfa;
-  --butterfly-soft: #2a2340;
+  --accent-soft: #1d4a50;
+  --butterfly: #bfa8ff;
+  --butterfly-soft: #3b3075;
   --caterpillar: #86c26b;
   --crystalis: #a78bfa;
   --fertilizer: #c08a55;
   --water: #5aa9ec;
   --mushrooms: #e0876a;
   --warn: #f59e0b;
-  --warn-soft: #33270f;
+  --warn-soft: #4b3518;
   --danger: #f97316;
   --sky-top: #1d2c44;
   --sky-bottom: #1d2a1b;
-  --shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --window: linear-gradient(#26327a, #141b42);
+  --good: #7ddc8e;
+  --tile: rgba(120, 140, 255, 0.04);
+  --frame: #c6cee9;
+  --frame-lit: #3d4b9c;
+  --frame-shade: #0f1534;
+  --frame-dark: #070917;
+  --frame-text: #141a3a;
+  --key-line: #8591cc;
+  --key-lit: rgba(255, 255, 255, 0.28);
+  --key-shade: rgba(0, 0, 0, 0.35);
   color-scheme: dark;
 }
 
@@ -94,7 +123,6 @@ button {
   color: var(--text);
   background: var(--surface-2);
   border: 1px solid var(--border);
-  border-radius: 0.5rem;
   padding: 0.35rem 0.7rem;
   cursor: pointer;
   transition:
@@ -157,7 +185,6 @@ textarea {
   color: var(--text);
   background: var(--surface-2);
   border: 1px solid var(--border);
-  border-radius: 8px;
   padding: 0.35rem 0.5rem;
 }
 
@@ -174,6 +201,35 @@ textarea {
 .cost {
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
+}
+
+/* Each part of a price as a chip, on as many lines as it takes. */
+.cost-chips {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  vertical-align: middle;
+}
+
+.cost-chips > span {
+  padding: 0.1rem 0.4rem 0.1rem 0.25rem;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  font-size: 0.85rem;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+
+/* Short of this one: the fill is how much of it you have. */
+.cost-chips > .cost-short {
+  border-color: color-mix(in srgb, var(--danger) 45%, transparent);
+  background:
+    linear-gradient(
+      to right,
+      color-mix(in srgb, var(--danger) 20%, transparent) var(--have, 0%),
+      transparent var(--have, 0%)
+    ),
+    var(--surface);
 }
 
 .rate {
@@ -210,13 +266,9 @@ textarea {
 
 .brand {
   display: flex;
+  flex-shrink: 0;
   align-items: center;
   gap: 0.6rem;
-}
-
-.brand img {
-  height: 2rem;
-  width: auto;
 }
 
 .brand h1 {
@@ -225,16 +277,57 @@ textarea {
   letter-spacing: -0.01em;
 }
 
+/* What you're saving for fills the middle of the bar. */
+.topbar-goal {
+  flex: 1;
+  max-width: 44rem;
+  min-width: 0;
+  font-size: 0.85rem;
+}
+
+.topbar-goal-text {
+  display: flex;
+  gap: 0.8rem;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+/* When space is tight the name gives way, not the numbers. */
+.topbar-goal-text > :first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.topbar-goal-when {
+  flex-shrink: 0;
+  margin-left: auto;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
 .topbar-stats {
   display: flex;
-  gap: 0.5rem;
+  /* Only wraps once the goal has given up all its room. */
   flex-wrap: wrap;
+  gap: 0.5rem;
   justify-content: flex-end;
+}
+
+/* Room for the longest short number, so the bar holds still as they tick. */
+.chip-num {
+  display: inline-block;
+  min-width: 6ch;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.chip-num-rate {
+  min-width: 7ch;
 }
 
 .chip {
   padding: 0.25rem 0.7rem;
-  border-radius: 999px;
   background: var(--surface-2);
   border: 1px solid var(--border);
   font-size: 0.85rem;
@@ -290,8 +383,6 @@ textarea {
 .card {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow);
   padding: 0.7rem 0.8rem;
   text-align: left;
 }
@@ -320,7 +411,6 @@ textarea {
 /* ---------- Meter ---------- */
 .bar {
   height: 0.4rem;
-  border-radius: 999px;
   background: var(--surface-2);
   border: 1px solid var(--border);
   overflow: hidden;
@@ -329,7 +419,6 @@ textarea {
 .bar-fill {
   height: 100%;
   background: var(--accent);
-  border-radius: inherit;
   transition: width 0.25s ease-out;
 }
 
@@ -345,7 +434,6 @@ textarea {
   align-items: center;
   gap: 0.3rem 0.5rem;
   padding: 0.5rem 0.6rem;
-  border-radius: 0.6rem;
   background: var(--surface-2);
   border: 1px solid var(--border);
 }
@@ -445,17 +533,99 @@ textarea {
 }
 
 .dev-tools {
-  margin-top: 0.5rem;
+  margin-top: 0.6rem;
+  border: 1px dashed var(--border);
   font-size: 0.85rem;
 }
 
-.dev-tools summary {
+.dev-tools > summary {
+  padding: 0.45rem 0.6rem;
+  color: var(--muted);
+  font-weight: 600;
   cursor: pointer;
+}
+
+.dev-tools[open] > summary {
+  border-bottom: 1px dashed var(--border);
+}
+
+.dev-section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.4rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0.55rem 0.6rem 0.65rem;
+  border: 0;
+}
+
+.dev-section + .dev-section {
+  border-top: 1px solid var(--border);
+}
+
+.dev-section h3 {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.75rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.dev-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(max(5rem, 30%), 1fr));
+  gap: 0.3rem;
+}
+
+.dev-grid button {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.3rem 0.35rem;
+  font-size: 0.8rem;
+  line-height: 1.2;
+  text-align: left;
+}
+
+/* A row of choices, one of them on. */
+.dev-choice {
+  display: flex;
+  flex: 1;
+}
+
+.dev-choice button {
+  flex: 1;
+  padding: 0.25rem 0;
+  font-size: 0.8rem;
+}
+
+.dev-choice button + button {
+  border-left: 0;
+}
+
+.dev-choice button:first-child {
+}
+
+.dev-choice button:last-child {
+}
+
+.dev-choice button[aria-pressed='true'] {
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.dev-field {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
   color: var(--muted);
 }
 
-.dev-tools button {
-  margin: 0.25rem 0.25rem 0 0;
+.dev-field select {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.8rem;
 }
 
 /* ---------- Materials ---------- */
@@ -492,8 +662,6 @@ textarea {
 .garden {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow);
   overflow: hidden;
 }
 
@@ -501,7 +669,7 @@ textarea {
   position: relative;
   /* Grows by up to 4rem as the swarm fills in (--fill is 0–1), and by a
      strip of ground for each expansion (--grown). */
-  height: calc(8.5rem + var(--fill, 0) * 4rem + var(--grown, 0) * 1.05rem);
+  height: calc(8.5rem + var(--fill, 0) * 4rem + var(--grown, 0) * 0.8rem);
   transition: height 0.6s ease;
   background: linear-gradient(var(--sky-top), var(--sky-bottom));
 }
@@ -541,7 +709,6 @@ textarea {
 
 .badge {
   padding: 0.2rem 0.6rem;
-  border-radius: 999px;
   background: var(--warn-soft);
   color: var(--warn);
   font-size: 0.8rem;
@@ -555,6 +722,11 @@ textarea {
 }
 
 /* The background swarm fills the sky behind the front row. */
+.garden-hatching {
+  display: inline-block;
+  margin-left: 0.3em;
+}
+
 .garden-income .garden-hatching strong {
   font-size: 1rem;
 }
@@ -596,12 +768,7 @@ textarea {
   left: 0;
   right: 0;
   bottom: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  font-size: 1.15rem;
-  letter-spacing: 0.3rem;
-  padding: 0.2rem 0.5rem;
-  background: linear-gradient(transparent, rgba(80, 140, 60, 0.18));
+  background-repeat: repeat-x;
 }
 
 .garden-empty {
@@ -667,7 +834,6 @@ textarea {
   background: transparent;
   border: none;
   border-bottom: 3px solid transparent;
-  border-radius: 0.5rem 0.5rem 0 0;
   padding: 0.4rem 0.75rem;
   color: var(--muted);
   font-weight: 600;
@@ -687,7 +853,6 @@ textarea {
 .tab-badge {
   min-width: 1.2rem;
   padding: 0 0.4rem;
-  border-radius: 999px;
   background: var(--accent-soft);
   color: var(--accent);
   font-size: 0.75rem;
@@ -702,7 +867,6 @@ textarea {
 .alert {
   margin: 0 0 0.75rem;
   padding: 0.6rem 0.9rem;
-  border-radius: 10px;
   background: var(--warn-soft);
   color: var(--warn);
   font-weight: 600;
@@ -721,15 +885,12 @@ textarea {
   padding: 0.7rem;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow);
   text-align: left;
 }
 
 .plot-locked {
   background: transparent;
   border-style: dashed;
-  box-shadow: none;
 }
 
 .plot-head {
@@ -800,6 +961,7 @@ textarea {
 }
 
 .csprite {
+  image-rendering: pixelated;
   animation: crawl 1.6s ease-in-out infinite;
 }
 
@@ -896,7 +1058,6 @@ textarea {
   display: inline-block;
   margin-bottom: 0.6rem;
   padding: 0.15rem 0.6rem;
-  border-radius: 999px;
   background: var(--accent-soft);
   color: var(--accent);
   font-style: italic;
@@ -979,7 +1140,6 @@ textarea {
   flex-direction: column;
   gap: 0.25rem;
   padding: 0.55rem 0.65rem;
-  border-radius: 10px;
   border: 1px solid var(--border);
   background: var(--surface-2);
 }
@@ -1000,23 +1160,49 @@ textarea {
   flex: 1;
 }
 
+.upgrade-head {
+  display: flex;
+  flex: 1;
+  gap: 0.55rem;
+}
+
+/* A nectar blend's flower, on sky so that white petals show. */
+.flower-tile {
+  display: inline-flex;
+  flex: none;
+  align-self: flex-start;
+  padding: 0.15rem;
+  border: 2px solid transparent;
+  background: #8dbfe0;
+}
+
+.flower-golden {
+  border-color: #f2b705;
+}
+
+.flower-aged {
+  border-color: #9c4f1c;
+}
+
+.owned-list .flower-tile {
+  margin-right: 0.35rem;
+  padding: 0;
+  border-width: 1px;
+  vertical-align: middle;
+}
+
 .upgrade-foot {
   display: flex;
   justify-content: space-between;
-  align-items: center;
+  align-items: flex-end;
   gap: 0.5rem;
   font-size: 0.9rem;
 }
 
-/* A long cost wraps between its parts, so Buy stays inside the card. */
+/* Chips take what room they need; Buy keeps its own, level with the last. */
 .upgrade-foot .cost {
   flex: 1;
   min-width: 0;
-  white-space: normal;
-}
-
-.upgrade-foot .cost > span {
-  white-space: nowrap;
 }
 
 .upgrade-foot .btn-small {
@@ -1038,7 +1224,6 @@ textarea {
   gap: 0.5rem;
   align-items: flex-start;
   padding: 0.45rem 0.55rem;
-  border-radius: 10px;
   border: 1px solid var(--border);
 }
 
@@ -1068,7 +1253,6 @@ textarea {
 
 .stats div {
   padding: 0.45rem 0.55rem;
-  border-radius: 10px;
   background: var(--surface-2);
 }
 
@@ -1110,7 +1294,6 @@ textarea {
 
 .confirm {
   padding: 0.75rem;
-  border-radius: 10px;
   border: 1px solid var(--danger);
 }
 
@@ -1152,7 +1335,6 @@ textarea {
 /* ---------- Overlays ---------- */
 .offline-banner {
   padding: 0.9rem 1.1rem;
-  border-radius: var(--radius);
   border: 1px solid var(--butterfly);
   background: var(--butterfly-soft);
   text-align: left;
@@ -1174,10 +1356,8 @@ textarea {
   z-index: 20;
   max-width: min(360px, calc(100vw - 2.5rem));
   padding: 0.7rem 1rem;
-  border-radius: 10px;
   background: #24292f;
   color: #fff;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
   text-align: left;
   animation: toast-in 0.2s ease-out;
 }
@@ -1199,6 +1379,14 @@ textarea {
 
 /* ---------- Responsive ---------- */
 @media (max-width: 1180px) {
+  .topbar-goal .cost {
+    display: none;
+  }
+
+  .brand h1 {
+    font-size: 1rem;
+  }
+
   .layout {
     grid-template-columns: 16rem minmax(0, 1fr);
     grid-template-areas:
@@ -1244,6 +1432,7 @@ textarea {
     padding: 0.4rem 0.75rem;
   }
 
+  .topbar-goal,
   .topbar-stats .chip:not(.chip-income) {
     display: none;
   }
@@ -1297,7 +1486,7 @@ textarea {
   }
 
   .garden-scene {
-    height: calc(7rem + var(--fill, 0) * 3rem + var(--grown, 0) * 1.05rem);
+    height: calc(7rem + var(--fill, 0) * 3rem + var(--grown, 0) * 0.8rem);
   }
 }
 
@@ -1419,7 +1608,6 @@ textarea {
 
 .band-badge {
   padding: 0.1rem 0.45rem;
-  border-radius: 999px;
   font-size: 0.7rem;
   font-weight: 700;
   white-space: nowrap;
@@ -1476,11 +1664,17 @@ textarea {
   opacity: 0.25;
 }
 
+@media (max-width: 920px) {
+  .topbar-stats .chip-title {
+    display: none;
+  }
+}
+
 /* ---------- Rare sighting ---------- */
 
 .sighting {
-  position: absolute;
-  z-index: 2;
+  position: fixed;
+  z-index: 19;
   padding: 0.2rem;
   border: none;
   border-radius: 50%;
@@ -1560,7 +1754,6 @@ textarea {
   align-items: flex-start;
   padding: 0.6rem;
   border: 1px solid var(--border);
-  border-radius: var(--radius);
 }
 
 .guide-card.locked {
@@ -1643,7 +1836,6 @@ textarea {
   gap: 0.3rem;
   padding: 0.35rem 0.45rem;
   border: 1px solid var(--border);
-  border-radius: 8px;
 }
 
 .material-pair .material + .material {
@@ -1667,7 +1859,6 @@ textarea {
 .badge.hungry {
   background: var(--warn);
   color: #fff;
-  border-radius: 999px;
   padding: 0.05rem 0.5rem;
   font-size: 0.8em;
   font-weight: 700;
@@ -1684,7 +1875,6 @@ textarea {
   gap: 0 0.15rem;
   min-height: 2.5rem;
   padding: 0.4rem 0.6rem 0;
-  border-radius: 10px;
   background: linear-gradient(#2e3b26 0%, #3f5530 70%, #5c4128 100%);
 }
 
@@ -1730,7 +1920,6 @@ textarea {
 .warn {
   color: var(--warn);
   background: var(--warn-soft);
-  border-radius: 6px;
   padding: 0.2rem 0.45rem;
   margin: 0.25rem 0;
   font-weight: 600;
@@ -1787,7 +1976,6 @@ textarea {
 .deity-card {
   border: 1px solid var(--border);
   border-top: 3px solid var(--deity);
-  border-radius: var(--radius);
   padding: 0.6rem;
   display: grid;
   gap: 0.35rem;
@@ -1850,7 +2038,6 @@ textarea {
 .wonder-sprite {
   flex: none;
   padding: 0.4rem;
-  border-radius: var(--radius);
   background: linear-gradient(var(--sky-top), var(--sky-bottom));
   line-height: 0;
 }
@@ -2075,6 +2262,16 @@ textarea {
   color: var(--warn);
 }
 
+.market-order {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: 0.5rem 0;
+  padding: 0.5rem 0.7rem;
+  background: var(--accent-soft);
+}
+
 .market-table td {
   vertical-align: top;
 }
@@ -2094,7 +2291,7 @@ textarea {
 }
 
 .market-price small.up {
-  color: var(--good, #3f8f3a);
+  color: var(--good);
 }
 
 .market-price small.down {
@@ -2193,9 +2390,7 @@ textarea {
   left: auto;
   z-index: 2;
   padding: 0.1rem 0.45rem;
-  border-radius: 999px;
   background: var(--surface);
-  box-shadow: var(--shadow);
   color: var(--butterfly);
   white-space: nowrap;
   font-size: 0.9rem;
@@ -2251,6 +2446,19 @@ textarea {
   position: relative;
 }
 
+.plot-blessed {
+  border-color: var(--butterfly);
+  box-shadow: 0 0 0.9rem color-mix(in srgb, var(--butterfly) 45%, transparent);
+}
+
+.plot-blessing {
+  margin: 0;
+  color: var(--butterfly);
+  font-size: 0.85rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
 .band-toggle {
   padding: 0;
   border: none;
@@ -2271,7 +2479,7 @@ textarea {
 }
 
 .band-needs {
-  color: #b87510;
+  color: var(--warn);
   font-weight: 600;
 }
 
@@ -2297,8 +2505,6 @@ textarea {
   top: calc(100% + 0.3rem);
   left: 0.25rem;
   right: 0.25rem;
-  box-shadow: var(--shadow);
-  border-radius: var(--radius);
   animation: strip-in 0.2s ease-out;
 }
 
@@ -2322,7 +2528,6 @@ textarea {
   height: 2.6rem;
   padding: 0 0.75rem;
   border: 1px solid var(--border);
-  border-radius: var(--radius);
   background: linear-gradient(90deg, var(--sky-top), var(--sky-bottom));
   font-size: 0.85rem;
   font-variant-numeric: tabular-nums;
@@ -2409,14 +2614,13 @@ textarea {
 
 .rate-chip {
   padding: 0 0.35rem;
-  border-radius: 999px;
   background: color-mix(in srgb, var(--muted) 12%, transparent);
   font-weight: 600;
 }
 
 .rate-chip.up {
-  color: #2f7d32;
-  background: color-mix(in srgb, #2f7d32 14%, transparent);
+  color: var(--good);
+  background: color-mix(in srgb, var(--good) 14%, transparent);
 }
 
 .rate-chip.down {
@@ -2435,7 +2639,7 @@ textarea {
 }
 
 .outlook.is-full {
-  color: #2f7d32;
+  color: var(--good);
 }
 
 /* Each job says what it does, and what one gnome makes right now. */
@@ -2588,7 +2792,6 @@ textarea {
 .seed-pill {
   display: flex;
   border: 1px solid var(--border);
-  border-radius: 999px;
   overflow: hidden;
   background: var(--surface-2);
 }
@@ -2604,7 +2807,6 @@ textarea {
   padding: 0.3rem 0.5rem;
   line-height: 1.15;
   border: none;
-  border-radius: 0;
   background: transparent;
   font-size: 0.9rem;
   white-space: nowrap;
@@ -2711,13 +2913,10 @@ textarea {
   position: absolute;
   left: 0;
   right: 0;
-  bottom: calc(1.55rem + var(--row) * 1.05rem);
-  overflow: hidden;
-  white-space: nowrap;
-  font-size: calc(1.05rem - var(--row) * 0.06rem);
-  letter-spacing: 0.25rem;
-  padding: 0 0.5rem;
-  opacity: calc(1 - var(--row) * 0.07);
+  bottom: calc(1.35rem + var(--rise));
+  background-repeat: repeat-x;
+  /* Fades with distance, for depth. */
+  opacity: calc(0.95 - var(--row) * 0.1);
   transform-origin: bottom center;
   animation: ground-grow 0.9s ease-out;
   pointer-events: none;
@@ -2778,9 +2977,7 @@ textarea {
     gap: 0.25rem;
     padding: 0.3rem;
     border: 1px solid var(--border);
-    border-radius: 1.4rem;
     background: var(--surface);
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
     animation: dock-in 0.2s ease-out;
   }
 
@@ -2799,7 +2996,6 @@ textarea {
   min-height: 2.6rem;
   padding: 0.2rem 0.4rem;
   border: none;
-  border-radius: 999px;
   background: color-mix(in srgb, var(--tone) 16%, transparent);
   font-size: 1.15rem;
   touch-action: manipulation;
@@ -2864,7 +3060,7 @@ textarea {
   }
 
   .garden-scene {
-    height: calc(9.6rem + var(--fill, 0) * 3rem + var(--grown, 0) * 1.05rem);
+    height: calc(9.6rem + var(--fill, 0) * 3rem + var(--grown, 0) * 0.8rem);
   }
 
   .garden-sky {
@@ -2897,7 +3093,6 @@ textarea {
 .dock-chip {
   flex: none;
   padding: 0.05rem 0.45rem;
-  border-radius: 999px;
   background: var(--surface-2);
   font-size: 0.75rem;
   font-variant-numeric: tabular-nums;
@@ -2908,5 +3103,392 @@ textarea {
 @media (max-width: 760px) {
   .toast {
     bottom: calc(6.2rem + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+/* ---------- Sprites ---------- */
+.simg {
+  flex: none;
+  image-rendering: pixelated;
+  user-select: none;
+}
+
+/* Sprites are small images, so rows of them must stay crisp too. */
+.garden-ground,
+.garden-flowers {
+  image-rendering: pixelated;
+}
+
+/* A pixel icon sits in the line like the emoji it replaces. */
+.icon {
+  /* Holds the hidden emoji, so it can't widen the page from a scroller. */
+  position: relative;
+  display: inline-block;
+  width: 1.15em;
+  height: 1.15em;
+  vertical-align: -0.2em;
+}
+
+.icon img {
+  display: block;
+  image-rendering: pixelated;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.with-sprite {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.card-title .simg {
+  vertical-align: -0.25em;
+}
+
+.offline-head {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.7rem;
+}
+
+/* ---------- Garden life ---------- */
+/* Turf under the planted rows, so white flowers stand out. */
+.garden-turf {
+  position: absolute;
+  inset: auto 0 0;
+  background: linear-gradient(
+    transparent,
+    color-mix(in srgb, #8fc46a 30%, transparent) 45%,
+    color-mix(in srgb, #5f9a44 75%, transparent)
+  );
+  transition: height 0.6s ease;
+}
+
+.garden-scene[data-season='spring'] {
+  background: linear-gradient(
+    color-mix(in srgb, var(--sky-top) 82%, #f7a8cc),
+    var(--sky-bottom)
+  );
+}
+
+.garden-scene[data-season='autumn'] {
+  background: linear-gradient(
+    color-mix(in srgb, var(--sky-top) 78%, #f0a050),
+    color-mix(in srgb, var(--sky-bottom) 88%, #e0a040)
+  );
+}
+
+.garden-scene[data-season='winter'] {
+  background: linear-gradient(
+    color-mix(in srgb, var(--sky-top) 82%, #8fa3c8),
+    var(--sky-bottom)
+  );
+}
+
+.falling,
+.visitors {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.falling .simg {
+  position: absolute;
+  top: -1.5rem;
+  animation: fall linear infinite;
+}
+
+.season-drift {
+  opacity: 0.75;
+}
+
+@keyframes fall {
+  from {
+    transform: translate(0, 0);
+  }
+  to {
+    transform: translate(-1.5rem, 26rem);
+  }
+}
+
+.visit-fall {
+  animation: visit-fade 7s both;
+}
+
+.visit-rainstorm {
+  background: rgba(50, 80, 120, 0.22);
+}
+
+@keyframes visit-fade {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  12%,
+  80% {
+    opacity: 1;
+  }
+}
+
+.visit-cross {
+  position: absolute;
+  left: 0;
+  animation: visitor-cross 5.4s linear both;
+}
+
+@keyframes visitor-cross {
+  0% {
+    left: -4rem;
+    transform: translateY(0);
+  }
+  25% {
+    transform: translateY(-0.9rem);
+  }
+  50% {
+    transform: translateY(0.4rem);
+  }
+  75% {
+    transform: translateY(-0.7rem);
+  }
+  100% {
+    left: 100%;
+    transform: translateY(0);
+  }
+}
+
+.visit-pop {
+  position: absolute;
+  bottom: 0.3rem;
+  animation: visitor-pop 5.5s ease-out both;
+}
+
+/* Up out of the ground. Growing from nothing would blur them at first. */
+@keyframes visitor-pop {
+  0%,
+  100% {
+    transform: translateY(130%);
+  }
+  8% {
+    transform: translateY(-20%);
+  }
+  12%,
+  88% {
+    transform: translateY(0);
+  }
+}
+
+.bee {
+  position: absolute;
+  bottom: 1.6rem;
+  pointer-events: none;
+  animation: bee-wander ease-in-out infinite;
+}
+
+@keyframes bee-wander {
+  0%,
+  100% {
+    transform: translate(0, 0);
+  }
+  20% {
+    transform: translate(2.5rem, -0.8rem);
+  }
+  40% {
+    transform: translate(4.5rem, 0.3rem);
+  }
+  49% {
+    transform: translate(5.5rem, -0.5rem);
+  }
+  50% {
+    transform: translate(5.5rem, -0.5rem) scaleX(-1);
+  }
+  75% {
+    transform: translate(2rem, 0.2rem) scaleX(-1);
+  }
+  99% {
+    transform: translate(0, 0) scaleX(-1);
+  }
+}
+
+/* The fairy flits along the top edge of the plot she's blessing. */
+.plot-fairy {
+  position: absolute;
+  z-index: 1;
+  top: -0.9rem;
+  left: 40%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: help;
+  animation: fairy-flit 7s ease-in-out infinite;
+}
+
+/* A bigger target than she is, as she moves and fingers are wide. */
+.plot-fairy::after,
+.visit-fairy::after {
+  content: '';
+  position: absolute;
+  inset: -0.6rem;
+}
+
+.visit-fairy {
+  pointer-events: auto;
+  cursor: help;
+}
+
+.plot-fairy:hover,
+.plot-fairy:focus,
+.visit-fairy:hover {
+  animation-play-state: paused;
+}
+
+/* What a fairy is up to: above the plot, or at the foot of the garden. */
+.fairy-tip {
+  position: absolute;
+  z-index: 5;
+  right: 0;
+  bottom: calc(100% + 1.1rem);
+  left: 0;
+  display: grid;
+  gap: 0.35rem;
+  padding: 0.45rem 0.6rem;
+  border: 1px solid var(--butterfly);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.85rem;
+  line-height: 1.35;
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.visitors .fairy-tip {
+  right: 0.75rem;
+  bottom: 0.75rem;
+  left: 0.75rem;
+  width: fit-content;
+  margin: 0 auto;
+}
+
+.plot-fairy:hover + .fairy-tip,
+.plot-fairy:focus + .fairy-tip,
+.visit-fairy:hover + .fairy-tip {
+  visibility: visible;
+}
+
+@keyframes fairy-flit {
+  0%,
+  100% {
+    left: 30%;
+    transform: translateY(0);
+  }
+  25% {
+    transform: translateY(-0.35rem);
+  }
+  50% {
+    left: 65%;
+    transform: translateY(0.1rem);
+  }
+  75% {
+    transform: translateY(-0.4rem);
+  }
+}
+
+/* ---------- Village scene ---------- */
+.village-scene {
+  --village-grass: color-mix(in srgb, #7fb35a 80%, var(--surface));
+  position: relative;
+  margin-bottom: 0.75rem;
+  padding: 1.1rem 0.8rem 0.5rem;
+  border: 1px solid var(--border);
+  /* The ground starts at the feet of the first row of buildings. */
+  background: linear-gradient(
+    var(--sky-top),
+    var(--sky-bottom) calc(0.7rem + 38px),
+    var(--village-grass) calc(0.7rem + 38px)
+  );
+  overflow: hidden;
+}
+
+.village-buildings {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-evenly;
+  gap: 0.3rem 0.6rem;
+}
+
+.village-gnomes {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-evenly;
+  gap: 0.1rem 0.5rem;
+  margin-top: 0.2rem;
+}
+
+.village-gnome {
+  animation: gnome-stroll 6s ease-in-out infinite;
+}
+
+@keyframes gnome-stroll {
+  0%,
+  100% {
+    transform: translate(-0.4rem, 0);
+  }
+  12%,
+  37%,
+  62%,
+  87% {
+    transform: translate(0, -2px);
+  }
+  50% {
+    transform: translate(0.5rem, 0);
+  }
+}
+
+/* ---------- Achievement medals ---------- */
+.medal {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 2px dashed var(--border);
+  border-radius: 50%;
+}
+
+.medal-earned {
+  border: 2px solid #e0a81c;
+  background: #fff3cc;
+  box-shadow: inset 0 0 0 2px #ffd968;
+}
+
+.medal:not(.medal-earned) > * {
+  filter: brightness(0);
+  opacity: 0.3;
+}
+
+:root[data-theme='dark'] .medal:not(.medal-earned) > * {
+  filter: brightness(0) invert(1);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .medal:not(.medal-earned) > * {
+    filter: brightness(0) invert(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .falling,
+  .visitors {
+    display: none;
+  }
+
+  .bee,
+  .plot-fairy,
+  .village-gnome {
+    animation: none;
   }
 }

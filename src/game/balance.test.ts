@@ -16,6 +16,7 @@ import {
   TIER_LEVELS,
   ResourceId,
   UPGRADES,
+  UpgradeId,
 } from './config';
 import { gameReducer } from './reducer';
 import {
@@ -287,11 +288,31 @@ describe('storage and housing', () => {
 });
 
 describe('planting', () => {
-  test('each plant in a plot needs ×1.2 more fertilizer', () => {
+  test('each plant in a plot needs ×PLANT_GROWTH more fertilizer', () => {
     const s = makeState({ plots: { fennel: { unlocked: true, plants: 10 } } });
     expect(plantCost(s, 'fennel').fertilizer).toBe(
       Math.ceil(PLOTS.fennel.plantFertilizerBase * PLANT_GROWTH ** 10)
     );
+  });
+
+  test('a 70th plant in an old plot is within reach of a late village', () => {
+    const s = makeState({ plots: { cabbage: { unlocked: true, plants: 69 } } });
+    const { fertilizer, water } = plantCost(s, 'cabbage');
+    // A late village makes a few hundred of each a second.
+    expect(fertilizer).toBeLessThan(300_000);
+    expect(water).toBeLessThan(125_000);
+  });
+
+  test('seeds take a smaller share of the price for the last species', () => {
+    const share = (id: (typeof PLOT_IDS)[number]) =>
+      PLOTS[id].seedCost / PLOTS[id].unlockCost;
+    expect(share(PLOT_IDS[11])).toBeCloseTo(0.2, 1);
+    expect(share(PLOT_IDS[19])).toBeCloseTo(TIER_CURVE.lateSeedShare, 2);
+    for (let i = 1; i < PLOT_IDS.length; i++) {
+      expect(PLOTS[PLOT_IDS[i]].seedCost).toBeGreaterThan(
+        PLOTS[PLOT_IDS[i - 1]].seedCost
+      );
+    }
   });
 
   test('rarer species start dearer', () => {
@@ -368,6 +389,16 @@ describe('late-game water relief', () => {
     expect(buildingProduction(s, 'water')).toBe(3);
     expect(resourceRates(s).water).toBe(3);
     expect(advanceBy(s, 10, { events: false }).resources.water).toBeCloseTo(30);
+  });
+
+  test('each well upgrade doubles what Spring Wells draw', () => {
+    const wells = (...upgrades: UpgradeId[]) =>
+      buildingProduction(
+        makeState({ upgrades, buildings: { springWell: 10 } }),
+        'water'
+      );
+    expect(wells('deepWells')).toBe(20);
+    expect(wells('deepWells', 'artesianWells', 'hiddenAquifer')).toBe(80);
   });
 
   test('wells open with the Iconic band and cost more Terra Cotta Pots each', () => {

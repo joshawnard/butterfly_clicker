@@ -1,4 +1,4 @@
-// CivClicker-style random events: raids and windfalls rolled on a timer.
+// Random events rolled on a timer: raids, windfalls and fairy blessings.
 
 import {
   EVENTS,
@@ -9,12 +9,19 @@ import {
   PLOTS,
   PLOT_IDS,
   PlotId,
+  JOBS,
+  JOB_IDS,
+  RESOURCES,
+  ResourceId,
 } from './config';
 import { formatNumber } from './format';
 import { pushLog } from './log';
 import { Rng } from './rng';
 import {
+  butterflyRate,
   caterpillarCap,
+  grossProduction,
+  releaseCost,
   hasUpgrade,
   plotsUnlocked,
   resourceCap,
@@ -39,20 +46,41 @@ const scalePlots = (
   }
 };
 
-const addUpToCap = (
-  state: GameState,
-  id: 'crystalis' | 'water',
-  amount: number
-) => {
+const addUpToCap = (state: GameState, id: ResourceId, amount: number) => {
   const room = Math.max(0, resourceCap(state, id) - state.resources[id]);
   const added = Math.min(amount, room);
   state.resources = { ...state.resources, [id]: state.resources[id] + added };
   return added;
 };
 
+/**
+ * What a windfall of one good brings: a flat minimum early on, then in step
+ * with what you make and how much you can store.
+ */
+export const windfall = (state: GameState, id: ResourceId): number => {
+  const { windfallMin, windfallSec, windfallCapShare } = EVENT_TUNING;
+  const min = id in windfallMin ? windfallMin[id as 'water'] : windfallMin.raw;
+  return Math.floor(
+    Math.max(
+      min,
+      grossProduction(state, id) * windfallSec,
+      resourceCap(state, id) * windfallCapShare
+    )
+  );
+};
+
+/** Raw goods your gnomes know how to find: what a magpie might bring. */
+const knownRawGoods = (state: GameState): ResourceId[] =>
+  JOB_IDS.map((job) => JOBS[job].rawDrop)
+    .filter((drop) => drop && hasUpgrade(state, drop.discoveredBy))
+    .map((drop) => drop!.resource);
+
 /** Plots with something growing in them: what pests go after. */
 export const plantedPlots = (state: GameState): PlotId[] =>
   PLOT_IDS.filter((id) => state.plots[id].plants > 0);
+
+const releasedFrom = (state: GameState, id: PlotId) =>
+  state.plots[id].kaleidoscopes > 0;
 
 /** Pests only come once the village can send defenders. */
 const defended = (s: GameState) => hasUpgrade(s, 'gnomeVillage');
@@ -65,6 +93,13 @@ export const EVENT_ELIGIBLE: Record<EventId, (s: GameState) => boolean> = {
     sumPlots(s, 'caterpillars') + sumPlots(s, 'butterflies') >= 1,
   festival: (s) => totalKaleidoscopes(s) >= 1,
   crystalVein: () => true,
+  leafFall: (s) => plotsUnlocked(s) >= 1,
+  mushroomFlush: defended,
+  magpie: (s) => knownRawGoods(s).length > 0,
+  songbird: (s) => plantedPlots(s).length >= 2,
+  fairyGift: (s) => plantedPlots(s).length >= 2,
+  fairyDust: (s) => plantedPlots(s).length >= 2,
+  fairyBloom: (s) => PLOT_IDS.filter((id) => releasedFrom(s, id)).length >= 2,
 };
 
 /**
@@ -121,6 +156,10 @@ const aphidTargets = (state: GameState, rng?: Rng): PlotId[] => {
   return picked;
 };
 
+/** One of `items`: a random one, or the first without an rng. */
+const pickOne = <T>(items: T[], rng?: Rng): T =>
+  items[rng ? Math.floor(rng.next() * items.length) : 0];
+
 const listNames = (names: string[]) =>
   names.length <= 1
     ? names.join('')
@@ -151,9 +190,31 @@ const repelled = (state: GameState, id: EventId, rng?: Rng) => {
   return true;
 };
 
-/** Applies an event's immediate effect and logs it (mutates). */
-export const applyEvent = (state: GameState, id: EventId, rng?: Rng) => {
-  if (repelled(state, id, rng)) return;
+/** Events that land on one plot can be sent to a chosen one. */
+export const TARGETED_EVENTS: readonly EventId[] = [
+  'songbird',
+  'fairyGift',
+  'fairyDust',
+  'fairyBloom',
+];
+
+/** Whether an event has anything to act on, however unlikely it'd be. */
+export const canTrigger = (state: GameState, id: EventId): boolean =>
+  TARGETED_EVENTS.includes(id)
+    ? plantedPlots(state).length > 0
+    : EVENT_ELIGIBLE[id](state);
+
+/**
+ * Applies an event's immediate effect and logs it (mutates). `plot` sends it
+ * to that plot; `sure` means defenders can't turn it away. For the dev tools.
+ */
+export const applyEvent = (
+  state: GameState,
+  id: EventId,
+  rng?: Rng,
+  { plot: chosen, sure = false }: { plot?: PlotId; sure?: boolean } = {}
+) => {
+  if (!sure && repelled(state, id, rng)) return;
   switch (id) {
     case 'aphids': {
       const loss = EVENT_TUNING.aphidPlantLoss * aphidShare(state);
@@ -186,7 +247,7 @@ export const applyEvent = (state: GameState, id: EventId, rng?: Rng) => {
       break;
     }
     case 'rainstorm': {
-      const added = addUpToCap(state, 'water', EVENT_TUNING.rainstormWater);
+      const added = addUpToCap(state, 'water', windfall(state, 'water'));
       pushLog(
         state,
         'event',
@@ -249,6 +310,98 @@ export const applyEvent = (state: GameState, id: EventId, rng?: Rng) => {
       );
       break;
     }
+    case 'leafFall': {
+      const added = addUpToCap(
+        state,
+        'fertilizer',
+        windfall(state, 'fertilizer')
+      );
+      pushLog(
+        state,
+        'event',
+        `🍂 A gust brought the leaves down: +${formatNumber(added)} fertilizer.`
+      );
+      break;
+    }
+    case 'mushroomFlush': {
+      const added = addUpToCap(
+        state,
+        'mushrooms',
+        windfall(state, 'mushrooms')
+      );
+      state.stats = {
+        ...state.stats,
+        mushroomsForaged: state.stats.mushroomsForaged + added,
+      };
+      pushLog(
+        state,
+        'event',
+        `🍄 Mushrooms popped up everywhere overnight: +${formatNumber(added)}.`
+      );
+      break;
+    }
+    case 'magpie': {
+      const good = pickOne(knownRawGoods(state), rng);
+      const added = addUpToCap(state, good, windfall(state, good));
+      pushLog(
+        state,
+        'event',
+        `🐦 A magpie dropped off a hoard: +${formatNumber(added)} ${RESOURCES[good].label}.`
+      );
+      break;
+    }
+    case 'songbird': {
+      const plot = chosen ?? pickOne(plantedPlots(state), rng);
+      const before = state.plots[plot];
+      const sown = Math.max(
+        1,
+        Math.round(before.plants * EVENT_TUNING.songbirdPlants)
+      );
+      state.plots[plot] = { ...before, plants: before.plants + sown };
+      pushLog(
+        state,
+        'event',
+        `🐦 A songbird scattered seeds: ${formatNumber(sown)} new ${PLOTS[plot].hostPlant} ${sown === 1 ? 'plant' : 'plants'}.`
+      );
+      break;
+    }
+    case 'fairyGift': {
+      const plot = chosen ?? pickOne(plantedPlots(state), rng);
+      const before = state.plots[plot];
+      const gift = Math.ceil(
+        Math.max(
+          releaseCost(state, plot),
+          butterflyRate(state, plot) * EVENT_TUNING.fairyGiftSec
+        )
+      );
+      state.plots[plot] = { ...before, butterflies: before.butterflies + gift };
+      pushLog(
+        state,
+        'event',
+        `🧚 A fairy blessed the ${PLOTS[plot].hostPlant}: ${formatNumber(gift)} ${PLOTS[plot].butterfly} butterflies appeared.`
+      );
+      break;
+    }
+    case 'fairyDust':
+    case 'fairyBloom': {
+      const pool =
+        id === 'fairyDust'
+          ? plantedPlots(state)
+          : PLOT_IDS.filter((p) => releasedFrom(state, p));
+      const plot =
+        chosen ?? pickOne(pool.length > 0 ? pool : plantedPlots(state), rng);
+      const { durationSec = 0, blessing = '' } = EVENTS[id];
+      state.events = {
+        ...state.events,
+        active: [...state.events.active, { id, remaining: durationSec, plot }],
+      };
+      pushLog(
+        state,
+        'event',
+        `🧚 A fairy blessed the ${PLOTS[plot].hostPlant}: ${blessing.toLowerCase()} for ${durationSec / 60} minutes.`
+      );
+      break;
+    }
   }
   state.stats = { ...state.stats, eventsSeen: state.stats.eventsSeen + 1 };
   state.events = {
@@ -291,9 +444,13 @@ export const updateEvents = (
       .map(([id, left]) => [id, (left as number) - dt])
       .filter(([, left]) => (left as number) > 0)
   );
-  const active = state.events.active
-    .map((a) => ({ ...a, remaining: a.remaining - dt }))
-    .filter((a) => a.remaining > 0);
+  // An empty list stays the same one, so cached effects stay good.
+  const active =
+    state.events.active.length === 0
+      ? state.events.active
+      : state.events.active
+          .map((a) => ({ ...a, remaining: a.remaining - dt }))
+          .filter((a) => a.remaining > 0);
   let timer = state.events.timer + dt;
   state.events = { timer, active, cooldowns };
 

@@ -4,6 +4,7 @@ import Achievements from './components/Achievements';
 import Buildings from './components/Buildings';
 import FlowerGarden from './components/FlowerGarden';
 import GardenStrip from './components/GardenStrip';
+import Icon, { IconText } from './components/Icon';
 import Market from './components/Market';
 import Gnomes from './components/Gnomes';
 import MushroomGarden from './components/MushroomGarden';
@@ -14,15 +15,13 @@ import OfflineBanner from './components/OfflineBanner';
 import Plots from './components/Plots';
 import ResourceBar from './components/ResourceBar';
 import Settings from './components/Settings';
+import Sighting from './components/Sighting';
 import Store from './components/Store';
+import TopBar from './components/TopBar';
+import VillageScene from './components/VillageScene';
 import { GameProvider } from './GameContext';
 import { useGame } from './useGame';
-import {
-  ACHIEVEMENT_IDS,
-  RESOURCES,
-  UPGRADES,
-  wonderUpgradeId,
-} from './game/config';
+import { ACHIEVEMENT_IDS, UPGRADES, wonderUpgradeId } from './game/config';
 import { DeepPartial, GameState, TextSize } from './game/state';
 import {
   availableBuildings,
@@ -30,11 +29,9 @@ import {
   bestDeal,
   plotsNeedingYou,
   canAfford,
-  gardenIncome,
+  canFillOrder,
   hasUpgrade,
-  settlementTitle,
 } from './game/selectors';
-import butterflyImg from './images/blue-butterfly.png';
 
 /** Root font size for each text-size setting, relative to the browser's. */
 const TEXT_SCALE: Record<TextSize, string> = {
@@ -44,7 +41,6 @@ const TEXT_SCALE: Record<TextSize, string> = {
   xlarge: '125%',
 };
 
-/** Everything is sized in rem, so the root font size scales the whole UI. */
 /** Light, dark or the device's choice, as data-theme on the page root. */
 const useTheme = () => {
   const { state } = useGame();
@@ -56,6 +52,16 @@ const useTheme = () => {
   }, [theme]);
 };
 
+/** The chosen lettering, as data-font on the page root. */
+const useFont = () => {
+  const { state } = useGame();
+  const { font } = state.settings;
+  useEffect(() => {
+    document.documentElement.dataset.font = font;
+  }, [font]);
+};
+
+/** Everything is sized in rem, so the root font size scales the whole UI. */
 const useTextSize = () => {
   const { state } = useGame();
   const size = state.settings.textSize;
@@ -111,8 +117,8 @@ const useTabs = (): Tab[] => {
       label: 'Market',
       icon: '🍄',
       visible: hasUpgrade(state, 'tradingPost'),
-      // Nudge: a price well below usual right now.
-      badge: bestDeal(state) ? '🔥' : undefined,
+      // Nudge: an order you can fill, or a price well below usual.
+      badge: canFillOrder(state) ? '📜' : bestDeal(state) ? '🔥' : undefined,
     },
     {
       id: 'shrine',
@@ -145,42 +151,6 @@ const useTabs = (): Tab[] => {
   ];
 };
 
-const TopBar = () => {
-  // Things that stick under the top bar need its height, which changes
-  // with the text size setting.
-  const bar = useRef<HTMLElement>(null);
-  useEffect(() => {
-    const el = bar.current;
-    if (!el || typeof ResizeObserver === 'undefined') return;
-    const observer = new ResizeObserver(() =>
-      document.documentElement.style.setProperty(
-        '--topbar-h',
-        `${el.getBoundingClientRect().height}px`
-      )
-    );
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
-
-  const { state, fmtRate } = useGame();
-  return (
-    <header ref={bar} className="topbar">
-      <div className="brand">
-        <img src={butterflyImg} alt="blue butterfly" height={32} />
-        <h1>Butterfly Garden Clicker</h1>
-      </div>
-      <div className="topbar-stats">
-        {hasUpgrade(state, 'gnomeVillage') && (
-          <span className="chip">{settlementTitle(state)}</span>
-        )}
-        <span className="chip chip-income" title="Garden income">
-          {RESOURCES.crystalis.icon} {fmtRate(gardenIncome(state))}/s
-        </span>
-      </div>
-    </header>
-  );
-};
-
 /**
  * Watches a marker under the Flower Garden: once it has scrolled up out of
  * view, the garden strip takes its place under the top bar.
@@ -209,6 +179,7 @@ const useScrolledPast = () => {
 const Game = () => {
   useTextSize();
   useTheme();
+  useFont();
   const tabs = useTabs().filter((t) => t.visible);
   const [selected, setSelected] = useState<TabId>('garden');
   const active = tabs.some((t) => t.id === selected) ? selected : 'garden';
@@ -242,9 +213,14 @@ const Game = () => {
                   role="tab"
                   type="button"
                 >
-                  <span aria-hidden>{tab.icon}</span> {tab.label}
+                  <span aria-hidden>
+                    <Icon char={tab.icon} />
+                  </span>{' '}
+                  {tab.label}
                   {tab.badge !== undefined && (
-                    <span className="tab-badge">{tab.badge}</span>
+                    <span className="tab-badge">
+                      <IconText text={String(tab.badge)} />
+                    </span>
                   )}
                 </button>
               ))}
@@ -266,6 +242,7 @@ const Game = () => {
             {active === 'garden' && <Plots />}
             {active === 'village' && (
               <>
+                <VillageScene />
                 <MushroomGarden />
                 <div className="two-col">
                   <Gnomes />
@@ -286,6 +263,7 @@ const Game = () => {
         </aside>
       </div>
 
+      <Sighting />
       <Toast />
     </div>
   );

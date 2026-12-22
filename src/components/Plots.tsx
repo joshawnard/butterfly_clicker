@@ -8,6 +8,7 @@ import {
   plotAttention,
   releasableGroups,
 } from '../game/selectors';
+import Icon, { IconText } from './Icon';
 import Plot from './Plot';
 
 /** Locked species shown ahead of you; the rest stay a mystery. */
@@ -39,7 +40,7 @@ const Toolbar = () => {
           onClick={releaseAll}
           type="button"
         >
-          🦋 Release all
+          <Icon char="🦋" /> Release all
           {groups > 0 &&
             ` (${fmt(groups)} ${groups === 1 ? 'group' : 'groups'})`}
         </button>
@@ -52,7 +53,7 @@ const Toolbar = () => {
               setPops((p) => p.filter((pop) => pop.key !== key))
             }
           >
-            {text}
+            <IconText text={text} />
           </span>
         ))}
       </span>
@@ -73,7 +74,8 @@ const Plots = () => {
     <section className="plots" data-testid="plots">
       {state.dry && (
         <p className="alert" role="alert">
-          💧 The plots are dry, so caterpillars have stopped growing.
+          <Icon char="💧" /> The plots are dry, so caterpillars have stopped
+          growing.
         </p>
       )}
       <Toolbar />
@@ -109,7 +111,8 @@ const Plots = () => {
                   className="band-summary"
                   data-testid={`band-summary-${band.id}`}
                 >
-                  🦋 {formatSmallRate(rate, state.settings.numberFormat)}/s
+                  <Icon char="🦋" />{' '}
+                  {formatSmallRate(rate, state.settings.numberFormat)}/s
                   {needYou > 0 && (
                     <span className="band-needs">
                       {' '}

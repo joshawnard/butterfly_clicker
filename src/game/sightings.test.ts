@@ -38,6 +38,23 @@ describe('spawning', () => {
     expect(s.sighting.active).toBeNull();
   });
 
+  test('they turn up all over the screen, but never off it', () => {
+    const at = Array.from({ length: 200 }, (_, seed) => {
+      const s: GameState = {
+        ...garden(),
+        sighting: { timer: 0.5, active: null },
+      };
+      updateSighting(s, 1, new Rng(seed * 7919));
+      return s.sighting.active!;
+    });
+    for (const axis of ['x', 'y'] as const) {
+      const v = at.map((a) => a[axis]);
+      expect(Math.min(...v)).toBeGreaterThanOrEqual(SIGHTING.area[axis][0]);
+      expect(Math.max(...v)).toBeLessThanOrEqual(SIGHTING.area[axis][1]);
+      expect(Math.max(...v) - Math.min(...v)).toBeGreaterThan(0.6);
+    }
+  });
+
   test('never while offline', () => {
     const s = advanceBy(garden(), 3600, { events: false });
     expect(s.sighting.active).toBeNull();

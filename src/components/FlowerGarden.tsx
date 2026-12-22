@@ -3,6 +3,7 @@ import React from 'react';
 import { useGame } from '../useGame';
 import { BUFFS, EVENTS, PLOTS, PLOT_IDS, PlotId } from '../game/config';
 import { formatDuration, formatSmallRate } from '../game/format';
+import type { PlantSpriteDef } from '../game/plantSprites';
 import {
   MAX_SCENE,
   MAX_SPRITES,
@@ -10,6 +11,14 @@ import {
   sceneCount,
 } from '../game/scene';
 import {
+  GROUND_SPRITES,
+  LEAF_FALLING,
+  PETAL,
+  SNOWFLAKE,
+} from '../game/scenerySprites';
+import { Season, seasonOf } from '../game/season';
+import {
+  eventLabel,
   gardenIncome,
   canAfford,
   gardenRoom,
@@ -18,9 +27,13 @@ import {
   speciesIncome,
   totalButterflyRate,
 } from '../game/selectors';
+import Icon, { IconText } from './Icon';
 import ButterflySprite from './ButterflySprite';
 import CostLabel from './CostLabel';
+import Falling from './Falling';
+import GardenGround from './GardenGround';
 import GardenSwarm from './GardenSwarm';
+import Visitors from './Visitors';
 
 /** Deterministic spread so butterflies don't jump around on re-render. */
 const spot = (i: number): React.CSSProperties => ({
@@ -30,38 +43,17 @@ const spot = (i: number): React.CSSProperties => ({
   animationDuration: `${5 + (i % 4)}s`,
 });
 
-const Sighting = () => {
-  const { state, dispatch } = useGame();
-  const active = state.sighting.active;
-  if (!active) return null;
-  // The rarest species you've found shows up as the sighting.
-  const sprite =
-    [...PLOT_IDS].reverse().find((id) => state.plots[id].unlocked) ?? 'cabbage';
-  return (
-    <button
-      aria-label="Rare sighting"
-      className="sighting"
-      onClick={() => dispatch({ type: 'CLICK_SIGHTING' })}
-      style={{ left: `${active.x * 100}%`, top: `${active.y * 100}%` }}
-      title="A rare butterfly! Click it before it flies away."
-      type="button"
-    >
-      <ButterflySprite id={sprite} animate shimmer pixel={2.5} />
-    </button>
-  );
+/** What drifts through the sky in each season; summer is clear. */
+const DRIFT: Partial<
+  Record<
+    Season,
+    { def: PlantSpriteDef; count: number; seconds: number; pixel: number }
+  >
+> = {
+  spring: { def: PETAL, count: 8, seconds: 14, pixel: 1.5 },
+  autumn: { def: LEAF_FALLING, count: 6, seconds: 13, pixel: 1 },
+  winter: { def: SNOWFLAKE, count: 16, seconds: 15, pixel: 1.5 },
 };
-
-/** A strip of ground for each expansion, nearest first. */
-const GROUND_ROWS = [
-  '🌼🌱🌼🌿🌼🌱🌼🌿🌼🌱🌼🌿🌼🌱🌼🌿🌼🌱🌼🌿',
-  '🌳🌿🌿🌳🌿🌿🌳🌿🌿🌳🌿🌿🌳🌿🌿🌳🌿🌿🌳🌿',
-  '🌸🌺🌷🌸🌺🌷🌸🌺🌷🌸🌺🌷🌸🌺🌷🌸🌺🌷🌸🌺',
-  '🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾',
-  '🌻🪻🌻🪻🌻🪻🌻🪻🌻🪻🌻🪻🌻🪻🌻🪻🌻🪻🌻🪻',
-  '🪷🌿🪷🌿🪷🌿🪷🌿🪷🌿🪷🌿🪷🌿🪷🌿🪷🌿🪷🌿',
-  '🌲🌳🌲🌲🌳🌲🌲🌳🌲🌲🌳🌲🌲🌳🌲🌲🌳🌲🌲🌳',
-  '⛰️🌲⛰️🌲⛰️🌲⛰️🌲⛰️🌲⛰️🌲⛰️🌲⛰️🌲⛰️🌲⛰️🌲',
-];
 
 /** Room in the garden, and the button that makes more of it. */
 const ExpandGarden = () => {
@@ -72,7 +64,7 @@ const ExpandGarden = () => {
   return (
     <div className="garden-expand" data-testid="garden-expand">
       <span className={groups > room ? 'garden-room over' : 'garden-room'}>
-        🌼 {fmt(groups)} / {fmt(room)} groups
+        <Icon char="🌼" /> {fmt(groups)} / {fmt(room)} groups
         {groups > room && <small> · {fmt(groups - room)} earn half</small>}
       </span>
       <button
@@ -102,6 +94,8 @@ const FlowerGarden = () => {
   const total = counts.reduce((n, [, c]) => n + c, 0);
   const swarmSize = sceneCount(total) - MAX_SPRITES;
   const room = gardenRoom(state);
+  const season = seasonOf(new Date());
+  const drift = DRIFT[season];
   // Only changes when releases change, so the swarm keeps flying smoothly.
   const swarmKey =
     swarmSize > 0 ? spread(allocateSprites(counts, swarmSize)).join(',') : '';
@@ -111,13 +105,23 @@ const FlowerGarden = () => {
       <div
         className="garden-scene"
         data-expansions={state.gardenExpansions}
+        data-season={season}
         style={
           {
             '--fill': Math.max(0, swarmSize) / (MAX_SCENE - MAX_SPRITES),
-            '--grown': Math.min(state.gardenExpansions, GROUND_ROWS.length),
+            '--grown': Math.min(state.gardenExpansions, GROUND_SPRITES.length),
           } as React.CSSProperties
         }
       >
+        {drift && (
+          <Falling
+            className="season-drift"
+            count={drift.count}
+            def={drift.def}
+            pixel={drift.pixel}
+            seconds={drift.seconds}
+          />
+        )}
         <div className="garden-head">
           <div>
             <h2>Flower Garden</h2>
@@ -132,7 +136,8 @@ const FlowerGarden = () => {
                     state.settings.numberFormat
                   )}
                 </strong>{' '}
-                🦋/s
+                <Icon char="🦋" />
+                /s
               </span>
             </div>
           </div>
@@ -156,8 +161,13 @@ const FlowerGarden = () => {
               </span>
             ))}
             {state.events.active.map((e) => (
-              <span key={e.id} className="badge">
-                {EVENTS[e.id].label} · {formatDuration(e.remaining)}
+              <span
+                key={e.id}
+                className="badge"
+                title={EVENTS[e.id].blessingHint}
+              >
+                <IconText text={eventLabel(e)} /> ·{' '}
+                {formatDuration(e.remaining)}
               </span>
             ))}
           </div>
@@ -176,23 +186,12 @@ const FlowerGarden = () => {
               </span>
             ))}
           </div>
-          <Sighting />
         </div>
-        {/* Each expansion plants a new strip of ground behind the last. */}
-        {GROUND_ROWS.slice(0, state.gardenExpansions).map((row, i) => (
-          <div
-            key={i}
-            className="garden-ground"
-            data-testid={`garden-ground-${i}`}
-            style={{ '--row': i } as React.CSSProperties}
-            aria-hidden
-          >
-            {row.repeat(4)}
-          </div>
-        ))}
-        <div className="garden-flowers" aria-hidden>
-          🌸🌼🌷🌻🌸🌼🌷🌺🌼🌸🌷🌻🌼🌸🌷🌼
-        </div>
+        <GardenGround
+          expansions={state.gardenExpansions}
+          upgrades={state.upgrades}
+        />
+        <Visitors />
       </div>
 
       <ExpandGarden />

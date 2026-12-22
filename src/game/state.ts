@@ -11,6 +11,7 @@ import {
   PlotId,
   ResourceId,
   SIGHTING,
+  SightingOutcome,
   CHRYSALIS,
   MARKET,
   TRADE_GOODS,
@@ -79,6 +80,15 @@ export interface MarketState {
   nextShift: number;
   /** Trades made, for achievements. */
   trades: number;
+  /** What the trader is asking for, until it's filled or prices change. */
+  order: TraderOrder | null;
+}
+
+export interface TraderOrder {
+  good: TradeGood;
+  amount: number;
+  /** Nectar paid for filling it, set when it's posted. */
+  reward: number;
 }
 
 export const emptyMarket = (): MarketState => ({
@@ -93,6 +103,7 @@ export const emptyMarket = (): MarketState => ({
   purse: 1,
   nextShift: MARKET.shiftSec,
   trades: 0,
+  order: null,
 });
 
 export interface DevotionState {
@@ -126,6 +137,8 @@ export const emptyDevotion = (): DevotionState => ({
 export interface ActiveEvent {
   id: EventId;
   remaining: number;
+  /** The plot a blessing landed on. */
+  plot?: PlotId;
 }
 
 export interface EventsState {
@@ -143,8 +156,14 @@ export interface ActiveBuff {
 export interface SightingState {
   /** Seconds until the next rare sighting appears. */
   timer: number;
-  /** The sighting on screen, if any; x and y are 0–1 across the garden. */
-  active: { remaining: number; x: number; y: number } | null;
+  /** The sighting on screen, if any; x and y are 0–1 across the screen. */
+  active: {
+    remaining: number;
+    x: number;
+    y: number;
+    /** What clicking it gives, if the dev tools chose; otherwise it's luck. */
+    outcome?: SightingOutcome;
+  } | null;
 }
 
 export type LogKind = 'info' | 'warning' | 'event' | 'achievement';
@@ -178,7 +197,18 @@ export interface Settings {
   collapsedBands: BandId[];
   /** Light or dark colours; auto follows the device. */
   theme: Theme;
+  /** The lettering: a web font, or `plain` for the device's own. */
+  font: Font;
 }
+
+export const FONTS = [
+  'nunito',
+  'atkinson',
+  'fredoka',
+  'pixel',
+  'plain',
+] as const;
+export type Font = (typeof FONTS)[number];
 
 export const THEMES = ['auto', 'light', 'dark'] as const;
 export type Theme = (typeof THEMES)[number];
@@ -200,7 +230,12 @@ export interface GameState {
   logSeq: number;
   rngSeed: number;
   /** The last raw good a mine click turned up; `seq` changes per find. */
-  lastFind: { from: BaseResourceId; resource: ResourceId; seq: number } | null;
+  lastFind: {
+    from: BaseResourceId;
+    resource: ResourceId;
+    amount: number;
+    seq: number;
+  } | null;
   /** True while plots are short of water, so the warning is logged once. */
   dry: boolean;
   hunger: HungerState;
@@ -269,6 +304,7 @@ export const createInitialState = (seed = Date.now()): GameState => ({
     textSize: 'compact',
     collapsedBands: [],
     theme: 'auto',
+    font: 'nunito',
   },
   lastSaved: null,
   offlineSummary: null,

@@ -23,6 +23,7 @@ import {
   wonderMaterials,
   wonderProgress,
 } from '../game/selectors';
+import Icon from './Icon';
 import CostLabel from './CostLabel';
 import { JobRow } from './Gnomes';
 import PixelSprite from './PixelSprite';
@@ -118,7 +119,7 @@ const DeityChoice = () => {
                 <div>
                   <h3>{deity.name}</h3>
                   <span className="deity-title">
-                    {deity.title} · {RESOURCES[deity.domain].icon}{' '}
+                    {deity.title} · <Icon char={RESOURCES[deity.domain].icon} />{' '}
                     {RESOURCES[deity.domain].label}
                   </span>
                 </div>
@@ -160,11 +161,12 @@ const Wonder = ({ deity }: { deity: DeityId }) => {
     <section className="card wonder" data-testid="wonder">
       <div className="card-title-row">
         <h2 className="card-title">
-          {complete ? '✨' : '🏗️'} {def.wonder}
+          <Icon char={complete ? '✨' : '🏗️'} /> {def.wonder}
         </h2>
         {stalled && (
           <span className="badge stalled" data-testid="wonder-stalled">
-            Waiting for {RESOURCES[stalled].icon} {RESOURCES[stalled].label}
+            Waiting for <Icon char={RESOURCES[stalled].icon} />{' '}
+            {RESOURCES[stalled].label}
           </span>
         )}
       </div>
@@ -201,8 +203,8 @@ const Wonder = ({ deity }: { deity: DeityId }) => {
                       key={resource}
                       data-testid={`wonder-material-${resource}`}
                     >
-                      {RESOURCES[resource].icon} {fmt(delivered)} / {fmt(total)}{' '}
-                      {RESOURCES[resource].label}
+                      <Icon char={RESOURCES[resource].icon} /> {fmt(delivered)}{' '}
+                      / {fmt(total)} {RESOURCES[resource].label}
                     </li>
                   )
                 )}
@@ -288,7 +290,7 @@ const Devotion = ({ deity }: { deity: DeityId }) => {
           >
             Make an offering
           </button>{' '}
-          <CostLabel cost={cost} />
+          <CostLabel cost={cost} chips />
         </div>
       ) : (
         <p className="hint">
@@ -358,7 +360,7 @@ const Shrine = () => {
           onConfirm={() => dispatch({ type: 'RENOUNCE_DEITY' })}
           testId="renounce-deity"
         />{' '}
-        <CostLabel cost={cost} />
+        <CostLabel cost={cost} chips />
         <small className="hint renounce-note">
           Renouncing loses the blessing, your devotion and its upgrades, the
           wonder and its gift. Materials and offerings are not returned.

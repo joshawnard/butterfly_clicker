@@ -69,6 +69,31 @@ describe('rare sightings', () => {
     expect(screen.getByTestId('journal')).toHaveTextContent('Rare sighting!');
   });
 
+  test('a sighting floats over the whole page, not just the garden', () => {
+    renderGame({
+      plots: { cabbage: { unlocked: true } },
+      sighting: { timer: 200, active: { remaining: 10, x: 0.9, y: 0.8 } },
+    });
+    const sighting = screen.getByRole('button', { name: 'Rare sighting' });
+    expect(screen.getByTestId('flower-garden')).not.toContainElement(sighting);
+    expect(sighting).toHaveStyle({ left: '90%', top: '80%' });
+  });
+
+  test('a blessed plot says what its fairy did', () => {
+    renderGame({
+      plots: { cabbage: { unlocked: true, plants: 3 } },
+      events: {
+        active: [{ id: 'fairyDust', remaining: 90, plot: 'cabbage' }],
+      },
+    });
+    expect(screen.getByTestId('blessing-cabbage')).toHaveTextContent(
+      '🧚 Hatching ×3 · 1m 30s'
+    );
+    expect(screen.getByTestId('flower-garden')).toHaveTextContent(
+      'Fairy dust: Cabbage'
+    );
+  });
+
   test('active buffs show in the garden', () => {
     renderGame({ buffs: [{ id: 'massEmergence', remaining: 60 }] });
     expect(screen.getByTestId('flower-garden')).toHaveTextContent(
@@ -92,6 +117,21 @@ describe('species upgrades and the field guide', () => {
     expect(
       screen.queryByTestId('upgrade-cabbage.hostPatch')
     ).not.toBeInTheDocument();
+  });
+
+  test('Nectar blends have their own group, bought in one click', async () => {
+    const { user } = renderGame({
+      resources: { crystalis: 1e9 },
+      plots: unlockedThrough(5),
+    });
+    await openTab(user, 'Upgrades');
+    const group = screen.getByTestId('upgrade-group-blend');
+    expect(group).toHaveTextContent('Black-Eyed Susan Nectar');
+    expect(
+      group.querySelector('[data-flower="Black-Eyed Susan"]')
+    ).toBeInTheDocument();
+    await user.click(within(group).getByTestId('buy-blends'));
+    expect(screen.queryByTestId('upgrade-group-blend')).toBeNull();
   });
 
   test('the affordable filter hides what you cannot buy', async () => {
