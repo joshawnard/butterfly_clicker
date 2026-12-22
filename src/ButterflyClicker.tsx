@@ -4,6 +4,7 @@ import Achievements from './components/Achievements';
 import Buildings from './components/Buildings';
 import FlowerGarden from './components/FlowerGarden';
 import GardenStrip from './components/GardenStrip';
+import Icon, { IconText } from './components/Icon';
 import Market from './components/Market';
 import Gnomes from './components/Gnomes';
 import MushroomGarden from './components/MushroomGarden';
@@ -17,6 +18,7 @@ import Settings from './components/Settings';
 import Sighting from './components/Sighting';
 import Store from './components/Store';
 import TopBar from './components/TopBar';
+import VillageScene from './components/VillageScene';
 import { GameProvider } from './GameContext';
 import { useGame } from './useGame';
 import { ACHIEVEMENT_IDS, UPGRADES, wonderUpgradeId } from './game/config';
@@ -201,9 +203,14 @@ const Game = () => {
                   role="tab"
                   type="button"
                 >
-                  <span aria-hidden>{tab.icon}</span> {tab.label}
+                  <span aria-hidden>
+                    <Icon char={tab.icon} />
+                  </span>{' '}
+                  {tab.label}
                   {tab.badge !== undefined && (
-                    <span className="tab-badge">{tab.badge}</span>
+                    <span className="tab-badge">
+                      <IconText text={String(tab.badge)} />
+                    </span>
                   )}
                 </button>
               ))}
@@ -225,6 +232,7 @@ const Game = () => {
             {active === 'garden' && <Plots />}
             {active === 'village' && (
               <>
+                <VillageScene />
                 <MushroomGarden />
                 <div className="two-col">
                   <Gnomes />

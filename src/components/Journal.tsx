@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 
 import { useGame } from '../useGame';
 import { LogEntry } from '../game/state';
+import { IconText } from './Icon';
 
 const TOAST_MS = 4000;
 const SHOWN = 15;
@@ -22,7 +23,7 @@ export const Toast = () => {
   if (!latest || latest.id === hiddenId) return null;
   return (
     <div className={`toast toast-${latest.kind}`} role="status">
-      {latest.text}
+      <IconText text={latest.text} />
     </div>
   );
 };
@@ -41,7 +42,7 @@ const Journal = () => {
         <ul>
           {entries.map((entry) => (
             <li key={entry.id} className={`log-${entry.kind}`}>
-              {entry.text}
+              <IconText text={entry.text} />
             </li>
           ))}
         </ul>

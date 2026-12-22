@@ -10,6 +10,7 @@ import {
   mushroomBalance,
   ownedMushrooms,
 } from '../game/selectors';
+import Icon from './Icon';
 import PixelSprite from './PixelSprite';
 
 /** A mossy log where every mushroom kind you grow shows up. */
@@ -24,7 +25,7 @@ const MushroomGarden = () => {
     <section className="card mushroom-garden" data-testid="mushroom-garden">
       <div className="card-title-row">
         <h2 className="card-title">
-          {RESOURCES.mushrooms.icon} Mushroom Garden
+          <Icon char={RESOURCES.mushrooms.icon} /> Mushroom Garden
         </h2>
         <span
           className={balance < 0 ? 'rate down' : 'rate up'}

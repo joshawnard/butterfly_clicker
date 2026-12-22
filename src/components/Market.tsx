@@ -17,6 +17,7 @@ import {
   sellShare,
   usualPrice,
 } from '../game/selectors';
+import Icon, { IconText } from './Icon';
 import MarketStall from './MarketStall';
 import ProgressBar from './ProgressBar';
 
@@ -77,7 +78,12 @@ const Row = ({
     <tr data-testid={`market-${good}`}>
       <td className="market-good">
         <div>
-          {icon} {label} {deal && <span title="Best deal right now">🔥</span>}
+          <Icon char={icon} /> {label}{' '}
+          {deal && (
+            <span title="Best deal right now">
+              <Icon char="🔥" />
+            </span>
+          )}
         </div>
         <ProgressBar
           value={stock}
@@ -91,7 +97,7 @@ const Row = ({
       </td>
       <td className="market-price">
         <span data-testid={`price-${good}`}>
-          🍯 {formatSmallRate(price, style)}
+          <Icon char="🍯" /> {formatSmallRate(price, style)}
         </span>
         <small className={drift > 1.02 ? 'down' : drift < 0.98 ? 'up' : ''}>
           {drift > 1.02 ? ' ▲' : drift < 0.98 ? ' ▼' : ''}
@@ -124,7 +130,7 @@ const Row = ({
       </td>
       <td className="market-price">
         <span data-testid={`sell-${good}`}>
-          sells 🍯 {formatSmallRate(sell, style)}
+          sells <Icon char="🍯" /> {formatSmallRate(sell, style)}
         </span>
         <div className="market-buttons">
           <button
@@ -163,7 +169,7 @@ const Order = () => {
   if (!order) {
     return (
       <p className="hint" data-testid="market-order">
-        📜 The trader posts a new order in {left}.
+        <Icon char="📜" /> The trader posts a new order in {left}.
       </p>
     );
   }
@@ -171,8 +177,8 @@ const Order = () => {
   return (
     <div className="market-order" data-testid="market-order">
       <span>
-        📜 <strong>Wanted:</strong> {icon} {fmt(order.amount)} {label} for 🍯{' '}
-        {fmt(order.reward)}
+        <Icon char="📜" /> <strong>Wanted:</strong> <Icon char={icon} />{' '}
+        {fmt(order.amount)} {label} for <Icon char="🍯" /> {fmt(order.reward)}
         <small>
           {' '}
           · you have {fmt(state.resources[order.good])} · {left} left
@@ -221,7 +227,7 @@ const Market = () => {
                 setPops((p) => p.filter((pop) => pop.key !== key))
               }
             >
-              {text}
+              <IconText text={text} />
             </span>
           ))}
         </div>
@@ -236,7 +242,9 @@ const Market = () => {
             price.
           </p>
           <div className="market-purse" data-testid="market-purse">
-            <span>Trader&apos;s purse: 🍯 {fmt(traderPurse(state))}</span>
+            <span>
+              Trader&apos;s purse: <Icon char="🍯" /> {fmt(traderPurse(state))}
+            </span>
             <ProgressBar
               value={state.market.purse}
               max={1}
@@ -246,7 +254,7 @@ const Market = () => {
           </div>
           {notes.map((n) => (
             <p key={n} className="market-note">
-              {n}
+              <IconText text={n} />
             </p>
           ))}
         </div>

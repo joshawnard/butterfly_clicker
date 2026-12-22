@@ -7,6 +7,7 @@ import {
   caterpillarSprites,
   caterpillarsShown,
 } from '../game/caterpillarSprites';
+import { FAIRY } from '../game/scenerySprites';
 import {
   butterflyRate,
   canAfford,
@@ -16,10 +17,12 @@ import {
   seedCost,
   waterPerPlant,
 } from '../game/selectors';
+import Icon from './Icon';
 import BuyPlotButton from './BuyPlotButton';
 import ButterflySprite from './ButterflySprite';
 import CaterpillarSprite from './CaterpillarSprite';
 import ChrysalisRow from './ChrysalisRow';
+import SpriteImg from './SpriteImg';
 import PlantSprite from './PlantSprite';
 import CostLabel from './CostLabel';
 import MoveKaleidoscopeButton from './MoveKaleidoscopeButton';
@@ -74,6 +77,11 @@ const Plot = ({ plot }: { plot: PlotId }) => {
       className={blessings.length > 0 ? 'plot plot-blessed' : 'plot'}
       data-testid={`unlocked-plot-section-${plot}`}
     >
+      {blessings.length > 0 && (
+        <span className="plot-fairy" data-testid={`fairy-${plot}`} aria-hidden>
+          <SpriteImg def={FAIRY} pixel={2.25} />
+        </span>
+      )}
       <div className="plot-head plot-head-rows">
         <div className="plot-name-row">
           <span className="plot-name-sprite">
@@ -90,7 +98,8 @@ const Plot = ({ plot }: { plot: PlotId }) => {
           className="plot-blessing"
           data-testid={`blessing-${plot}`}
         >
-          🧚 {EVENTS[b.id].blessing} · {formatDuration(b.remaining)}
+          <Icon char="🧚" /> {EVENTS[b.id].blessing} ·{' '}
+          {formatDuration(b.remaining)}
         </p>
       ))}
 
@@ -103,7 +112,8 @@ const Plot = ({ plot }: { plot: PlotId }) => {
           data-testid={`plot-water-${plot}`}
           title={`Each ${host} plant drinks ${waterPerPlant(state, plot).toFixed(2)} water/s`}
         >
-          💧 {plotWaterUse(state, plot).toFixed(plants > 0 ? 1 : 0)}/s
+          <Icon char="💧" />{' '}
+          {plotWaterUse(state, plot).toFixed(plants > 0 ? 1 : 0)}/s
           <small> ({waterPerPlant(state, plot).toFixed(2)} each)</small>
         </span>
       </div>

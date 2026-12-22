@@ -15,6 +15,7 @@ import {
   canAfford,
   upgradeGroup,
 } from '../game/selectors';
+import { IconText } from './Icon';
 import CostLabel from './CostLabel';
 import FlowerTile from './FlowerTile';
 
@@ -85,7 +86,9 @@ const OwnedUpgrades = () => {
       <summary>Owned upgrades ({owned.length})</summary>
       {groups.map((group) => (
         <div key={group}>
-          <h3 className="subhead">{groupHeading(group)}</h3>
+          <h3 className="subhead">
+            <IconText text={groupHeading(group)} />
+          </h3>
           <ul className="owned-list">
             {owned
               .filter((id) => upgradeGroup(id) === group)
@@ -150,7 +153,9 @@ const Store = () => {
       {groups.map((group) => (
         <div key={group} data-testid={`upgrade-group-${group}`}>
           <div className="card-title-row">
-            <h3 className="subhead">{groupHeading(group)}</h3>
+            <h3 className="subhead">
+              <IconText text={groupHeading(group)} />
+            </h3>
             {group === 'blend' && (
               <button
                 className="btn-small"

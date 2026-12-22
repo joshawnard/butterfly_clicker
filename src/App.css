@@ -544,7 +544,7 @@ textarea {
   position: relative;
   /* Grows by up to 4rem as the swarm fills in (--fill is 0–1), and by a
      strip of ground for each expansion (--grown). */
-  height: calc(8.5rem + var(--fill, 0) * 4rem + var(--grown, 0) * 1.05rem);
+  height: calc(8.5rem + var(--fill, 0) * 4rem + var(--grown, 0) * 0.8rem);
   transition: height 0.6s ease;
   background: linear-gradient(var(--sky-top), var(--sky-bottom));
 }
@@ -598,6 +598,11 @@ textarea {
 }
 
 /* The background swarm fills the sky behind the front row. */
+.garden-hatching {
+  display: inline-block;
+  margin-left: 0.3em;
+}
+
 .garden-income .garden-hatching strong {
   font-size: 1rem;
 }
@@ -639,12 +644,7 @@ textarea {
   left: 0;
   right: 0;
   bottom: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  font-size: 1.15rem;
-  letter-spacing: 0.3rem;
-  padding: 0.2rem 0.5rem;
-  background: linear-gradient(transparent, rgba(80, 140, 60, 0.18));
+  background-repeat: repeat-x;
 }
 
 .garden-empty {
@@ -1382,7 +1382,7 @@ textarea {
   }
 
   .garden-scene {
-    height: calc(7rem + var(--fill, 0) * 3rem + var(--grown, 0) * 1.05rem);
+    height: calc(7rem + var(--fill, 0) * 3rem + var(--grown, 0) * 0.8rem);
   }
 }
 
@@ -2826,13 +2826,10 @@ textarea {
   position: absolute;
   left: 0;
   right: 0;
-  bottom: calc(1.55rem + var(--row) * 1.05rem);
-  overflow: hidden;
-  white-space: nowrap;
-  font-size: calc(1.05rem - var(--row) * 0.06rem);
-  letter-spacing: 0.25rem;
-  padding: 0 0.5rem;
-  opacity: calc(1 - var(--row) * 0.07);
+  bottom: calc(1.35rem + var(--rise));
+  background-repeat: repeat-x;
+  /* Fades with distance, for depth. */
+  opacity: calc(0.95 - var(--row) * 0.1);
   transform-origin: bottom center;
   animation: ground-grow 0.9s ease-out;
   pointer-events: none;
@@ -2979,7 +2976,7 @@ textarea {
   }
 
   .garden-scene {
-    height: calc(9.6rem + var(--fill, 0) * 3rem + var(--grown, 0) * 1.05rem);
+    height: calc(9.6rem + var(--fill, 0) * 3rem + var(--grown, 0) * 0.8rem);
   }
 
   .garden-sky {
@@ -3023,5 +3020,345 @@ textarea {
 @media (max-width: 760px) {
   .toast {
     bottom: calc(6.2rem + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+/* ---------- Sprites ---------- */
+.simg {
+  flex: none;
+  image-rendering: pixelated;
+  user-select: none;
+}
+
+/* A pixel icon sits in the line like the emoji it replaces. */
+.icon {
+  /* Holds the hidden emoji, so it can't widen the page from a scroller. */
+  position: relative;
+  display: inline-block;
+  width: 1.15em;
+  height: 1.15em;
+  vertical-align: -0.2em;
+}
+
+.icon img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* Long costs wrap between parts, leaving room for the sprite and text. */
+.table .cost {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 0.25rem;
+}
+
+.table .cost > span {
+  white-space: nowrap;
+}
+
+.with-sprite {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.card-title .simg {
+  vertical-align: -0.25em;
+}
+
+.offline-head {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.7rem;
+}
+
+/* ---------- Garden life ---------- */
+/* Turf under the planted rows, so white flowers stand out. */
+.garden-turf {
+  position: absolute;
+  inset: auto 0 0;
+  background: linear-gradient(
+    transparent,
+    color-mix(in srgb, #8fc46a 30%, transparent) 45%,
+    color-mix(in srgb, #5f9a44 75%, transparent)
+  );
+  transition: height 0.6s ease;
+}
+
+.garden-scene[data-season='spring'] {
+  background: linear-gradient(
+    color-mix(in srgb, var(--sky-top) 82%, #f7a8cc),
+    var(--sky-bottom)
+  );
+}
+
+.garden-scene[data-season='autumn'] {
+  background: linear-gradient(
+    color-mix(in srgb, var(--sky-top) 78%, #f0a050),
+    color-mix(in srgb, var(--sky-bottom) 88%, #e0a040)
+  );
+}
+
+.garden-scene[data-season='winter'] {
+  background: linear-gradient(
+    color-mix(in srgb, var(--sky-top) 82%, #8fa3c8),
+    var(--sky-bottom)
+  );
+}
+
+.falling,
+.visitors {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.falling .simg {
+  position: absolute;
+  top: -1.5rem;
+  animation: fall linear infinite;
+}
+
+.season-drift {
+  opacity: 0.75;
+}
+
+@keyframes fall {
+  from {
+    transform: translate(0, 0);
+  }
+  to {
+    transform: translate(-1.5rem, 26rem);
+  }
+}
+
+.visit-fall {
+  animation: visit-fade 7s both;
+}
+
+.visit-rainstorm {
+  background: rgba(50, 80, 120, 0.22);
+}
+
+@keyframes visit-fade {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  12%,
+  80% {
+    opacity: 1;
+  }
+}
+
+.visit-cross {
+  position: absolute;
+  left: 0;
+  animation: visitor-cross 5.4s linear both;
+}
+
+@keyframes visitor-cross {
+  0% {
+    left: -4rem;
+    transform: translateY(0);
+  }
+  25% {
+    transform: translateY(-0.9rem);
+  }
+  50% {
+    transform: translateY(0.4rem);
+  }
+  75% {
+    transform: translateY(-0.7rem);
+  }
+  100% {
+    left: 100%;
+    transform: translateY(0);
+  }
+}
+
+.visit-pop {
+  position: absolute;
+  bottom: 0.3rem;
+  transform-origin: bottom center;
+  animation: visitor-pop 5.5s ease-out both;
+}
+
+@keyframes visitor-pop {
+  0%,
+  100% {
+    opacity: 0;
+    transform: scale(0);
+  }
+  8% {
+    opacity: 1;
+    transform: scale(1.2);
+  }
+  12%,
+  88% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.bee {
+  position: absolute;
+  bottom: 1.6rem;
+  pointer-events: none;
+  animation: bee-wander ease-in-out infinite;
+}
+
+@keyframes bee-wander {
+  0%,
+  100% {
+    transform: translate(0, 0);
+  }
+  20% {
+    transform: translate(2.5rem, -0.8rem);
+  }
+  40% {
+    transform: translate(4.5rem, 0.3rem);
+  }
+  49% {
+    transform: translate(5.5rem, -0.5rem);
+  }
+  50% {
+    transform: translate(5.5rem, -0.5rem) scaleX(-1);
+  }
+  75% {
+    transform: translate(2rem, 0.2rem) scaleX(-1);
+  }
+  99% {
+    transform: translate(0, 0) scaleX(-1);
+  }
+}
+
+/* The fairy flits along the top edge of the plot she's blessing. */
+.plot-fairy {
+  position: absolute;
+  z-index: 1;
+  top: -0.9rem;
+  left: 40%;
+  pointer-events: none;
+  animation: fairy-flit 7s ease-in-out infinite;
+}
+
+@keyframes fairy-flit {
+  0%,
+  100% {
+    left: 30%;
+    transform: translateY(0);
+  }
+  25% {
+    transform: translateY(-0.35rem);
+  }
+  50% {
+    left: 65%;
+    transform: translateY(0.1rem);
+  }
+  75% {
+    transform: translateY(-0.4rem);
+  }
+}
+
+/* ---------- Village scene ---------- */
+.village-scene {
+  --village-grass: color-mix(in srgb, #7fb35a 80%, var(--surface));
+  position: relative;
+  margin-bottom: 0.75rem;
+  padding: 1.1rem 0.8rem 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  /* The ground starts at the feet of the first row of buildings. */
+  background: linear-gradient(
+    var(--sky-top),
+    var(--sky-bottom) calc(0.7rem + 38px),
+    var(--village-grass) calc(0.7rem + 38px)
+  );
+  overflow: hidden;
+}
+
+.village-buildings {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-evenly;
+  gap: 0.3rem 0.6rem;
+}
+
+.village-gnomes {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-evenly;
+  gap: 0.1rem 0.5rem;
+  margin-top: 0.2rem;
+}
+
+.village-gnome {
+  animation: gnome-stroll 6s ease-in-out infinite;
+}
+
+@keyframes gnome-stroll {
+  0%,
+  100% {
+    transform: translate(-0.4rem, 0);
+  }
+  12%,
+  37%,
+  62%,
+  87% {
+    transform: translate(0, -2px);
+  }
+  50% {
+    transform: translate(0.5rem, 0);
+  }
+}
+
+/* ---------- Achievement medals ---------- */
+.medal {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 2px dashed var(--border);
+  border-radius: 50%;
+}
+
+.medal-earned {
+  border: 2px solid #e0a81c;
+  background: #fff3cc;
+  box-shadow: inset 0 0 0 2px #ffd968;
+}
+
+.medal:not(.medal-earned) > * {
+  filter: brightness(0);
+  opacity: 0.3;
+}
+
+:root[data-theme='dark'] .medal:not(.medal-earned) > * {
+  filter: brightness(0) invert(1);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .medal:not(.medal-earned) > * {
+    filter: brightness(0) invert(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .falling,
+  .visitors {
+    display: none;
+  }
+
+  .bee,
+  .plot-fairy,
+  .village-gnome {
+    animation: none;
   }
 }

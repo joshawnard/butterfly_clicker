@@ -2,6 +2,7 @@ import React from 'react';
 
 import { useGame } from '../useGame';
 import { Cost, RESOURCES, ResourceId } from '../game/config';
+import Icon from './Icon';
 
 /** "🍯 50 + 🍂 100", with parts you can't afford shown in red. */
 const CostLabel = ({ cost }: { cost: Cost }) => {
@@ -16,7 +17,7 @@ const CostLabel = ({ cost }: { cost: Cost }) => {
           title={RESOURCES[id].label}
         >
           {i > 0 && ' + '}
-          {RESOURCES[id].icon} {fmt(amount)}
+          <Icon char={RESOURCES[id].icon} /> {fmt(amount)}
         </span>
       ))}
     </span>

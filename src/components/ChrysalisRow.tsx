@@ -4,6 +4,7 @@ import { useGame } from '../useGame';
 import { CHRYSALIS, PLOTS, PlotId } from '../game/config';
 import { chrysalisSprites, chrysalisesShown } from '../game/chrysalisSprites';
 import { gardenIncome } from '../game/selectors';
+import { IconText } from './Icon';
 import CaterpillarSprite from './CaterpillarSprite';
 
 let popSeq = 0;
@@ -69,7 +70,7 @@ const ChrysalisRow = ({ plot }: { plot: PlotId }) => {
             setPops((p) => p.filter((pop) => pop.key !== key))
           }
         >
-          {text}
+          <IconText text={text} />
         </span>
       ))}
     </div>

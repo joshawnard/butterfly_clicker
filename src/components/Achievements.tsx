@@ -8,6 +8,7 @@ import {
 } from '../game/config';
 import { formatDuration } from '../game/format';
 import { achievementBonus } from '../game/selectors';
+import AchievementBadge from './AchievementBadge';
 import FieldGuide from './FieldGuide';
 import ProgressBar from './ProgressBar';
 
@@ -61,9 +62,7 @@ const Achievements = () => {
               <ul className="achievement-grid">
                 {ids.map((id) => (
                   <li key={id} className={earned.has(id) ? 'earned' : 'locked'}>
-                    <span className="achievement-icon" aria-hidden>
-                      {earned.has(id) ? '🏆' : '🔒'}
-                    </span>
+                    <AchievementBadge id={id} earned={earned.has(id)} />
                     <div>
                       <div className="achievement-name">
                         {ACHIEVEMENTS[id].label}

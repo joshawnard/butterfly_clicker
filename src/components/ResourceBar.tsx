@@ -10,6 +10,7 @@ import {
   resourceRates,
   storageOutlook,
 } from '../game/selectors';
+import Icon from './Icon';
 import ProgressBar from './ProgressBar';
 import RateChip, { SOON_SEC } from './RateChip';
 import TickingNumber from './TickingNumber';
@@ -70,7 +71,7 @@ const ResourceCard = ({ id }: { id: BaseResourceId }) => {
     >
       <div className="resource-top">
         <span className="resource-icon" aria-hidden>
-          {icon}
+          <Icon char={icon} />
         </span>
         <span className="resource-name">{label}</span>
         {id !== 'crystalis' && (
@@ -117,7 +118,7 @@ const ResourceCard = ({ id }: { id: BaseResourceId }) => {
             aria-hidden
             onAnimationEnd={() => setShownFind(find.seq)}
           >
-            +{fmt(find.amount)} {RESOURCES[find.resource].icon}
+            +{fmt(find.amount)} <Icon char={RESOURCES[find.resource].icon} />
           </span>
         )}
         {pops.map(({ key, text }) => (
@@ -210,7 +211,9 @@ const DockButton = ({ id }: { id: BaseResourceId }) => {
       style={{ '--tone': TONES[id] } as React.CSSProperties}
       type="button"
     >
-      <span aria-hidden>{icon}</span>
+      <span aria-hidden>
+        <Icon char={icon} />
+      </span>
       <span className="dock-amount" data-testid={`dock-amount-${id}`}>
         {fmt(state.resources[id])}
       </span>
@@ -250,7 +253,7 @@ const GatherDock = ({ shown }: { shown: boolean }) => {
               title={RESOURCES[id].label}
               data-testid={`dock-material-${id}`}
             >
-              {RESOURCES[id].icon} {fmt(state.resources[id])}
+              <Icon char={RESOURCES[id].icon} /> {fmt(state.resources[id])}
             </span>
           ))}
         </div>

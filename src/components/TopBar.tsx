@@ -13,6 +13,7 @@ import {
   totalKaleidoscopes,
 } from '../game/selectors';
 import butterflyImg from '../images/blue-butterfly.png';
+import Icon from './Icon';
 import CostLabel from './CostLabel';
 import ProgressBar from './ProgressBar';
 
@@ -70,11 +71,12 @@ const TopBar = () => {
           <span className="chip chip-title">{settlementTitle(state)}</span>
         )}
         <span className="chip" title="Butterfly groups, and the garden's room">
-          🌼 <span className="chip-num">{fmt(totalKaleidoscopes(state))}</span>{' '}
-          / {fmt(gardenRoom(state))}
+          <Icon char="🌼" />{' '}
+          <span className="chip-num">{fmt(totalKaleidoscopes(state))}</span> /{' '}
+          {fmt(gardenRoom(state))}
         </span>
         <span className="chip" title="Butterflies hatching">
-          🦋{' '}
+          <Icon char="🦋" />{' '}
           <span className="chip-num chip-num-rate">
             {formatSmallRate(
               totalButterflyRate(state),
@@ -84,11 +86,11 @@ const TopBar = () => {
           /s
         </span>
         <span className="chip" title={RESOURCES.crystalis.label}>
-          {RESOURCES.crystalis.icon}{' '}
+          <Icon char={RESOURCES.crystalis.icon} />{' '}
           <span className="chip-num">{fmt(state.resources.crystalis)}</span>
         </span>
         <span className="chip chip-income" title="Garden income">
-          {RESOURCES.crystalis.icon}{' '}
+          <Icon char={RESOURCES.crystalis.icon} />{' '}
           <span className="chip-num chip-num-rate">
             {fmtRate(gardenIncome(state))}
           </span>

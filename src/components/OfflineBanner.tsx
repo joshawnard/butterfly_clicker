@@ -4,6 +4,9 @@ import { useGame } from '../useGame';
 import { RESOURCES, ResourceId } from '../game/config';
 import { DEITIES } from '../game/deities';
 import { formatDuration } from '../game/format';
+import { SLEEPING_GNOME } from '../game/villageSprites';
+import Icon from './Icon';
+import SpriteImg from './SpriteImg';
 
 const OfflineBanner = () => {
   const { state, dispatch, fmt } = useGame();
@@ -18,15 +21,24 @@ const OfflineBanner = () => {
       role="dialog"
       aria-label="While you were away"
     >
-      <strong>While you were away ({formatDuration(summary.seconds)})…</strong>
+      <div className="offline-head">
+        <SpriteImg def={SLEEPING_GNOME} />
+        <strong>
+          While you were away ({formatDuration(summary.seconds)})…
+        </strong>
+      </div>
       <ul>
         {gained.map(([id, amount]) => (
           <li key={id}>
-            {RESOURCES[id].icon} +{fmt(amount)} {RESOURCES[id].label}
+            <Icon char={RESOURCES[id].icon} /> +{fmt(amount)}{' '}
+            {RESOURCES[id].label}
           </li>
         ))}
         {summary.butterfliesHatched >= 1 && (
-          <li>🦋 {fmt(summary.butterfliesHatched)} butterflies hatched</li>
+          <li>
+            <Icon char="🦋" /> {fmt(summary.butterfliesHatched)} butterflies
+            hatched
+          </li>
         )}
         {(summary.overwintered ?? 0) >= 1 && (
           <li data-testid="offline-overwintered">
@@ -36,7 +48,7 @@ const OfflineBanner = () => {
         )}
         {(summary.gnomesLeft ?? 0) > 0 && (
           <li className="warn">
-            🍄 {summary.gnomesLeft} hungry{' '}
+            <Icon char="🍄" /> {summary.gnomesLeft} hungry{' '}
             {summary.gnomesLeft === 1 ? 'gnome' : 'gnomes'} left the village
           </li>
         )}
