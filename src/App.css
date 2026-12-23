@@ -4158,8 +4158,9 @@ textarea {
 }
 
 /* As wide as your deity's stroll, so sliding it by its own width takes them
-   from one end to the other. The same clock runs three things: where they
-   are (deity-stroll), how far off (deity-depth) and which way they face. */
+   from one end to the other. The same clock runs four things: where they are
+   (deity-stroll), how far off (deity-depth), how much the garden hides
+   (deity-sink) and which way they face. */
 .deity-stroll {
   position: absolute;
   top: 0;
@@ -4223,8 +4224,8 @@ textarea {
 @keyframes deity-depth {
   0%,
   8% {
-    opacity: 1;
-    scale: 1;
+    opacity: 0.9;
+    scale: 0.92;
   }
 
   30%,
@@ -4236,7 +4237,7 @@ textarea {
   54%,
   62% {
     opacity: 1;
-    scale: 1.2;
+    scale: 1.06;
   }
 
   82%,
@@ -4246,8 +4247,37 @@ textarea {
   }
 
   100% {
-    opacity: 1;
-    scale: 1;
+    opacity: 0.9;
+    scale: 0.92;
+  }
+}
+
+/* Down behind the garden as they go, up over it as they come: far off only
+   the top 38% shows, and up close all but a tenth. Added to the 32%
+   they stand sunk by at rest. */
+@keyframes deity-sink {
+  0%,
+  8% {
+    translate: 0 -8%;
+  }
+
+  30%,
+  38% {
+    translate: 0 30%;
+  }
+
+  54%,
+  62% {
+    translate: 0 -22%;
+  }
+
+  82%,
+  86% {
+    translate: 0 26%;
+  }
+
+  100% {
+    translate: 0 -8%;
   }
 }
 
@@ -4293,15 +4323,17 @@ textarea {
   transition: opacity 1.5s;
   animation:
     deity-idle 9s ease-in-out infinite,
-    deity-face var(--stroll);
+    deity-face var(--stroll),
+    deity-sink var(--stroll);
 }
 
-/* They rise a little higher while their event is on. */
+/* They rise a little higher while their event is on, but never so high that
+   their feet leave the ground up close. */
 .garden-deity.is-active .simg {
   opacity: 1;
   filter: drop-shadow(0 0 8px rgba(255, 210, 90, 0.85));
-  transform: translateY(20%);
-  animation-name: deity-risen, deity-face;
+  transform: translateY(26%);
+  animation-name: deity-risen, deity-face, deity-sink;
 }
 
 .garden-scene .deity-tip {
@@ -4325,7 +4357,7 @@ textarea {
 
 @keyframes deity-risen {
   50% {
-    transform: translateY(15%);
+    transform: translateY(22%);
   }
 }
 
