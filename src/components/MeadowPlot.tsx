@@ -30,17 +30,19 @@ import SpriteImg from './SpriteImg';
 /** Which instar each caterpillar on a plot is drawn as: a mix of sizes. */
 const INSTAR_PATTERN = [2, 0, 1, 2, 1, 0, 2, 1];
 
-/** Where butterflies gather over a bed, in % across and px down. The second
- *  and fifth rest their wings, so they sit down among the plants. */
-const GATHERING: [number, number][] = [
-  [46, 0],
-  [14, 36],
-  [72, 5],
-  [29, 17],
-  [62, 38],
-  [1, 25],
-  [86, 22],
+/** Where butterflies gather over a bed, in % across and px down: some flap
+ *  about in the air, the rest sit down among the plants. */
+const GATHERING: { x: number; y: number; at: 'air' | 'plant' }[] = [
+  { x: 46, y: 0, at: 'air' },
+  { x: 14, y: 36, at: 'plant' },
+  { x: 72, y: 5, at: 'air' },
+  { x: 33, y: 33, at: 'plant' },
+  { x: 62, y: 38, at: 'plant' },
+  { x: 3, y: 10, at: 'air' },
+  { x: 88, y: 14, at: 'air' },
 ];
+/** How far down a flyer comes to sleep on the plants. */
+const TO_BED = 30;
 
 const [daisy, grass, tulip, , poppy] = STARTER_FLOWERS;
 /** Wildflowers in the grass beside each bed. */
@@ -138,6 +140,7 @@ const MeadowPlot = ({ plot, tended, onTend }: Props) => {
   // The last one joins when the group is full.
   const gathered =
     full >= 1 ? GATHERING.length : Math.ceil(full * (GATHERING.length - 1));
+  const night = phaseAt(state.clock).phase === 'night';
   const blessings = plotBlessings(state, plot);
   const classes = [
     'bed',
@@ -190,17 +193,21 @@ const MeadowPlot = ({ plot, tended, onTend }: Props) => {
           aria-hidden
           data-testid={`gathering-${plot}`}
         >
-          {GATHERING.slice(0, gathered).map(([x, y], i) => (
-            <ButterflySprite
-              night={phaseAt(state.clock).phase === 'night'}
-              key={i}
-              id={plot}
-              animate
-              pixel={1.4}
-              seed={i + PLOTS[plot].order * 21}
-              style={{ left: `${x}%`, top: y }}
-            />
-          ))}
+          {GATHERING.slice(0, gathered).map(({ x, y, at }, i) => {
+            // At night all but one of the flyers settle too.
+            const asleep = night && at === 'air' && i > 0;
+            return (
+              <ButterflySprite
+                key={i}
+                id={plot}
+                animate
+                at={asleep ? 'plant' : at}
+                pixel={1.4}
+                seed={i + PLOTS[plot].order * 21}
+                style={{ left: `${x}%`, top: asleep ? y + TO_BED : y }}
+              />
+            );
+          })}
         </span>
         {plants > 0 && (
           <div className="critters">

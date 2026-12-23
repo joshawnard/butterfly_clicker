@@ -5,7 +5,7 @@ import {
   butterflyPicture,
   type SpriteId,
 } from '../game/sprites';
-import { wingHabit } from '../game/wings';
+import { aloftHabit, perchedHabit, wingHabit } from '../game/wings';
 import SpritePicture from './SpritePicture';
 
 type Frame = 'open' | 'closed';
@@ -18,6 +18,9 @@ interface Props {
   animate?: boolean;
   /** Which of a flock this is: each keeps its own time, and some rest. */
   seed?: number;
+  /** Flapping in the air, or sitting on a plant with a rare flick of the
+   *  wings. Without it, the seed decides. */
+  at?: 'air' | 'plant';
   /** Most of a flock rests at night. */
   night?: boolean;
   /** Screen pixels per sprite pixel, before the species' size scale. */
@@ -46,6 +49,7 @@ export default function ButterflySprite({
   frame = 'open',
   animate = false,
   seed,
+  at,
   night = false,
   pixel = 3,
   shimmer = false,
@@ -54,14 +58,20 @@ export default function ButterflySprite({
 }: Props) {
   const px = Math.round(SPRITE_SIZE * pixel * SPRITES[id].size);
   // On its own, a butterfly always flies: seeds that divide by 3 never rest.
-  const habit = wingHabit(
-    seed ?? Object.keys(SPRITES).indexOf(id) * 3,
-    night && seed !== undefined
-  );
+  const which = seed ?? Object.keys(SPRITES).indexOf(id) * 3;
+  const habit =
+    at === 'air'
+      ? aloftHabit(which)
+      : at === 'plant'
+        ? perchedHabit(which)
+        : wingHabit(which, night && seed !== undefined);
   const flying = animate && !habit.resting;
+  const perched = animate && at === 'plant';
   const classes = [
     'bsprite',
     flying && 'bsprite--animate',
+    flying && at === 'air' && 'bsprite--aloft',
+    perched && 'bsprite--perched',
     shimmer && 'bsprite--shimmer',
     className,
   ]
@@ -72,7 +82,7 @@ export default function ButterflySprite({
     <svg
       className={classes}
       style={
-        flying
+        flying || perched
           ? ({
               '--wing-cycle': `${habit.cycle.toFixed(2)}s`,
               '--wing-delay': `${-habit.offset.toFixed(2)}s`,
@@ -90,6 +100,19 @@ export default function ButterflySprite({
         <>
           <Wings id={id} frame="closed" className="bsprite-closed" />
           <Wings id={id} frame="open" className="bsprite-open" />
+        </>
+      ) : perched ? (
+        <>
+          <Wings
+            id={id}
+            frame={habit.resting === 'open' ? 'closed' : 'open'}
+            className="bsprite-flick"
+          />
+          <Wings
+            id={id}
+            frame={habit.resting ?? 'closed'}
+            className="bsprite-held"
+          />
         </>
       ) : (
         <Wings id={id} frame={(animate && habit.resting) || frame} />

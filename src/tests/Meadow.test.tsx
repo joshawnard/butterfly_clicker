@@ -80,6 +80,18 @@ describe('the Wild meadow look', () => {
     expect(screen.getByTestId('gathering-clover').children).toHaveLength(1);
   });
 
+  test('butterflies in the air flap; those on the plants sit still', () => {
+    meadow({ plots: two });
+    const all = [...screen.getByTestId('gathering-cabbage').children];
+    const high = all.filter((b) => parseInt((b as HTMLElement).style.top) < 20);
+    expect(high).toHaveLength(4);
+    for (const b of all) {
+      const air = high.includes(b);
+      expect(b.classList.contains('bsprite--aloft')).toBe(air);
+      expect(b.classList.contains('bsprite--perched')).toBe(!air);
+    }
+  });
+
   test('the newest plot is close up first; clicking a bed picks it', async () => {
     const { user } = meadow({
       plots: two,

@@ -35,6 +35,22 @@ export const wingHabit = (seed: number, night = false): WingHabit => {
   };
 };
 
+/** In the air: short flurries of flaps with brief glides between. */
+export const aloftHabit = (seed: number): WingHabit => {
+  const cycle = 1.8 + chance(seed, 1) * 1.2;
+  return { resting: null, cycle, offset: chance(seed, 3) * cycle };
+};
+
+/** Sitting on a plant: still, but for a flick of the wings once a `cycle`. */
+export const perchedHabit = (seed: number) => {
+  const cycle = 30 + chance(seed, 1) * 40;
+  return {
+    resting: chance(seed, 2) < 0.65 ? ('closed' as const) : ('open' as const),
+    cycle,
+    offset: chance(seed, 3) * cycle,
+  };
+};
+
 /** The pose at `seconds`, for butterflies drawn on a canvas. */
 export const wingPose = (
   { resting, cycle, offset }: WingHabit,
