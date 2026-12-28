@@ -6,7 +6,10 @@ import {
   DEVOTION,
   DEVOTION_LEVELS,
   EVENTS,
+  PLOT_IDS,
   RESOURCES,
+  SEASON,
+  SEASON_BLESSINGS,
   deityEvent,
   devotionUpgradeId,
   UPGRADES,
@@ -17,9 +20,12 @@ import { DEITY_SPRITES } from '../game/deitySprites';
 import { formatDuration } from '../game/format';
 import {
   canAfford,
+  canStartSeason,
   hasUpgrade,
   offeringCost,
+  plotsUnlocked,
   renounceCost,
+  seasonNeeds,
   wonderEta,
   wonderLaborRate,
   wonderMaterials,
@@ -340,6 +346,76 @@ const Devotion = ({ deity }: { deity: DeityId }) => {
   );
 };
 
+/** Starting the garden again, for a blessing that lasts. */
+const NewSeason = ({ deity }: { deity: DeityId }) => {
+  const { state, dispatch } = useGame();
+  const { count, blessings } = state.seasons;
+  const needs = seasonNeeds(state);
+  const { name, wonder } = DEITIES[deity];
+  const steps: [boolean, string][] = [
+    [
+      needs.plots,
+      `Open all ${PLOT_IDS.length} plots (${plotsUnlocked(state)} so far)`,
+    ],
+    [needs.wonder, `Finish the ${wonder}`],
+  ];
+  return (
+    <section className="card new-season" data-testid="new-season">
+      <div className="card-title-row">
+        <h2 className="card-title">🌱 New Season</h2>
+        <span className="muted">Season {count + 1}</span>
+      </div>
+      <p>
+        Let the garden go to seed and grow it again from nothing, faster than
+        before. It&apos;s up to you: this garden can go on for as long as you
+        like.
+      </p>
+      <ul className="season-needs">
+        {steps.map(([done, text]) => (
+          <li key={text} className={done ? 'done' : ''}>
+            {done ? '✓' : '○'} {text}
+            {done && <span className="sr-only"> (done)</span>}
+          </li>
+        ))}
+      </ul>
+      <dl className="season-terms">
+        <dt>You gain, for good</dt>
+        <dd>
+          Garden income +{SEASON.gardenIncome * 100}% each season
+          {blessings.includes(deity)
+            ? `. You already have ${name}'s lasting blessing; finish a season with another deity for theirs.`
+            : `, and ${name}'s lasting blessing: ${SEASON_BLESSINGS[deity].description}`}
+        </dd>
+        <dt>You keep</dt>
+        <dd>Achievements, stats, settings and the record of your wonders.</dd>
+        <dt>You start again with</dt>
+        <dd>
+          Plots, butterflies, resources, upgrades, buildings, gnomes and
+          devotion.
+        </dd>
+      </dl>
+      {blessings.length > 0 && (
+        <p className="hint" data-testid="season-blessings">
+          Blessings so far: {blessings.map((d) => DEITIES[d].name).join(', ')} (
+          {blessings.length} of {DEITY_IDS.length}).
+        </p>
+      )}
+      <ConfirmButton
+        className="btn-primary"
+        label="Start a New Season"
+        confirmLabel="Yes, start again from nothing"
+        disabled={!canStartSeason(state)}
+        onConfirm={() => dispatch({ type: 'NEW_SEASON' })}
+        testId="start-season"
+      />
+      <small className="hint renounce-note">
+        This can&apos;t be undone. Export your save in Settings first if you
+        might want this garden back.
+      </small>
+    </section>
+  );
+};
+
 const Shrine = () => {
   const { state, dispatch } = useGame();
   if (!hasUpgrade(state, 'shrine')) return null;
@@ -369,6 +445,7 @@ const Shrine = () => {
       </section>
       <Wonder deity={deity} />
       <Devotion deity={deity} />
+      <NewSeason deity={deity} />
       <div className="renounce" data-testid="renounce">
         <ConfirmButton
           className="btn-small btn-ghost"

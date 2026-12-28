@@ -6,6 +6,7 @@ import {
   ACHIEVEMENT_GROUPS,
   ACHIEVEMENT_IDS,
 } from '../game/config';
+import { DEITIES } from '../game/deities';
 import { formatDuration } from '../game/format';
 import { achievementBonus } from '../game/selectors';
 import AchievementBadge from './AchievementBadge';
@@ -26,6 +27,16 @@ const Achievements = () => {
     ['Events seen', fmt(state.stats.eventsSeen)],
   ];
 
+  if (state.seasons.count > 0) {
+    stats.push(
+      ['Season', fmt(state.seasons.count + 1)],
+      [
+        'Lasting blessings',
+        state.seasons.blessings.map((d) => DEITIES[d].name).join(', '),
+      ]
+    );
+  }
+
   return (
     <>
       <section className="card" data-testid="achievements">
@@ -39,7 +50,8 @@ const Achievements = () => {
           label="Achievements earned"
         />
         <p className="hint">
-          Milestones add 2% garden income each, the rest 1% (now +{bonus}%).
+          The first milestones add 2% garden income each, the rest 1% (now +
+          {bonus}%).
         </p>
         {ACHIEVEMENT_GROUPS.map((group) => {
           const ids = ACHIEVEMENT_IDS.filter(

@@ -508,7 +508,8 @@ const recordMilestones = (
     if (done && milestones[m] === undefined) milestones[m] = t;
   };
   for (const id of PLOT_IDS) mark(`plot:${id}`, state.plots[id].unlocked);
-  mark(`tier:${plotsUnlocked(state)}`, true);
+  // Two plots can open in one step, so note every tier reached.
+  for (let n = plotsUnlocked(state); n > 0; n--) mark(`tier:${n}`, true);
   mark('gnomeVillage', hasUpgrade(state, 'gnomeVillage'));
   mark('firstGnome', state.population > 0);
   mark(

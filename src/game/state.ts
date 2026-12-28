@@ -33,8 +33,10 @@ export interface PlotState {
   caterpillars: number;
   /** Caterpillars that have pupated, waiting to open into butterflies. */
   chrysalises: number;
-  /** Seconds until a chrysalis is ready to click open; 0 means one is. */
+  /** Seconds until the next chrysalis is ready to click; 0 means one is. */
   readyIn: number;
+  /** Earlier ones still waiting to be clicked (see readyChrysalises). */
+  ready: number;
   butterflies: number;
   /** Butterfly groups released into the Flower Garden. */
   kaleidoscopes: number;
@@ -120,6 +122,8 @@ export interface DevotionState {
   renounced: number;
   /** Every wonder you've ever finished, kept through renouncing. */
   wondersBuilt: DeityId[];
+  /** Every deity you've ever followed. */
+  followed: DeityId[];
   /** Offerings made to your deity, 0 to DEVOTION.maxLevel. */
   level: number;
 }
@@ -132,8 +136,17 @@ export const emptyDevotion = (): DevotionState => ({
   stalled: null,
   renounced: 0,
   wondersBuilt: [],
+  followed: [],
   level: 0,
 });
+
+/** What New Seasons have left you with. */
+export interface SeasonsState {
+  /** Times you've started the garden again. */
+  count: number;
+  /** Deities whose blessing you keep for good. */
+  blessings: DeityId[];
+}
 
 export interface ActiveEvent {
   id: EventId;
@@ -252,6 +265,7 @@ export interface GameState {
   averageLight: boolean;
   hunger: HungerState;
   devotion: DevotionState;
+  seasons: SeasonsState;
   market: MarketState;
   /** Times the Flower Garden has been expanded; each doubles its room. */
   gardenExpansions: number;
@@ -272,6 +286,7 @@ export const emptyPlot = (): PlotState => ({
   caterpillars: 0,
   chrysalises: 0,
   readyIn: CHRYSALIS.readySec,
+  ready: 0,
   butterflies: 0,
   kaleidoscopes: 0,
 });
@@ -312,6 +327,7 @@ export const createInitialState = (seed = Date.now()): GameState => ({
   averageLight: false,
   hunger: fedHunger(),
   devotion: emptyDevotion(),
+  seasons: { count: 0, blessings: [] },
   market: emptyMarket(),
   gardenExpansions: 0,
   settings: {

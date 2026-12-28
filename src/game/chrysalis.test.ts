@@ -7,7 +7,12 @@ import {
 import { applyEvent } from './events';
 import { gameReducer } from './reducer';
 import { applyOfflineProgress } from './save';
-import { butterflyRate, emergeRate, gardenIncome } from './selectors';
+import {
+  butterflyRate,
+  emergeRate,
+  gardenIncome,
+  readyChrysalises,
+} from './selectors';
 import { makeState } from './state';
 import { advanceBy } from './tick';
 
@@ -76,10 +81,15 @@ describe('ready chrysalises', () => {
   test('one is ready every 45s while a plot has chrysalises', () => {
     const s = ready(CHRYSALIS.readySec);
     expect(advanceBy(s, 30, quiet).plots.cabbage.readyIn).toBeGreaterThan(0);
-    expect(
-      advanceBy(s, 46, { ...quiet, holdChrysalises: true }).plots.cabbage
-        .readyIn
-    ).toBe(0);
+    const waiting = (sec: number) =>
+      readyChrysalises(
+        advanceBy(s, sec, { ...quiet, holdChrysalises: true }).plots.cabbage
+      );
+    expect(waiting(30)).toBe(0);
+    expect(waiting(46)).toBe(1);
+    expect(waiting(92)).toBe(2);
+    // The tree has room for three from each plot.
+    expect(waiting(500)).toBe(CHRYSALIS.maxReady);
     // No chrysalises, no timer.
     const empty = makeState({ plots: { cabbage: { unlocked: true } } });
     expect(advanceBy(empty, 60, quiet).plots.cabbage.readyIn).toBe(
@@ -98,6 +108,20 @@ describe('ready chrysalises', () => {
     );
     expect(after.plots.cabbage.readyIn).toBe(CHRYSALIS.readySec);
     expect(after.stats.chrysalisesOpened).toBe(1);
+  });
+
+  test('opening one of several leaves the others and the timer alone', () => {
+    const s = makeState({
+      plots: {
+        cabbage: { unlocked: true, chrysalises: 50, ready: 2, readyIn: 20 },
+      },
+    });
+    const { cabbage } = gameReducer(s, {
+      type: 'OPEN_CHRYSALIS',
+      plot: 'cabbage',
+    }).plots;
+    expect(readyChrysalises(cabbage)).toBe(1);
+    expect(cabbage.readyIn).toBe(20);
   });
 
   test("a chrysalis that isn't ready can't be clicked", () => {

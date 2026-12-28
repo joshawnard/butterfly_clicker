@@ -21,8 +21,10 @@ export const MAX_BOULDERS = BOULDERS_AT.length;
 /** Only this many upgrades are out at once. */
 export const MAX_PIECES = 3;
 const SLOTS = MAX_BOULDERS + MAX_PIECES;
-/** Percent of the garden they share; the right end is your deity's. */
-const SPREAD = 82;
+/** Percent of the garden they share: the left end is the oak's, and the
+ *  right end your deity's. */
+const FROM = 16;
+const SPREAD = 68;
 
 /** The upgrades out today: the dishes, your newest, and a different one of
  *  the others each day. */
@@ -60,7 +62,7 @@ export const gardenDecor = (
   const places = Array.from({ length: SLOTS }, () => {
     const [slot] = slots.splice(Math.floor(rng.next() * slots.length), 1);
     return {
-      left: 1 + ((slot + rng.next() * 0.3) * SPREAD) / SLOTS,
+      left: FROM + ((slot + rng.next() * 0.2) * SPREAD) / SLOTS,
       flip: rng.next() < 0.5,
       shape: Math.floor(rng.next() * BOULDERS.length),
     };

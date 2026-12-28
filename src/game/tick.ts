@@ -354,11 +354,14 @@ const growPlots = (
       plot.butterflies += opened;
       state.stats.butterfliesHatched += opened;
     }
-    // A chrysalis is ready to click open every CHRYSALIS.readySec.
-    plot.readyIn =
-      plot.chrysalises >= 1
-        ? Math.max(0, plot.readyIn - dt)
-        : CHRYSALIS.readySec;
+    // One more is ready to click open every CHRYSALIS.readySec. The last a
+    // plot has room for waits at 0.
+    if (plot.readyIn <= 0 && plot.ready < CHRYSALIS.maxReady - 1) {
+      plot.ready += 1;
+      plot.readyIn = CHRYSALIS.readySec;
+    }
+    if (plot.chrysalises >= 1) plot.readyIn = Math.max(0, plot.readyIn - dt);
+    else if (plot.readyIn > 0) plot.readyIn = CHRYSALIS.readySec;
   }
 };
 

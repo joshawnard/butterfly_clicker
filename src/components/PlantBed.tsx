@@ -4,12 +4,12 @@ import { hazy, plantSpots, rowOf, soilGround, soilPatch } from '../game/bed';
 import { PLOT_IDS, PlotId } from '../game/config';
 import { pictureOf } from '../game/pixelArt';
 import { PLANT_SPRITES } from '../game/plantSprites';
-import type { Picture } from '../game/shading';
+import { toCanvas } from './toCanvas';
 
 /** Screen pixels per sprite pixel in the back, middle and front rows. */
 const ROW_PIXELS = {
   bed: [1.25, 1.5, 1.75],
-  close: [2, 2.5, 3],
+  close: [2.75, 3.25, 4],
 };
 /** Plants further back fade a little. */
 const ROW_HAZE = [0.22, 0.1, 0];
@@ -18,18 +18,6 @@ const SOIL_PIXEL = 3;
 /** How much of the height the rows are spread over. */
 const SPREAD = 0.36;
 const GROW_MS = 380;
-
-const toCanvas = ({ width, height, data }: Picture) => {
-  const c = document.createElement('canvas');
-  c.width = width;
-  c.height = height;
-  const ctx = c.getContext('2d');
-  if (!ctx) return null;
-  const image = ctx.createImageData(width, height);
-  image.data.set(data);
-  ctx.putImageData(image, 0, 0);
-  return c;
-};
 
 const rowCache = new Map<PlotId, (HTMLCanvasElement | null)[]>();
 /** A plant as it looks in each row, drawn once. */

@@ -23,6 +23,7 @@ import {
   UPGRADES,
   UpgradeId,
   wonderUpgradeId,
+  SEASON_BLESSINGS,
 } from './config';
 import { DEITIES, DeityId, OFFERING_LINES } from './deities';
 import { catchUp } from './offline';
@@ -62,6 +63,8 @@ import {
   renounceCost,
   seedCost,
   unemployed,
+  canStartSeason,
+  readyChrysalises,
 } from './selectors';
 import { nextRandom } from './rng';
 import { DevOp, applyDev } from './devTools';
@@ -96,6 +99,8 @@ export type GameAction =
   /** Buy every Nectar blend you can afford, cheapest first. */
   | { type: 'BUY_BLENDS' }
   | { type: 'CHOOSE_DEITY'; deity: DeityId }
+  /** Start the garden again, keeping achievements and a lasting blessing. */
+  | { type: 'NEW_SEASON' }
   | { type: 'RENOUNCE_DEITY' }
   /** Offer your deity their resource, for a devotion level. */
   | { type: 'MAKE_OFFERING' }
@@ -403,13 +408,15 @@ export const gameReducer = (
 
     case 'OPEN_CHRYSALIS': {
       const p = state.plots[action.plot];
-      if (!p.unlocked || p.readyIn > 0 || p.chrysalises < 1) return state;
+      if (!p.unlocked || readyChrysalises(p) < 1) return state;
       const opened = Math.max(1, p.chrysalises * CHRYSALIS.clickShare);
       const bonus = CHRYSALIS.clickBonusSec * gardenIncome(state);
       return finish({
         ...updatePlot(state, action.plot, {
           butterflies: p.butterflies + opened,
-          readyIn: CHRYSALIS.readySec,
+          ...(p.ready > 0
+            ? { ready: p.ready - 1 }
+            : { readyIn: CHRYSALIS.readySec }),
         }),
         resources: {
           ...state.resources,
@@ -530,6 +537,9 @@ export const gameReducer = (
               deity: action.deity,
               renounced: state.devotion.renounced,
               wondersBuilt: state.devotion.wondersBuilt,
+              followed: [
+                ...new Set([...state.devotion.followed, action.deity]),
+              ],
             },
           },
           'event',
@@ -599,10 +609,42 @@ export const gameReducer = (
               ...emptyDevotion(),
               renounced: state.devotion.renounced + 1,
               wondersBuilt: state.devotion.wondersBuilt,
+              followed: state.devotion.followed,
             },
           },
           'warning',
           `You renounce ${DEITIES[current].name}. The shrine stands empty.`
+        )
+      );
+    }
+
+    case 'NEW_SEASON': {
+      const { deity } = state.devotion;
+      if (!deity || !canStartSeason(state)) return state;
+      const fresh = createInitialState(state.rngSeed);
+      const count = state.seasons.count + 1;
+      return finish(
+        withLog(
+          {
+            ...fresh,
+            achievements: state.achievements,
+            stats: state.stats,
+            settings: state.settings,
+            lastSaved: state.lastSaved,
+            logSeq: state.logSeq,
+            market: { ...fresh.market, trades: state.market.trades },
+            devotion: {
+              ...fresh.devotion,
+              wondersBuilt: state.devotion.wondersBuilt,
+              followed: state.devotion.followed,
+            },
+            seasons: {
+              count,
+              blessings: [...new Set([...state.seasons.blessings, deity])],
+            },
+          },
+          'event',
+          `🌱 Season ${count + 1} begins. ${DEITIES[deity].name}'s blessing stays with you: ${SEASON_BLESSINGS[deity].description}`
         )
       );
     }

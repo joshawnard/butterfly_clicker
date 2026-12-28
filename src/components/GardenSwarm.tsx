@@ -3,6 +3,7 @@ import { useEffect, useRef } from 'react';
 import { PlotId } from '../game/config';
 import { SPRITES, SPRITE_SIZE, butterflyPicture } from '../game/sprites';
 import { wingHabit, wingPose } from '../game/wings';
+import { toCanvas } from './toCanvas';
 
 /** Screen pixels per sprite pixel: smaller than the front row, for depth. */
 const PIXEL = 1;
@@ -22,20 +23,8 @@ const wingCache = new Map<PlotId, Wings>();
 const wingsFor = (id: PlotId): Wings | null => {
   const cached = wingCache.get(id);
   if (cached) return cached;
-  const draw = (frame: 'open' | 'closed') => {
-    const { width, height, data } = butterflyPicture(id, frame);
-    const c = document.createElement('canvas');
-    c.width = width;
-    c.height = height;
-    const ctx = c.getContext('2d');
-    if (!ctx) return null;
-    const image = ctx.createImageData(width, height);
-    image.data.set(data);
-    ctx.putImageData(image, 0, 0);
-    return c;
-  };
-  const open = draw('open');
-  const closed = draw('closed');
+  const open = toCanvas(butterflyPicture(id, 'open'));
+  const closed = toCanvas(butterflyPicture(id, 'closed'));
   if (!open || !closed) return null;
   const wings: Wings = {
     frames: [open, closed],

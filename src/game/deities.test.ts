@@ -326,6 +326,7 @@ describe('saves', () => {
     const s = advanceBy(following('fungi', { jobs: { builder: 5 } }), 30, {
       events: false,
     });
+    s.devotion.followed = ['sun', 'fungi'];
     expect(migrate(JSON.parse(JSON.stringify(s)), 1).devotion).toEqual(
       s.devotion
     );

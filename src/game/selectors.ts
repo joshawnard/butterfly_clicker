@@ -40,6 +40,8 @@ import {
   PlotId,
   RESOURCES,
   RESOURCE_IDS,
+  SEASON,
+  SEASON_BLESSINGS,
   Requirement,
   ResourceId,
   SETTLEMENT_TITLES,
@@ -48,6 +50,7 @@ import {
   UPGRADE_IDS,
   WONDER,
   UpgradeId,
+  UNLOCK_LIFT,
 } from './config';
 import { Light, lightEffects, phaseAt } from './daynight';
 import {
@@ -61,7 +64,7 @@ import {
   scaledCost,
 } from './formulas';
 import { MUSHROOM_IDS, MushroomId } from './mushrooms';
-import { ActiveEvent, GameState } from './state';
+import { ActiveEvent, GameState, PlotState } from './state';
 
 // ----------------------------------------------------------------- effects
 
@@ -104,6 +107,13 @@ export const activeEffects = (state: GameState): Effect[] => {
   if (state.devotion.deity) {
     effects.push(...DEITY_KINDS[state.devotion.deity].blessingEffects);
   }
+  const { count, blessings } = state.seasons;
+  for (let i = 0; i < count; i++) {
+    effects.push(mult('gardenIncome', SEASON.gardenIncome));
+  }
+  for (const deity of blessings) {
+    effects.push(...SEASON_BLESSINGS[deity].effects);
+  }
   effects.push(...lightEffects(lightOf(state)));
   return effects;
 };
@@ -128,6 +138,7 @@ const effectInputs = (state: GameState) => [
   state.events.active,
   state.buffs,
   state.devotion.deity,
+  state.seasons,
   lightOf(state),
 ];
 const modifierCache = new WeakMap<
@@ -329,7 +340,9 @@ export const isPlotPurchasable = (state: GameState, plot: PlotId): boolean => {
 };
 
 export const plotUnlockCost = (plot: PlotId): Cost => ({
-  crystalis: PLOTS[plot].unlockCost,
+  crystalis: roundPrice(
+    PLOTS[plot].unlockCost * (UNLOCK_LIFT[PLOTS[plot].order] ?? 1)
+  ),
   ...PLOTS[plot].habitatCost,
 });
 
@@ -406,6 +419,10 @@ export const hatchRate = (state: GameState, plot?: PlotId): number =>
   modified(state, 'hatchRate', GROWTH.hatchRate) *
   (plot ? PLOTS[plot].rarity * modified(state, `growth.${plot}`, 1) : 1);
 
+/** Chrysalises on the tree waiting to be clicked open. */
+export const readyChrysalises = (plot: PlotState): number =>
+  plot.ready + (plot.readyIn <= 0 ? 1 : 0);
+
 /** Why a plot wants you: a release, a ready chrysalis, a seed to plant. */
 export type AttentionReason = 'release' | 'chrysalis' | 'plant';
 
@@ -419,7 +436,7 @@ export const plotAttention = (
   if (Math.floor(p.butterflies) >= releaseCost(state, plot)) {
     reasons.push('release');
   }
-  if (p.readyIn <= 0 && p.chrysalises >= 1) reasons.push('chrysalis');
+  if (readyChrysalises(p) > 0) reasons.push('chrysalis');
   if (p.seeds > 0 && canAfford(state, plantCost(state, plot))) {
     reasons.push('plant');
   }
@@ -636,11 +653,26 @@ export const rawFindChance = (
 ): number => modified(state, `rawChance.${resource}`, CLICK.rawChance);
 
 /** Base resource a job gathers per second right now. */
-export const jobProduction = (state: GameState, job: JobId): number => {
+const jobBase = (state: GameState, job: JobId): number => {
   const produces = JOBS[job].produces;
   if (!produces) return 0;
   return state.jobs[job] * produces.rate * jobEfficiency(state, job);
 };
+
+/**
+ * The share of garden income a job brings in too. Better gatherers and more
+ * of them raise it, each a little less than the last, and it never reaches
+ * the whole of it: a few are always worth having, a whole village isn't.
+ */
+export const gardenShare = (state: GameState, job: JobId): number => {
+  const each = JOBS[job].gardenShare;
+  if (!each) return 0;
+  const work = state.jobs[job] * each * jobEfficiency(state, job);
+  return work / (1 + work);
+};
+
+export const jobProduction = (state: GameState, job: JobId): number =>
+  jobBase(state, job) + gardenShare(state, job) * gardenIncome(state);
 
 /** Raw by-product a job finds per second (0 until discovered). */
 export const jobRawDrop = (state: GameState, job: JobId): number => {
@@ -648,7 +680,7 @@ export const jobRawDrop = (state: GameState, job: JobId): number => {
   if (!def.rawDrop || !def.produces) return 0;
   if (!hasUpgrade(state, def.rawDrop.discoveredBy)) return 0;
   return (
-    jobProduction(state, job) *
+    jobBase(state, job) *
     def.rawDrop.chance *
     refinerBoost(state, def.rawDrop.resource)
   );
@@ -783,7 +815,7 @@ export const availableUpgrades = (state: GameState): UpgradeId[] =>
   );
 
 export type UpgradeGroup =
-  ResourceId | 'species' | 'mushroomKinds' | 'wonder' | 'blend';
+  ResourceId | 'species' | 'mushroomKinds' | 'wonder' | 'blend' | 'craft';
 
 /** Nectar blends on sale, cheapest first. */
 export const availableBlends = (state: GameState): UpgradeId[] =>
@@ -797,6 +829,7 @@ export const upgradeGroup = (id: UpgradeId): UpgradeGroup => {
   if (UPGRADES[id].species) return 'species';
   if (UPGRADES[id].mushroom) return 'mushroomKinds';
   if (UPGRADES[id].blend) return 'blend';
+  if (UPGRADES[id].craft) return 'craft';
   if (UPGRADES[id].wonder || UPGRADES[id].devotion) return 'wonder';
   const ids = Object.keys(UPGRADES[id].cost) as ResourceId[];
   return ids.find((r) => RESOURCES[r].kind !== 'base') ?? 'crystalis';
@@ -851,6 +884,15 @@ export const wonderMaterials = (state: GameState): WonderMaterial[] => {
     total: total as number,
   }));
 };
+
+/** What a New Season asks for, and whether you have it. */
+export const seasonNeeds = (state: GameState) => ({
+  plots: plotsUnlocked(state) === PLOT_IDS.length,
+  wonder: state.devotion.complete,
+});
+
+export const canStartSeason = (state: GameState): boolean =>
+  Object.values(seasonNeeds(state)).every(Boolean);
 
 /** Renouncing costs more each time you do it. */
 export const renounceCost = (state: GameState): Cost => ({

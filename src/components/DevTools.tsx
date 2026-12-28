@@ -317,6 +317,13 @@ const DevTools = () => {
             Get offered upgrades
           </Tool>
           <Tool
+            disabled={!state.devotion.deity}
+            onClick={() => dev({ op: 'season' })}
+            title={state.devotion.deity ? undefined : 'Follow a deity first'}
+          >
+            Ready a New Season
+          </Tool>
+          <Tool
             disabled={!hasUpgrade(state, 'tradingPost')}
             onClick={() => dev({ op: 'order' })}
             title={

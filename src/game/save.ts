@@ -170,6 +170,7 @@ export const sanitize = (state: GameState): GameState => {
             CHRYSALIS.readySec,
             num(p.readyIn, CHRYSALIS.readySec)
           ),
+          ready: Math.min(CHRYSALIS.maxReady - 1, Math.floor(num(p.ready))),
           butterflies: num(p.butterflies),
           kaleidoscopes: num(p.kaleidoscopes),
         },
@@ -233,6 +234,10 @@ export const sanitize = (state: GameState): GameState => {
     log: Array.isArray(state.log) ? state.log : [],
     events: cleanEvents(state.events),
     devotion: cleanDevotion(state.devotion),
+    seasons: {
+      count: Math.floor(num(state.seasons?.count)),
+      blessings: cleanDeities(state.seasons?.blessings),
+    },
     market: cleanMarket(state.market),
     gardenExpansions: Math.min(60, Math.floor(num(state.gardenExpansions))),
     rngSeed: num(state.rngSeed, fresh.rngSeed) >>> 0,
@@ -316,6 +321,10 @@ const withDevotionUpgrades = (
 const isDeity = (v: unknown): v is DeityId =>
   (DEITY_IDS as readonly unknown[]).includes(v);
 
+const cleanDeities = (list: unknown): DeityId[] => [
+  ...new Set((Array.isArray(list) ? list : []).filter(isDeity)),
+];
+
 /** v4 added deities; anything odd in a saved devotion is dropped. */
 const cleanDevotion = (
   d: Partial<DevotionState> | undefined
@@ -341,11 +350,14 @@ const cleanDevotion = (
         : null,
     renounced: Math.floor(num(d.renounced)),
     level: deity ? Math.min(DEVOTION.maxLevel, Math.floor(num(d.level))) : 0,
-    wondersBuilt: [
-      ...new Set(
-        (Array.isArray(d.wondersBuilt) ? d.wondersBuilt : []).filter(isDeity)
-      ),
-    ],
+    wondersBuilt: cleanDeities(d.wondersBuilt),
+    // Older saves didn't keep count: you followed whoever you follow now,
+    // and whoever you built for.
+    followed: cleanDeities([
+      ...cleanDeities(d.followed),
+      ...cleanDeities(d.wondersBuilt),
+      ...(deity ? [deity] : []),
+    ]),
   };
 };
 

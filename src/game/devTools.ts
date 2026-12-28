@@ -11,6 +11,7 @@ import {
   RESOURCE_IDS,
   SightingOutcome,
   UPGRADES,
+  WONDER,
 } from './config';
 import { DeityId } from './deities';
 import { phaseStart } from './daynight';
@@ -43,7 +44,7 @@ export type DevOp =
   | { op: 'order' }
   /** Fill every store that has a limit. */
   | { op: 'fill' }
-  /** Give every planted plot a chrysalis to click. */
+  /** Give every planted plot all the ready chrysalises it can hold. */
   | { op: 'chrysalises' }
   /** Give every open plot enough butterflies for one more group. */
   | { op: 'butterflies' }
@@ -51,6 +52,8 @@ export type DevOp =
   | { op: 'plants'; count: number }
   /** Open the next plot for free. */
   | { op: 'plot' }
+  /** Meet everything a New Season asks for (needs a deity). */
+  | { op: 'season' }
   /** Own every upgrade on offer, for free. */
   | { op: 'upgrades' };
 
@@ -101,6 +104,7 @@ export const applyDev = (state: GameState, action: DevOp): GameState => {
         deity: action.deity,
         renounced: next.devotion.renounced,
         wondersBuilt: next.devotion.wondersBuilt,
+        followed: [...new Set([...next.devotion.followed, action.deity])],
       };
       break;
     case 'order':
@@ -122,6 +126,7 @@ export const applyDev = (state: GameState, action: DevOp): GameState => {
         const plot = next.plots[id];
         if (plot.plants === 0) continue;
         plot.chrysalises = Math.max(1, plot.chrysalises);
+        plot.ready = CHRYSALIS.maxReady - 1;
         plot.readyIn = 0;
       }
       break;
@@ -143,6 +148,19 @@ export const applyDev = (state: GameState, action: DevOp): GameState => {
       next.plots[id].readyIn = CHRYSALIS.readySec;
       break;
     }
+    case 'season':
+      if (!next.devotion.deity) return state;
+      for (const id of PLOT_IDS) next.plots[id].unlocked = true;
+      next.devotion = {
+        ...next.devotion,
+        progress: WONDER.labor,
+        complete: true,
+        stalled: null,
+        wondersBuilt: [
+          ...new Set([...next.devotion.wondersBuilt, next.devotion.deity]),
+        ],
+      };
+      break;
     case 'upgrades': {
       const bought = availableUpgrades(next);
       next.upgrades = [...next.upgrades, ...bought];
