@@ -31,6 +31,7 @@ import {
 import { wingHabit } from '../game/wings';
 import Icon, { IconText } from './Icon';
 import ButterflySprite from './ButterflySprite';
+import ChrysalisTree from './ChrysalisTree';
 import CostLabel from './CostLabel';
 import DayBadge from './DayBadge';
 import DaySky from './DaySky';
@@ -108,6 +109,8 @@ const FlowerGarden = () => {
   const room = gardenRoom(state);
   const { phase } = phaseAt(state.clock);
   const night = phase === 'night';
+  // Cards keep their chrysalises on the plots.
+  const meadow = state.settings.gardenLook === 'meadow';
   const { deity } = state.devotion;
   const wonder = wonderProgress(state);
   const today = new Date();
@@ -209,6 +212,8 @@ const FlowerGarden = () => {
           seed={state.gardenSeed}
           upgrades={state.upgrades}
         />
+        {/* Nearest of all, so no flowers grow across it. */}
+        {meadow && <ChrysalisTree />}
         {phase !== 'day' && <Fireflies />}
         <Visitors />
       </div>

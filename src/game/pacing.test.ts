@@ -19,8 +19,9 @@ const ACTIVE_WINDOWS: Record<number, [number, number]> = {
 /** A daily player: 2 active hours plus 8 hours of offline progress. */
 const DAILY_WINDOWS: Record<number, [number, number]> = {
   12: [12 * HOUR, 3 * DAY],
-  16: [36 * HOUR, 7 * DAY],
-  20: [10 * DAY, 25 * DAY],
+  16: [24 * HOUR, 4 * DAY],
+  // About six days, whoever you follow.
+  20: [4.5 * DAY, 7.5 * DAY],
 };
 
 /** Big numbers should feel earned: trillions after a couple of days. */

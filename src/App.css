@@ -2257,6 +2257,39 @@ textarea {
   margin-top: 0.2rem;
 }
 
+/* ---------- New Season ---------- */
+.season-needs {
+  margin: 0.4rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.season-needs .done {
+  color: var(--butterfly);
+  font-weight: 600;
+}
+
+.season-terms {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.25rem 0.9rem;
+  margin: 0.6rem 0;
+}
+
+.season-terms dt {
+  font-weight: 600;
+}
+
+.season-terms dd {
+  margin: 0;
+}
+
+@media (max-width: 560px) {
+  .season-terms {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* ---------- The Toadstool Market ---------- */
 .market-stall {
   display: block;
@@ -2763,6 +2796,12 @@ textarea {
   filter: drop-shadow(0 0 3px rgba(255, 210, 90, 0.9));
   animation: chrysalis-wiggle 1.6s ease-in-out infinite;
   transform-origin: 50% 0;
+}
+
+.chrysalis-more {
+  margin-left: 0.15rem;
+  font-size: 0.8rem;
+  line-height: 1;
 }
 
 .chrysalis-ready:hover {

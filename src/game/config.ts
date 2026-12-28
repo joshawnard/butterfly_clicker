@@ -150,6 +150,7 @@ export interface PlotDef {
   /** Spawn and hatch speed relative to a common species (1). */
   rarity: number;
   /** Nectar to unlock, plus refined goods for rarer species' habitat. */
+  /** Its plain price, which seeds and upgrades are priced from. */
   unlockCost: number;
   habitatCost: Cost;
   /** Nectar for the first seed; each seed or plant after costs ×COST_GROWTH. */
@@ -297,6 +298,23 @@ const habitatFor = (i: number): Cost =>
         TIER_CURVE.habitatBase *
           TIER_CURVE.habitatGrowth ** (i - FIRST_HABITAT_TIER)
       );
+
+/**
+ * What opening some plots costs, against their plain price, by plot number:
+ * the 12th is worth coming back tomorrow for, and the last few are eased so
+ * a daily player has them all in about six days. Nothing else in the plot
+ * changes price.
+ */
+export const UNLOCK_LIFT: Partial<Record<number, number>> = {
+  11: 2.5,
+  12: 6,
+  13: 4,
+  14: 2,
+  15: 1.4,
+  18: 0.8,
+  19: 0.5,
+  20: 0.33,
+};
 
 export const PLOTS = Object.fromEntries(
   SPECIES.map((species, i) => {
@@ -538,6 +556,12 @@ export interface JobDef {
   requires: Requirement;
   /** Base resource gathered per worker per second. */
   produces?: { resource: BaseResourceId; rate: number };
+  /**
+   * Also brings in a share of garden income, so the job keeps pace with the
+   * garden. The share grows with the workers but levels off: see
+   * gardenShare in selectors.ts.
+   */
+  gardenShare?: number;
   /** Raw by-product: rate × chance per worker per second once discovered. */
   rawDrop?: { resource: ResourceId; chance: number; discoveredBy: UpgradeId };
   /** Specialist: refines `rate` raw per worker per second into raw/ratio. */
@@ -588,9 +612,11 @@ export const JOBS: Record<JobId, JobDef> = {
   crystalMiner: {
     id: 'crystalMiner',
     label: 'Nectar Gatherer',
-    description: 'Gathers Nectar from the wildflowers.',
+    description:
+      'Gathers Nectar from the wildflowers, plus a small share of garden income.',
     requires: VILLAGE,
     produces: { resource: 'crystalis', rate: 0.5 },
+    gardenShare: 0.0007,
     rawDrop: {
       resource: 'geodes',
       chance: RAW_DROP_CHANCE,
@@ -1006,6 +1032,41 @@ type TieredBase = (typeof TIERED_LINES)[number]['base'];
 export type TieredUpgradeId =
   `${TieredBase}${(typeof TIER_LEVELS)[number]['level']}`;
 export type MushroomUpgradeId = `mushroom.${MushroomId}`;
+/**
+ * Garden crafts: upgrades paid for only in materials, so full stores always
+ * have somewhere to go. The one-off ones unlock as the garden grows.
+ */
+export const CRAFT_IDS = [
+  'resinLanterns',
+  'wormTea',
+  'potSaucers',
+  'amberWindows',
+  'loamBeds',
+  'mudBricks',
+  'resinVarnish',
+  'wormHotels',
+  'claySluices',
+  'amberHives',
+  'pottedNectary',
+  'loamCaps',
+  'mosaicPaths',
+  'amberIncubator',
+  'livingSoil',
+  'terracottaAqueduct',
+  'amberConservatory',
+  'gnomeMosaic',
+] as const;
+export type CraftId = (typeof CRAFT_IDS)[number];
+
+/** Masterworks: crafts with many levels, each pricier than the last. */
+export const MASTERWORK_IDS = [
+  'amberSundial',
+  'loamRosette',
+  'potFountain',
+] as const;
+export type MasterworkId = (typeof MASTERWORK_IDS)[number];
+export type CraftUpgradeId =
+  `craft.${CraftId}` | `masterwork.${MasterworkId}.${number}`;
 export type WonderUpgradeId = `wonder.${DeityId}`;
 export type DevotionUpgradeId = `devotion.${DeityId}.${number}`;
 /** Hand tools for each gathering button, three levels each. */
@@ -1188,7 +1249,8 @@ export type UpgradeId =
   | TieredUpgradeId
   | SpeciesUpgradeId
   | MushroomUpgradeId
-  | WonderUpgradeId;
+  | WonderUpgradeId
+  | CraftUpgradeId;
 
 export const mushroomUpgradeId = (id: MushroomId): MushroomUpgradeId =>
   `mushroom.${id}`;
@@ -1207,11 +1269,26 @@ export const wonderUpgradeId = (id: DeityId): WonderUpgradeId => `wonder.${id}`;
 export const WONDER_UPGRADE_IDS: WonderUpgradeId[] =
   DEITY_IDS.map(wonderUpgradeId);
 
+export const MASTERWORK_LEVELS = 20;
+export const masterworkUpgradeId = (
+  id: MasterworkId,
+  level: number
+): CraftUpgradeId => `masterwork.${id}.${level}`;
+export const CRAFT_UPGRADE_IDS: CraftUpgradeId[] = [
+  ...CRAFT_IDS.map((id) => `craft.${id}` as const),
+  ...MASTERWORK_IDS.flatMap((id) =>
+    Array.from({ length: MASTERWORK_LEVELS }, (_, i) =>
+      masterworkUpgradeId(id, i + 1)
+    )
+  ),
+];
+
 export const UPGRADE_IDS: UpgradeId[] = [
   ...BASE_UPGRADE_IDS,
   ...GATHER_UPGRADE_IDS,
   ...TIERED_UPGRADE_IDS,
   ...BLEND_UPGRADE_IDS,
+  ...CRAFT_UPGRADE_IDS,
   ...MUSHROOM_UPGRADE_IDS,
   ...WONDER_UPGRADE_IDS,
   ...DEITY_IDS.flatMap((deity) =>
@@ -1235,6 +1312,8 @@ export interface UpgradeDef {
   mushroom?: MushroomId;
   /** Nectar blends: small, regular garden income boosts. */
   blend?: BlendInfo;
+  /** Paid for only in materials. */
+  craft?: boolean;
   /** The gift a deity's finished wonder unlocks. */
   wonder?: DeityId;
   /** Unlocked by devotion to this deity; lost on renouncing. */
@@ -2181,7 +2260,263 @@ const BLEND_UPGRADES = Object.fromEntries(
   })
 ) as Record<BlendUpgradeId, UpgradeDef>;
 
+interface Craft {
+  label: string;
+  description: string;
+  plots: number;
+  cost: Cost;
+  effects: Effect[];
+}
+
+export const CRAFTS: Record<CraftId, Craft> = {
+  resinLanterns: {
+    label: 'Resin Lanterns',
+    description: 'A warm glow along the beds: garden income +3%.',
+    plots: 8,
+    cost: { geodes: 800, clay: 800 },
+    effects: [mult('gardenIncome', 0.03)],
+  },
+  wormTea: {
+    label: 'Worm Tea',
+    description: 'Brewed for the host plants: caterpillars spawn 5% faster.',
+    plots: 8,
+    cost: { wormCastings: 800 },
+    effects: [mult('caterpillarSpawn', 0.05)],
+  },
+  potSaucers: {
+    label: 'Pot Saucers',
+    description: 'They catch every drip: plants use 10% less water.',
+    plots: 9,
+    cost: { clayPots: 400 },
+    effects: [mult('plantWaterUse', -0.1)],
+  },
+  amberWindows: {
+    label: 'Amber Windows',
+    description: 'Golden light for the chrysalises: hatching is 5% faster.',
+    plots: 10,
+    cost: { prisms: 700, clayPots: 500 },
+    effects: [mult('hatchRate', 0.05)],
+  },
+  loamBeds: {
+    label: 'Deep Loam Beds',
+    description: 'Planting needs 8% less fertilizer.',
+    plots: 11,
+    cost: { richLoam: 900 },
+    effects: [mult('plantFertilizerCost', -0.08)],
+  },
+  mudBricks: {
+    label: 'Mud Brick Stoves',
+    description: 'Every gnome home is snug: +5 happiness.',
+    plots: 11,
+    cost: { clay: 3_000 },
+    effects: [add('happiness', 5)],
+  },
+  resinVarnish: {
+    label: 'Resin Varnish',
+    description: 'Tools that never wear out: every gnome job +5%.',
+    plots: 12,
+    cost: { geodes: 3_000, prisms: 1_200 },
+    effects: JOB_IDS.map((job) => mult(`job.${job}`, 0.05)),
+  },
+  wormHotels: {
+    label: 'Worm Hotels',
+    description: 'The worms have never been happier: Composters +20%.',
+    plots: 13,
+    cost: { wormCastings: 4_000 },
+    effects: [mult('job.composter', 0.2)],
+  },
+  claySluices: {
+    label: 'Clay Sluices',
+    description: 'The stream comes to the gnomes: Water Carriers +20%.',
+    plots: 13,
+    cost: { clay: 4_000 },
+    effects: [mult('job.waterCarrier', 0.2)],
+  },
+  amberHives: {
+    label: 'Amber Hives',
+    description: 'The bees help out: Nectar Gatherers +25%.',
+    plots: 14,
+    cost: { prisms: 2_400 },
+    effects: [mult('job.crystalMiner', 0.25)],
+  },
+  pottedNectary: {
+    label: 'Potted Nectary',
+    description: 'Blooms in every corner: garden income +4%.',
+    plots: 14,
+    cost: { clayPots: 2_400, richLoam: 1_500 },
+    effects: [mult('gardenIncome', 0.04)],
+  },
+  loamCaps: {
+    label: 'Mushroom Cellars',
+    description: 'Dark, damp and delicious: Foragers +25%.',
+    plots: 15,
+    cost: { richLoam: 3_000 },
+    effects: [mult('job.forager', 0.25)],
+  },
+  mosaicPaths: {
+    label: 'Mosaic Paths',
+    description: 'Winding ways through the flowers: garden income +5%.',
+    plots: 16,
+    cost: { clayPots: 4_000, prisms: 3_000 },
+    effects: [mult('gardenIncome', 0.05)],
+  },
+  amberIncubator: {
+    label: 'Amber Incubator',
+    description: 'Warm as a summer afternoon: hatching is 8% faster.',
+    plots: 17,
+    cost: { prisms: 5_000, geodes: 9_000 },
+    effects: [mult('hatchRate', 0.08)],
+  },
+  livingSoil: {
+    label: 'Living Soil',
+    description: 'Every handful is busy: caterpillars spawn 8% faster.',
+    plots: 17,
+    cost: { richLoam: 5_000, wormCastings: 9_000 },
+    effects: [mult('caterpillarSpawn', 0.08)],
+  },
+  terracottaAqueduct: {
+    label: 'Terra Cotta Aqueduct',
+    description: 'Water to every bed: plants use 12% less.',
+    plots: 18,
+    cost: { clayPots: 6_500, clay: 13_000 },
+    effects: [mult('plantWaterUse', -0.12)],
+  },
+  amberConservatory: {
+    label: 'Amber Conservatory',
+    description: 'Summer under glass, all year: garden income +6%.',
+    plots: 19,
+    cost: { prisms: 8_000, richLoam: 5_000 },
+    effects: [mult('gardenIncome', 0.06)],
+  },
+  gnomeMosaic: {
+    label: 'The Great Mosaic',
+    description: 'The whole garden, in a million pieces: garden income +10%.',
+    plots: 20,
+    cost: {
+      geodes: 20_000,
+      wormCastings: 20_000,
+      clay: 20_000,
+      prisms: 10_000,
+      richLoam: 10_000,
+      clayPots: 10_000,
+    },
+    effects: [mult('gardenIncome', 0.1)],
+  },
+};
+
+export const MASTERWORK = {
+  plots: 12,
+  /** The first level's refined goods; raw goods cost twice as much. */
+  first: 1_500,
+  growth: 1.6,
+  gardenIncome: 0.01,
+};
+
+export const MASTERWORKS: Record<
+  MasterworkId,
+  { label: string; raw: ResourceId; refined: ResourceId }
+> = {
+  amberSundial: { label: 'Amber Sundial', raw: 'geodes', refined: 'prisms' },
+  loamRosette: {
+    label: 'Loam Rosette',
+    raw: 'wormCastings',
+    refined: 'richLoam',
+  },
+  potFountain: {
+    label: 'Terra Cotta Fountain',
+    raw: 'clay',
+    refined: 'clayPots',
+  },
+};
+
+const CRAFT_UPGRADES = Object.fromEntries<UpgradeDef>([
+  ...CRAFT_IDS.map((craft): [string, UpgradeDef] => {
+    const { label, description, plots, cost, effects } = CRAFTS[craft];
+    const id = `craft.${craft}` as const;
+    return [
+      id,
+      {
+        id,
+        label,
+        description,
+        cost,
+        // Needs the workshops, so every material it asks for can be made.
+        requires: {
+          plotsUnlocked: plots,
+          upgrades: ['gemCutting', 'soilMixing', 'pottery'],
+        },
+        effects,
+        craft: true,
+      },
+    ];
+  }),
+  ...MASTERWORK_IDS.flatMap((work) =>
+    Array.from({ length: MASTERWORK_LEVELS }, (_, i): [string, UpgradeDef] => {
+      const { label, raw, refined } = MASTERWORKS[work];
+      const id = masterworkUpgradeId(work, i + 1);
+      const goods = roundPrice(MASTERWORK.first * MASTERWORK.growth ** i);
+      return [
+        id,
+        {
+          id,
+          label: `${label}, level ${i + 1}`,
+          description: `A little grander each time: garden income +${MASTERWORK.gardenIncome * 100}%.`,
+          cost: { [refined]: goods, [raw]: goods * 2 },
+          requires: {
+            plotsUnlocked: MASTERWORK.plots,
+            upgrades: [
+              'gemCutting',
+              'soilMixing',
+              'pottery',
+              ...(i > 0 ? [masterworkUpgradeId(work, i)] : []),
+            ],
+          },
+          effects: [mult('gardenIncome', MASTERWORK.gardenIncome)],
+          craft: true,
+        },
+      ];
+    })
+  ),
+]) as Record<CraftUpgradeId, UpgradeDef>;
+
+/**
+ * A New Season: once every plot is open and your deity's wonder stands, you
+ * can plant the garden again from nothing. It keeps your achievements, and
+ * each season and each deity's blessing lasts for good.
+ */
+export const SEASON = {
+  /** Garden income each season adds, on top of the last. */
+  gardenIncome: 0.5,
+};
+
+export const SEASON_BLESSINGS: Record<
+  DeityId,
+  { description: string; effects: Effect[] }
+> = {
+  sun: {
+    description: 'Garden income +50%, Nectar Gatherers ×2.',
+    effects: [mult('gardenIncome', 0.5), mult('job.crystalMiner', 1)],
+  },
+  water: {
+    description: 'Plants use 25% less water, hatching is 40% faster.',
+    effects: [mult('plantWaterUse', -0.25), mult('hatchRate', 0.4)],
+  },
+  earth: {
+    description:
+      'Planting needs 25% less fertilizer, caterpillars spawn 40% faster.',
+    effects: [
+      mult('plantFertilizerCost', -0.25),
+      mult('caterpillarSpawn', 0.4),
+    ],
+  },
+  fungi: {
+    description: 'Every gnome job +40%, gnomes eat 25% less.',
+    effects: [...allJobs(0.4), mult('gnomeUpkeep', -0.25)],
+  },
+};
+
 export const UPGRADES: Record<UpgradeId, UpgradeDef> = {
+  ...CRAFT_UPGRADES,
   ...BLEND_UPGRADES,
   ...BASE_UPGRADES,
   ...DEVOTION_UPGRADES,
@@ -2210,6 +2545,36 @@ export const MILESTONE_ACHIEVEMENT_IDS = [
   'tycoon',
   'openForBusiness',
   'marketRegular',
+  'town',
+  'gnomeCity',
+  'gnomeKingdom',
+  'gnomeEmpire',
+  'gardenInMotion',
+  'skyFullOfWings',
+  'thousandfold',
+  'greenThumb',
+  'jungle',
+  'helpingHand',
+  'wingUnfolder',
+  'treeKeeper',
+  'tirelessFingers',
+  'merchantFriend',
+  'roomToGrow',
+  'asFarAsYouCanSee',
+  'fullShelves',
+  'handmade',
+  'masterCrafter',
+  'masterpiece',
+  'devotedFriend',
+  'chosenOne',
+  'everyDeity',
+  'pantheon',
+  'eventful',
+  'neverADullDay',
+  'billionASecond',
+  'trillionASecond',
+  'newSeason',
+  'fourSeasons',
 ] as const;
 export type MilestoneAchievementId = (typeof MILESTONE_ACHIEVEMENT_IDS)[number];
 export type AchievementId = string;
@@ -2265,13 +2630,14 @@ export const MINOR_ACHIEVEMENT_BONUS = 0.01;
 const milestone = (
   id: MilestoneAchievementId,
   label: string,
-  description: string
+  description: string,
+  bonus = ACHIEVEMENT_GARDEN_BONUS
 ): AchievementDef => ({
   id,
   label,
   description,
   group: 'milestones',
-  bonus: ACHIEVEMENT_GARDEN_BONUS,
+  bonus,
 });
 
 const MILESTONE_ACHIEVEMENTS: AchievementDef[] = [
@@ -2298,6 +2664,83 @@ const MILESTONE_ACHIEVEMENTS: AchievementDef[] = [
   milestone('tycoon', 'Tycoon', `Earn 100,000 ${CURRENCY_NAME} in total.`),
   milestone('openForBusiness', 'Open for Business', 'Make your first trade.'),
   milestone('marketRegular', 'Market Regular', 'Make 100 trades.'),
+  // Later ones are many, so each is worth the smaller bonus.
+  ...(
+    [
+      ['town', 'Town', 'Reach 40 gnomes.'],
+      ['gnomeCity', 'Gnome City', 'Reach 100 gnomes.'],
+      ['gnomeKingdom', 'Gnome Kingdom', 'Reach 150 gnomes.'],
+      ['gnomeEmpire', 'Gnome Empire', 'Reach 200 gnomes.'],
+      [
+        'gardenInMotion',
+        'Garden in Motion',
+        'Have 100 butterfly groups in the garden.',
+      ],
+      [
+        'skyFullOfWings',
+        'Sky Full of Wings',
+        'Have 500 butterfly groups in the garden.',
+      ],
+      [
+        'thousandfold',
+        'Thousandfold',
+        'Have 1,000 butterfly groups in the garden.',
+      ],
+      ['greenThumb', 'Green Thumb', 'Have 250 plants growing at once.'],
+      ['jungle', 'Jungle', 'Have 1,000 plants growing at once.'],
+      ['helpingHand', 'Helping Hand', 'Open 25 ready chrysalises.'],
+      ['wingUnfolder', 'Wing Unfolder', 'Open 500 ready chrysalises.'],
+      ['treeKeeper', 'Keeper of the Tree', 'Open 5,000 ready chrysalises.'],
+      ['tirelessFingers', 'Tireless Fingers', 'Click 10,000 times.'],
+      ['merchantFriend', 'Merchant Friend', 'Make 500 trades.'],
+      ['roomToGrow', 'Room to Grow', 'Expand the garden 4 times.'],
+      [
+        'asFarAsYouCanSee',
+        'As Far as You Can See',
+        'Expand the garden 8 times.',
+      ],
+      [
+        'fullShelves',
+        'Not an Inch to Spare',
+        'Fill the stores of all six materials at once.',
+      ],
+      ['handmade', 'Handmade', 'Finish a garden craft.'],
+      ['masterCrafter', 'Master Crafter', 'Finish every one-off garden craft.'],
+      ['masterpiece', 'Masterpiece', 'Take any masterwork to level 10.'],
+      ['devotedFriend', 'Devoted Friend', 'Reach devotion 50.'],
+      ['chosenOne', 'Chosen One', 'Reach devotion 100.'],
+      [
+        'everyDeity',
+        'Friend of Every Deity',
+        'Follow all four deities, one after another.',
+      ],
+      ['pantheon', 'Pantheon', "Finish all four deities' wonders."],
+      ['eventful', 'Eventful', 'See 100 events.'],
+      ['neverADullDay', 'Never a Dull Day', 'See 1,000 events.'],
+      [
+        'billionASecond',
+        'A Billion a Second',
+        'Garden income of 1 billion a second.',
+      ],
+      [
+        'trillionASecond',
+        'A Trillion a Second',
+        'Garden income of 1 trillion a second.',
+      ],
+      [
+        'newSeason',
+        'A New Season',
+        'Start your garden again with a New Season.',
+      ],
+      [
+        'fourSeasons',
+        'Four Seasons',
+        "Earn all four deities' lasting blessings.",
+      ],
+    ] as const
+  ).map(([id, label, description]) =>
+    milestone(id, label, description, MINOR_ACHIEVEMENT_BONUS)
+  ),
 ];
 
 const minor = (
@@ -2480,8 +2923,10 @@ export type SightingOutcome = (typeof SIGHTING_OUTCOMES)[number]['id'];
 
 /** Chrysalises: ready ones to click, and overwintering while you're away. */
 export const CHRYSALIS = {
-  /** A plot with chrysalises has one ready to open this often. */
+  /** A plot with chrysalises gets one more ready to open this often. */
   readySec: 45,
+  /** Ready ones wait on the tree, up to this many a plot. */
+  maxReady: 3,
   /**
    * Clicking it brings bonus butterflies, this share of the plot's
    * chrysalises. They're extra: nothing is used up, so clicking always pays.

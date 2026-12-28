@@ -159,7 +159,7 @@ describe('the Wild meadow look', () => {
     ).toBeNull();
   });
 
-  test('a ready chrysalis opens from the bed, and blessings show', async () => {
+  test('a ready chrysalis opens from the tree, and blessings show', async () => {
     const { user } = meadow({
       plots: {
         cabbage: { unlocked: true, plants: 3, chrysalises: 40, readyIn: 0 },
@@ -172,8 +172,49 @@ describe('the Wild meadow look', () => {
     expect(screen.getByTestId('blessing-cabbage')).toHaveTextContent(
       'Hatching ×3 · 1m 30s'
     );
-    await user.click(screen.getByTestId('chrysalis-ready-cabbage'));
+    // It hangs on the garden's tree, not on the plot.
+    const tree = within(screen.getByTestId('chrysalis-tree'));
+    await user.click(tree.getByTestId('chrysalis-ready-cabbage'));
     expect(screen.queryByTestId('chrysalis-ready-cabbage')).toBeNull();
+    expect(screen.getByTestId('tree-tally')).toHaveTextContent('+8');
+  });
+
+  test('opening several in a row adds up in one counter', async () => {
+    const { user } = meadow({
+      plots: {
+        cabbage: {
+          unlocked: true,
+          plants: 3,
+          chrysalises: 40,
+          ready: 2,
+          readyIn: 0,
+        },
+      },
+    });
+    expect(
+      screen.getByRole('button', {
+        name: 'Open a ready Cabbage White chrysalis (3 waiting)',
+      })
+    ).toBeInTheDocument();
+    await user.click(screen.getByTestId('chrysalis-ready-cabbage'));
+    await user.click(screen.getByTestId('chrysalis-ready-cabbage'));
+    expect(screen.getAllByTestId('tree-tally')).toHaveLength(1);
+    expect(screen.getByTestId('tree-tally')).toHaveTextContent('+16');
+    expect(screen.getByTestId('chrysalis-ready-cabbage')).toBeInTheDocument();
+  });
+
+  test('the tree stands in front of the flowers', () => {
+    meadow({ plots: two });
+    const flowers = screen.getByTestId('garden-flowers');
+    expect(
+      flowers.compareDocumentPosition(screen.getByTestId('chrysalis-tree')) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+  });
+
+  test('the cards look has no tree', () => {
+    renderGame({ plots: two, settings: { gardenLook: 'cards' } });
+    expect(screen.queryByTestId('chrysalis-tree')).toBeNull();
   });
 
   test('a new game shows overgrown patches and nothing to tend yet', () => {

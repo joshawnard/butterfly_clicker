@@ -19,7 +19,6 @@ import {
 } from '../game/selectors';
 import ButterflySprite from './ButterflySprite';
 import CaterpillarSprite from './CaterpillarSprite';
-import ChrysalisRow from './ChrysalisRow';
 import CostLabel from './CostLabel';
 import Icon from './Icon';
 import MoveKaleidoscopeButton from './MoveKaleidoscopeButton';
@@ -226,7 +225,6 @@ const MeadowPlot = ({ plot, tended, onTend }: Props) => {
                 />
               ))}
             </div>
-            <ChrysalisRow plot={plot} />
           </div>
         )}
       </div>

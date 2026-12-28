@@ -201,6 +201,7 @@ button:not(
   .garden-deity,
   .sighting,
   .chrysalis-ready,
+  .tree-ready,
   .dock-btn
 ) {
   --line: var(--key-line);
@@ -220,6 +221,7 @@ button:not(
     .garden-deity,
     .sighting,
     .chrysalis-ready,
+    .tree-ready,
     .dock-btn
   ):active:not(:disabled) {
   box-shadow:

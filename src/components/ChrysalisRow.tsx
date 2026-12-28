@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 import { useGame } from '../useGame';
 import { CHRYSALIS, PLOTS, PlotId } from '../game/config';
 import { chrysalisSprites, chrysalisesShown } from '../game/chrysalisSprites';
-import { gardenIncome } from '../game/selectors';
+import { gardenIncome, readyChrysalises } from '../game/selectors';
 import { IconText } from './Icon';
 import CaterpillarSprite from './CaterpillarSprite';
 
@@ -17,10 +17,11 @@ let popSeq = 0;
 const ChrysalisRow = ({ plot }: { plot: PlotId }) => {
   const { state, dispatch, fmt } = useGame();
   const [pops, setPops] = useState<{ key: number; text: string }[]>([]);
-  const { chrysalises, readyIn } = state.plots[plot];
+  const { chrysalises } = state.plots[plot];
+  const waiting = readyChrysalises(state.plots[plot]);
   // After a click, hold the row at exactly one fewer until the next is ready.
   const [afterClick, setAfterClick] = useState<number | null>(null);
-  const isReady = readyIn <= 0;
+  const isReady = waiting > 0;
   const shown = chrysalisesShown(chrysalises);
   const hangingCount =
     !isReady && afterClick !== null
@@ -59,6 +60,7 @@ const ChrysalisRow = ({ plot }: { plot: PlotId }) => {
           type="button"
         >
           <CaterpillarSprite def={ready} pixel={2.25} />
+          {waiting > 1 && <span className="chrysalis-more">×{waiting}</span>}
         </button>
       )}
       {pops.map(({ key, text }) => (

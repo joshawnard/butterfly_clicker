@@ -7,6 +7,7 @@ import {
   PLOT_IDS,
   PLOTS,
 } from '../game/config';
+import { chrysalisSprites } from '../game/chrysalisSprites';
 import { DEITY_SPRITES, WONDER_SPRITES } from '../game/deitySprites';
 import { FLOWER_SPRITES } from '../game/flowerSprites';
 import { ICON_SPRITES } from '../game/iconSprites';
@@ -36,6 +37,36 @@ const MILESTONE_ART: Record<MilestoneAchievementId, PlantSpriteDef> = {
   tycoon: ICON_SPRITES['🍯'],
   openForBusiness: ICON_SPRITES['📜'],
   marketRegular: ICON_SPRITES['🏆'],
+  town: BUILDING_SPRITES.burrowHouse,
+  gnomeCity: BUILDING_SPRITES.potteryKiln,
+  gnomeKingdom: BUILDING_SPRITES.gemWorkshop,
+  gnomeEmpire: IDLE_GNOME,
+  gardenInMotion: FLOWER_SPRITES['Purple Coneflower'],
+  skyFullOfWings: ICON_SPRITES['🦋'],
+  thousandfold: ICON_SPRITES['🦋'],
+  greenThumb: ICON_SPRITES['🌱'],
+  jungle: PLANT_SPRITES.pipevine,
+  helpingHand: chrysalisSprites('milkweed')[0],
+  wingUnfolder: chrysalisSprites('milkweed')[1],
+  treeKeeper: chrysalisSprites('willow')[1],
+  tirelessFingers: ICON_SPRITES['🔥'],
+  merchantFriend: ICON_SPRITES['📜'],
+  roomToGrow: ICON_SPRITES['🌼'],
+  asFarAsYouCanSee: ICON_SPRITES['🌼'],
+  fullShelves: BUILDING_SPRITES.materialShed,
+  handmade: ICON_SPRITES['🔶'],
+  masterCrafter: ICON_SPRITES['🏆'],
+  masterpiece: ICON_SPRITES['🏆'],
+  devotedFriend: DEITY_SPRITES.earth,
+  chosenOne: DEITY_SPRITES.sun,
+  everyDeity: DEITY_SPRITES.water,
+  pantheon: WONDER_SPRITES.sun,
+  eventful: ICON_SPRITES['✨'],
+  neverADullDay: ICON_SPRITES['✨'],
+  billionASecond: ICON_SPRITES['🍯'],
+  trillionASecond: ICON_SPRITES['🍯'],
+  newSeason: ICON_SPRITES['🌱'],
+  fourSeasons: WONDER_SPRITES.earth,
 };
 
 const artFor = (id: AchievementId): PlantSpriteDef => {

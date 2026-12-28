@@ -68,6 +68,7 @@ describe('migrate from v0 (pre-engine saves)', () => {
       caterpillars: 0,
       chrysalises: 0,
       readyIn: 45,
+      ready: 0,
       butterflies: 0,
       kaleidoscopes: 3,
     });

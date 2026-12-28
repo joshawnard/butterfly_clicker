@@ -468,16 +468,6 @@
   transform: translateX(calc(var(--lean, 0) * 1.5px));
 }
 
-.bed .chrysalis-row > svg {
-  display: none;
-}
-
-.bed .chrysalis-ready {
-  padding: 0.3rem;
-  margin: -0.3rem;
-  pointer-events: auto;
-}
-
 .bed .plot-fairy {
   z-index: 3;
   top: -0.6rem;
@@ -621,8 +611,8 @@
 }
 
 .plant-bed-close {
-  height: 6.4rem;
-  margin-top: -2.2rem;
+  height: 9.5rem;
+  margin-top: -1.7rem;
   pointer-events: none;
 }
 
@@ -630,8 +620,8 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem 0.9rem;
-  padding: 0.5rem 0.75rem 0.6rem;
+  gap: 0.6rem 1.2rem;
+  padding: 0.7rem 1rem 0.85rem;
   background: var(--window);
   text-align: left;
 }
@@ -651,11 +641,11 @@
 
 .tended-title h3 {
   margin: 0;
-  font-size: 1.1rem;
+  font-size: 1.45rem;
 }
 
 .tended-stats {
-  font-size: 0.88rem;
+  font-size: 1rem;
   font-variant-numeric: tabular-nums;
 }
 
@@ -670,7 +660,12 @@
 }
 
 .tended .seed-pill {
-  flex: 0 1 19rem;
+  flex: 0 1 24rem;
+  font-size: 1.1rem;
+}
+
+.tended .pill-half {
+  min-height: 3.6rem;
 }
 
 .tended .release-all-wrap .btn-primary {
@@ -681,6 +676,104 @@
 .App-meadow:has(.tended) .toast {
   top: 7.5rem;
   bottom: auto;
+}
+
+/* ---------- The chrysalis tree ---------- */
+.chrysalis-tree {
+  position: absolute;
+  bottom: var(--tree-foot);
+  left: 45%;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.chrysalis-tree[data-stage='1'],
+.chrysalis-tree[data-stage='2'] {
+  left: 50%;
+}
+
+/* Tall enough for its tree, if the garden isn't already. */
+.App-meadow .garden-scene:has(.chrysalis-tree) {
+  /* Its roots are level with the front row of flowers. */
+  --tree-foot: 0.5rem;
+  min-height: calc(var(--tree) + var(--tree-foot));
+}
+
+.App-meadow .garden-scene:has([data-stage='1']) {
+  --tree: 120px;
+}
+
+.App-meadow .garden-scene:has([data-stage='2']) {
+  --tree: 160px;
+}
+
+.App-meadow .garden-scene:has([data-stage='3']) {
+  --tree: 200px;
+}
+
+.chrysalis-tree canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  filter: brightness(calc(1 - var(--night, 0) * 0.35));
+}
+
+/* Sideways is a sweep; up and down still scrolls the page. */
+.chrysalis-reach {
+  position: absolute;
+  inset: 15% 0 12%;
+  pointer-events: auto;
+  touch-action: pan-y;
+}
+
+.tree-ready {
+  position: absolute;
+  width: 2.4rem;
+  height: 2rem;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.tree-ready:focus-visible {
+  outline: 3px solid var(--accent);
+}
+
+.tree-tally {
+  position: absolute;
+  z-index: 3;
+  padding: 0.15rem 0.55rem;
+  border-radius: 0.4rem;
+  background: var(--surface);
+  color: var(--butterfly);
+  font-size: 1.2rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translate(-50%, -110%);
+  animation: tree-tally 0.7s ease-out;
+  transition:
+    left 0.35s ease-out,
+    top 0.35s ease-out;
+}
+
+@keyframes tree-tally {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -40%) scale(0.5);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tree-tally {
+    animation: none;
+    transition: none;
+  }
 }
 
 /* ---------- Phones ---------- */
