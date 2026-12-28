@@ -1269,8 +1269,40 @@ textarea {
   border-color: transparent;
 }
 
-.achievement-grid .locked {
+/* Still to earn: faded, except for how close it is. */
+.achievement-grid .locked > :first-child,
+.achievement-grid .locked .achievement-name,
+.achievement-grid .locked .achievement-text > small {
   opacity: 0.65;
+}
+
+/* Bars sit along the bottom, all one length, so they line up in a row. */
+.achievement-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-self: stretch;
+  min-width: 0;
+}
+
+.achievement-meter {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: auto;
+  padding-top: 0.3rem;
+}
+
+.achievement-meter .bar {
+  flex: 1;
+  min-width: 2rem;
+}
+
+.achievement-meter small {
+  min-width: 4.6rem;
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
 .achievement-grid small {

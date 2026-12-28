@@ -25,7 +25,7 @@ export const deityVisit = (
   following: DeityId | null,
   timePlayed: number
 ): DeityVisit | null => {
-  const past = blessings.filter((id) => id !== following);
+  const past = [...new Set(blessings)].filter((id) => id !== following);
   const turn = Math.floor(timePlayed / DEITY_VISIT.everySec);
   const since = timePlayed - turn * DEITY_VISIT.everySec;
   if (past.length === 0 || since >= DEITY_VISIT.staySec) return null;

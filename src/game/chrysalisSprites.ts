@@ -32,12 +32,13 @@ export const CHRYSALISES: Record<
   { name: string; look: ChrysalisLook }
 > = {
   cabbage: {
-    name: 'Cabbage White chrysalis: pale green-tan, upright in a girdle',
+    name: 'Common Buckeye chrysalis: mottled brown and cream',
     look: {
-      shape: 'girdled',
-      body: '#c8d88a',
-      shade: '#9fb066',
-      ready: '#dcd7c6',
+      shape: 'hanging',
+      body: '#a58a68',
+      shade: '#6e5640',
+      spots: '#ead9b8',
+      ready: '#8f5a34',
     },
   },
   clover: {

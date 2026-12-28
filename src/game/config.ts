@@ -2482,38 +2482,76 @@ const CRAFT_UPGRADES = Object.fromEntries<UpgradeDef>([
 /**
  * A New Season: once every plot is open and your deity's wonder stands, you
  * can plant the garden again from nothing. It keeps your achievements, and
- * each season and each deity's reward lasts for good.
+ * each season and each deity's reward lasts for good. Finishing with the same
+ * deity again makes their reward grow.
  */
 export const SEASON = {
   /** Garden income each season adds, on top of the last. */
   gardenIncome: 0.5,
+  /** What finishing with the same deity again adds to their reward, as a
+   *  share of what it gave the first time. */
+  repeatShare: 0.5,
 };
 
-export const SEASON_BLESSINGS: Record<
+/**
+ * A season reward's value after finishing `times` seasons with its deity.
+ * Gains grow by the same step each time; savings take that step off what's
+ * left, so nothing ever becomes free.
+ */
+const grown = (value: number, times: number): number =>
+  value >= 0
+    ? value * (1 + (times - 1) * SEASON.repeatShare)
+    : (1 + value) * (1 + value * SEASON.repeatShare) ** (times - 1) - 1;
+const percent = (value: number) => `${Math.round(Math.abs(value) * 100)}%`;
+
+export interface SeasonReward {
+  description: string;
+  effects: Effect[];
+}
+
+const SEASON_REWARDS: Record<
   DeityId,
-  { description: string; effects: Effect[] }
+  (grow: (value: number) => number) => SeasonReward
 > = {
-  sun: {
-    description: 'Garden income +50%, Nectar Gatherers ×2.',
-    effects: [mult('gardenIncome', 0.5), mult('job.crystalMiner', 1)],
+  sun: (grow) => {
+    const [income, gatherers] = [grow(0.5), grow(1)];
+    return {
+      description: `Garden income +${percent(income)}, Nectar Gatherers ×${1 + gatherers}.`,
+      effects: [
+        mult('gardenIncome', income),
+        mult('job.crystalMiner', gatherers),
+      ],
+    };
   },
-  water: {
-    description: 'Plants use 25% less water, hatching is 40% faster.',
-    effects: [mult('plantWaterUse', -0.25), mult('hatchRate', 0.4)],
+  water: (grow) => {
+    const [water, hatch] = [grow(-0.25), grow(0.4)];
+    return {
+      description: `Plants use ${percent(water)} less water, hatching is ${percent(hatch)} faster.`,
+      effects: [mult('plantWaterUse', water), mult('hatchRate', hatch)],
+    };
   },
-  earth: {
-    description:
-      'Planting needs 25% less fertilizer, caterpillars spawn 40% faster.',
-    effects: [
-      mult('plantFertilizerCost', -0.25),
-      mult('caterpillarSpawn', 0.4),
-    ],
+  earth: (grow) => {
+    const [fertilizer, spawn] = [grow(-0.25), grow(0.4)];
+    return {
+      description: `Planting needs ${percent(fertilizer)} less fertilizer, caterpillars spawn ${percent(spawn)} faster.`,
+      effects: [
+        mult('plantFertilizerCost', fertilizer),
+        mult('caterpillarSpawn', spawn),
+      ],
+    };
   },
-  fungi: {
-    description: 'Every gnome job +40%, gnomes eat 25% less.',
-    effects: [...allJobs(0.4), mult('gnomeUpkeep', -0.25)],
+  fungi: (grow) => {
+    const [jobs, food] = [grow(0.4), grow(-0.25)];
+    return {
+      description: `Every gnome job +${percent(jobs)}, gnomes eat ${percent(food)} less.`,
+      effects: [...allJobs(jobs), mult('gnomeUpkeep', food)],
+    };
   },
 };
+
+/** What a deity leaves you with after `times` finished seasons with them. */
+export const seasonReward = (deity: DeityId, times = 1): SeasonReward =>
+  SEASON_REWARDS[deity]((value) => grown(value, times));
 
 export const UPGRADES: Record<UpgradeId, UpgradeDef> = {
   ...CRAFT_UPGRADES,

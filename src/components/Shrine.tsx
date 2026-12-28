@@ -9,8 +9,8 @@ import {
   PLOT_IDS,
   RESOURCES,
   SEASON,
-  SEASON_BLESSINGS,
   deityEvent,
+  seasonReward,
   devotionUpgradeId,
   UPGRADES,
   wonderUpgradeId,
@@ -26,6 +26,7 @@ import {
   plotsUnlocked,
   renounceCost,
   seasonNeeds,
+  seasonsWith,
   wonderEta,
   wonderLaborRate,
   wonderMaterials,
@@ -158,9 +159,12 @@ const DeityChoice = () => {
               </p>
               <p>
                 <strong>Season reward, kept forever:</strong>{' '}
-                {SEASON_BLESSINGS[id].description}
-                {state.seasons.blessings.includes(id) && (
-                  <span className="gift-got"> ✓ Yours</span>
+                {seasonReward(id, seasonsWith(state, id) + 1).description}
+                {seasonsWith(state, id) > 0 && (
+                  <span className="gift-got">
+                    {' '}
+                    Grows to level {seasonsWith(state, id) + 1}
+                  </span>
                 )}
               </p>
               <ConfirmButton
@@ -359,7 +363,9 @@ const Devotion = ({ deity }: { deity: DeityId }) => {
 /** Starting the garden again, for a reward that lasts. */
 const NewSeason = ({ deity }: { deity: DeityId }) => {
   const { state, dispatch } = useGame();
-  const { count, blessings } = state.seasons;
+  const { count } = state.seasons;
+  const times = seasonsWith(state, deity);
+  const reward = seasonReward(deity, times + 1).description;
   const needs = seasonNeeds(state);
   const { name, wonder } = DEITIES[deity];
   const steps: [boolean, string][] = [
@@ -392,9 +398,9 @@ const NewSeason = ({ deity }: { deity: DeityId }) => {
         <dt>You gain, for good</dt>
         <dd>
           Garden income +{SEASON.gardenIncome * 100}% each season
-          {blessings.includes(deity)
-            ? `. You already have ${name}'s season reward; finish a season with another deity for theirs.`
-            : `, and ${name}'s season reward: ${SEASON_BLESSINGS[deity].description}`}
+          {times > 0
+            ? `, and ${name}'s season reward grows to level ${times + 1}: ${reward}`
+            : `, and ${name}'s season reward: ${reward}`}
         </dd>
         <dt>You keep</dt>
         <dd>

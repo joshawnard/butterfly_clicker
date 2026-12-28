@@ -12,7 +12,11 @@ import {
   POLLINATOR_BONUS,
 } from './config';
 import { SUNRISE } from './daynight';
-import { MILESTONE_CHECKS, checkAchievements, isEarned } from './achievements';
+import {
+  MILESTONE_PROGRESS,
+  checkAchievements,
+  isEarned,
+} from './achievements';
 import {
   EVENT_ELIGIBLE,
   aphidCover,
@@ -181,7 +185,7 @@ describe('achievements', () => {
       const def = ACHIEVEMENTS[id];
       expect(
         def.test !== undefined ||
-          typeof MILESTONE_CHECKS[id as keyof typeof MILESTONE_CHECKS] ===
+          typeof MILESTONE_PROGRESS[id as keyof typeof MILESTONE_PROGRESS] ===
             'function'
       ).toBe(true);
       expect(def.label).toBeTruthy();
@@ -307,7 +311,7 @@ describe('random events', () => {
     // Fewer plants hold fewer caterpillars.
     expect(hit.plots.clover.caterpillars).toBe(140);
     expect(hit.log.at(-1)?.text).toBe(
-      '🐛 Aphids swarmed the White clover and Cabbage and killed 9 plants. Gardeners would help.'
+      '🐛 Aphids swarmed the White clover and Wild petunia and killed 9 plants. Gardeners would help.'
     );
     // Three planted plots: three gardeners give full (90%) cover.
     expect(aphidShare(garden(3))).toBeCloseTo(0.1);

@@ -31,15 +31,16 @@ export interface SpeciesDef {
 
 export const SPECIES = [
   {
+    // Saves know this plot as cabbage, from when it grew Cabbage Whites.
     id: 'cabbage',
-    hostPlant: 'Cabbage',
-    butterfly: 'Cabbage White',
-    scientific: 'Pieris rapae',
+    hostPlant: 'Wild petunia',
+    butterfly: 'Common Buckeye',
+    scientific: 'Junonia coenia',
     band: 'backyard',
     habitat: 'garden',
-    region: 'All of North America (introduced from Europe)',
-    status: 'Abundant',
-    fact: 'Arrived in Quebec around 1860 and spread across the continent in about 20 years.',
+    region: 'Southern US all year; spreads north to Canada each summer',
+    status: 'Common',
+    fact: 'Named for the big eyespots on its wings, which look like the eyes of a larger animal.',
   },
   {
     id: 'clover',
@@ -75,8 +76,9 @@ export const SPECIES = [
     fact: 'Caterpillars fold nettle leaves into tents and hide inside while they feed.',
   },
   {
+    // Saves know this plot as fennel, its host plant before a native took over.
     id: 'fennel',
-    hostPlant: 'Fennel',
+    hostPlant: 'Golden alexanders',
     butterfly: 'Black Swallowtail',
     scientific: 'Papilio polyxenes',
     band: 'garden',

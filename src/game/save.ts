@@ -39,6 +39,7 @@ import {
   DevotionState,
   EventsState,
   MarketState,
+  SeasonsState,
   TraderOrder,
   FONTS,
   GARDEN_LOOKS,
@@ -234,10 +235,7 @@ export const sanitize = (state: GameState): GameState => {
     log: Array.isArray(state.log) ? state.log : [],
     events: cleanEvents(state.events),
     devotion: cleanDevotion(state.devotion),
-    seasons: {
-      count: Math.floor(num(state.seasons?.count)),
-      blessings: cleanDeities(state.seasons?.blessings),
-    },
+    seasons: cleanSeasons(state.seasons),
     market: cleanMarket(state.market),
     gardenExpansions: Math.min(60, Math.floor(num(state.gardenExpansions))),
     rngSeed: num(state.rngSeed, fresh.rngSeed) >>> 0,
@@ -320,6 +318,23 @@ const withDevotionUpgrades = (
 
 const isDeity = (v: unknown): v is DeityId =>
   (DEITY_IDS as readonly unknown[]).includes(v);
+
+/**
+ * One reward for each season. Saves from before rewards grew listed each deity
+ * once, so any seasons unaccounted for go to the first deity finished with.
+ */
+const cleanSeasons = (
+  seasons: Partial<SeasonsState> | undefined
+): SeasonsState => {
+  const count = Math.floor(num(seasons?.count));
+  const listed = seasons?.blessings;
+  const blessings = (Array.isArray(listed) ? listed : [])
+    .filter(isDeity)
+    .slice(0, count);
+  while (blessings.length > 0 && blessings.length < count)
+    blessings.unshift(blessings[0]);
+  return { count, blessings };
+};
 
 const cleanDeities = (list: unknown): DeityId[] => [
   ...new Set((Array.isArray(list) ? list : []).filter(isDeity)),

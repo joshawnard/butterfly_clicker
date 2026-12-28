@@ -24,7 +24,7 @@ describe('Garden tab', () => {
     await user.click(button);
     expect(button).toBeDisabled();
     expect(screen.getByTestId('flower-garden')).toHaveTextContent(
-      'Cabbage White'
+      'Common Buckeye'
     );
   });
 

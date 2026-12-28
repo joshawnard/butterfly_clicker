@@ -1,13 +1,14 @@
 import React, { useState } from 'react';
 
 import { useGame } from '../useGame';
-import { SEASON_BLESSINGS } from '../game/config';
+import { seasonReward } from '../game/config';
 import { DEITIES } from '../game/deities';
 import { GARDEN_DEITIES } from '../game/deitySprites';
 import { DEITY_VISIT, DeityVisit, deityVisit } from '../game/deityVisits';
+import { seasonsWith } from '../game/selectors';
 import SpriteImg from './SpriteImg';
 
-const Visit = ({ deity, since }: DeityVisit) => {
+const Visit = ({ deity, since, reward }: DeityVisit & { reward: string }) => {
   // Where the walk had got to when the garden came into view.
   const [from] = useState(since);
   const { name, title } = DEITIES[deity];
@@ -34,9 +35,7 @@ const Visit = ({ deity, since }: DeityVisit) => {
       </div>
       <span className="fairy-tip deity-tip" id="deity-visit-tip" role="tooltip">
         <strong>{name} has come to visit</strong>
-        <span>
-          Season reward, kept forever: {SEASON_BLESSINGS[deity].description}
-        </span>
+        <span>Season reward, kept forever: {reward}</span>
       </span>
     </>
   );
@@ -50,7 +49,12 @@ const DeityVisitor = () => {
     state.devotion.deity,
     state.stats.timePlayed
   );
-  return visit && <Visit key={visit.turn} {...visit} />;
+  if (!visit) return null;
+  const { description } = seasonReward(
+    visit.deity,
+    seasonsWith(state, visit.deity)
+  );
+  return <Visit key={visit.turn} {...visit} reward={description} />;
 };
 
 export default DeityVisitor;

@@ -1,4 +1,5 @@
 import {
+  formatClimbing,
   formatDuration,
   formatShortDuration,
   formatLong,
@@ -77,6 +78,38 @@ describe('formatLong', () => {
     expect(formatLong(5_023_000_000, 'full')).toBe('5,023,000,000');
     expect(formatLong(1e40)).toMatch(/e40$/);
     expect(formatLong(Infinity)).toBe('∞');
+  });
+});
+
+describe('formatClimbing', () => {
+  test('decimals follow the speed, so the last digit keeps moving', () => {
+    expect(formatClimbing(1_374_129, 34)).toBe('1.37412M');
+    expect(formatClimbing(1_374_129, 3400)).toBe('1.374M');
+    expect(formatClimbing(12_345.6, 2)).toBe('12.345K');
+    expect(formatClimbing(263_456, 0.4)).toBe('263.456K');
+    for (const [value, rate] of [
+      [10_000, 5],
+      [1_370_000, 34],
+      [835_000, 25],
+      [4.2e9, 7e4],
+    ]) {
+      // Ten seconds of hatching always shows, and nearly always each one.
+      const seen = new Set(
+        Array.from({ length: 11 }, (_, s) =>
+          formatClimbing(value + s * rate, rate)
+        )
+      );
+      expect(seen.size).toBeGreaterThan(9);
+    }
+  });
+
+  test('small, still, full-length and huge counts look as usual', () => {
+    expect(formatClimbing(9_999, 5)).toBe('9,999');
+    expect(formatClimbing(1_374_129, 0)).toBe('1.37M');
+    expect(formatClimbing(1_374_129, 1e6)).toBe('1.37M');
+    expect(formatClimbing(1_374_129, 34, 'full')).toBe('1,374,129');
+    expect(formatClimbing(Infinity, 34)).toBe('∞');
+    expect(formatClimbing(1e40, 34)).toMatch(/e40$/);
   });
 });
 

@@ -52,13 +52,15 @@ export const CATERPILLARS: Record<
   { name: string; look: CaterpillarLook; early: EarlyLook }
 > = {
   cabbage: {
-    name: 'Cabbage White caterpillar: velvety green, a thin yellow back line',
+    name: 'Common Buckeye caterpillar: black and spiny, cream spots, orange head',
     early: 'speck',
     look: {
-      body: '#8bc34a',
-      head: '#7cb342',
-      legs: '#5d8a2f',
-      backLine: '#f2e25c',
+      body: '#2c2a36',
+      head: '#e0813a',
+      legs: '#c96f30',
+      sideLine: '#e39a55',
+      speckles: { color: '#f0e6cc', every: 3 },
+      spines: '#4d5a86',
     },
   },
   clover: {

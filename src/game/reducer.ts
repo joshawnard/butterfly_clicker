@@ -22,8 +22,8 @@ import {
   ResourceId,
   UPGRADES,
   UpgradeId,
+  seasonReward,
   wonderUpgradeId,
-  SEASON_BLESSINGS,
 } from './config';
 import { DEITIES, DeityId, OFFERING_LINES } from './deities';
 import { catchUp } from './offline';
@@ -64,6 +64,7 @@ import {
   seedCost,
   unemployed,
   canStartSeason,
+  seasonsWith,
   readyChrysalises,
 } from './selectors';
 import { nextRandom } from './rng';
@@ -640,11 +641,11 @@ export const gameReducer = (
             },
             seasons: {
               count,
-              blessings: [...new Set([...state.seasons.blessings, deity])],
+              blessings: [...state.seasons.blessings, deity],
             },
           },
           'event',
-          `🌱 Season ${count + 1} begins. ${DEITIES[deity].name}'s season reward is yours forever: ${SEASON_BLESSINGS[deity].description} Progress keeps a record.`
+          `🌱 Season ${count + 1} begins. ${DEITIES[deity].name}'s season reward is yours forever: ${seasonReward(deity, seasonsWith(state, deity) + 1).description} Progress keeps a record.`
         )
       );
     }

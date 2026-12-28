@@ -41,7 +41,6 @@ import {
   RESOURCES,
   RESOURCE_IDS,
   SEASON,
-  SEASON_BLESSINGS,
   Requirement,
   ResourceId,
   SETTLEMENT_TITLES,
@@ -49,9 +48,11 @@ import {
   UPGRADES,
   UPGRADE_IDS,
   WONDER,
+  seasonReward,
   UpgradeId,
   UNLOCK_LIFT,
 } from './config';
+import type { DeityId } from './deities';
 import { Light, lightEffects, phaseAt } from './daynight';
 import {
   Modifier,
@@ -111,8 +112,8 @@ export const activeEffects = (state: GameState): Effect[] => {
   for (let i = 0; i < count; i++) {
     effects.push(mult('gardenIncome', SEASON.gardenIncome));
   }
-  for (const deity of blessings) {
-    effects.push(...SEASON_BLESSINGS[deity].effects);
+  for (const deity of new Set(blessings)) {
+    effects.push(...seasonReward(deity, seasonsWith(state, deity)).effects);
   }
   effects.push(...lightEffects(lightOf(state)));
   return effects;
@@ -845,12 +846,6 @@ export const sightingDelayRange = (state: GameState): [number, number] => {
 export const sightingDuration = (state: GameState): number =>
   modified(state, 'sightingDuration', SIGHTING.durationSec);
 
-/** Plots of a band; a band is complete when all are unlocked. */
-export const bandComplete = (state: GameState, band: BandId): boolean =>
-  PLOT_IDS.filter((id) => PLOTS[id].band === band).every(
-    (id) => state.plots[id].unlocked
-  );
-
 // ----------------------------------------------------- deities and wonders
 
 /** Labor your builders put into the wonder each second. */
@@ -884,6 +879,10 @@ export const wonderMaterials = (state: GameState): WonderMaterial[] => {
     total: total as number,
   }));
 };
+
+/** Seasons finished with a deity: their season reward's level. */
+export const seasonsWith = (state: GameState, deity: DeityId): number =>
+  state.seasons.blessings.filter((id) => id === deity).length;
 
 /** What a New Season asks for, and whether you have it. */
 export const seasonNeeds = (state: GameState) => ({

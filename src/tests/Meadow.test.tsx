@@ -106,17 +106,17 @@ describe('the Wild meadow look', () => {
     await user.click(screen.getByTestId('plant-clover-seeds'));
     expect(screen.getByTestId('plants-clover')).toHaveTextContent('4 plants');
 
-    await user.click(screen.getByRole('button', { name: 'Tend Cabbage' }));
-    expect(close).toHaveTextContent('Cabbage White');
+    await user.click(screen.getByRole('button', { name: 'Tend Wild petunia' }));
+    expect(close).toHaveTextContent('Common Buckeye');
     expect(screen.getByTestId('buy-item-cabbage.seeds')).toBeEnabled();
     expect(
-      screen.getByRole('button', { name: 'Tend Cabbage' })
+      screen.getByRole('button', { name: 'Tend Wild petunia' })
     ).toHaveAttribute('aria-pressed', 'true');
     // Still picked after a look at another tab.
     await openTab(user, 'Progress');
     await openTab(user, 'Garden');
     expect(screen.getByTestId('tended-plot')).toHaveTextContent(
-      'Cabbage White'
+      'Common Buckeye'
     );
   });
 
@@ -125,7 +125,7 @@ describe('the Wild meadow look', () => {
       plots: { cabbage: { unlocked: true } },
       resources: { crystalis: 1e6 },
     });
-    await user.click(screen.getByRole('button', { name: 'Tend Cabbage' }));
+    await user.click(screen.getByRole('button', { name: 'Tend Wild petunia' }));
     await user.click(
       screen.getByRole('button', { name: 'Unlock White clover plot' })
     );
@@ -151,7 +151,7 @@ describe('the Wild meadow look', () => {
     const { user } = meadow({ plots: two });
     await user.click(screen.getByTestId('move-kaleidoscope-cabbage'));
     expect(screen.getByTestId('flower-garden')).toHaveTextContent(
-      'Cabbage White'
+      'Common Buckeye'
     );
     // The rest of the tier from its sign; the button goes once none are left.
     await user.click(
@@ -197,7 +197,7 @@ describe('the Wild meadow look', () => {
     });
     expect(
       screen.getByRole('button', {
-        name: 'Open a ready Cabbage White chrysalis (3 waiting)',
+        name: 'Open a ready Common Buckeye chrysalis (3 waiting)',
       })
     ).toBeInTheDocument();
     await user.click(screen.getByTestId('chrysalis-ready-cabbage'));

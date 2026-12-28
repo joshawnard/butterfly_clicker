@@ -76,6 +76,19 @@ describe('New Season', () => {
     );
   });
 
+  test("a repeated deity's reward shows its level and what's next", async () => {
+    const { user } = renderGame({
+      upgrades: ['shrine'],
+      seasons: { count: 2, blessings: ['sun', 'sun'] },
+    });
+    await openTab(user, 'Shrine');
+    const record = screen.getByTestId('season-gift-sun');
+    expect(record).toHaveTextContent(/Level 2.*\+75%.*Level 3:.*\+100%/);
+    expect(screen.getByTestId('deity-sun')).toHaveTextContent(
+      /kept forever: Garden income \+100%.*Grows to level 3/
+    );
+  });
+
   test('there is no record until there is something in it', async () => {
     const { user } = renderGame();
     await openTab(user, 'Progress');

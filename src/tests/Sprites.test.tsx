@@ -106,13 +106,17 @@ describe('sprites around the game', () => {
       at({
         ...start,
         log: [
-          { id: 1, kind: 'event', text: '🧚 A fairy blessed the Cabbage.' },
+          {
+            id: 1,
+            kind: 'event',
+            text: '🧚 A fairy blessed the Wild petunia.',
+          },
         ],
         events: { ...start.events, cooldowns: { fairyGift: 600 } },
       })
     );
     expect(screen.getByTestId('visitor-fairyGift')).toHaveTextContent(
-      /^A fairy blessed the Cabbage\.$/
+      /^A fairy blessed the Wild petunia\.$/
     );
   });
 });

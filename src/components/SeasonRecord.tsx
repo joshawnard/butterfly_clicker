@@ -1,6 +1,7 @@
 import { useGame } from '../useGame';
-import { SEASON, SEASON_BLESSINGS } from '../game/config';
+import { SEASON, seasonReward } from '../game/config';
 import { DEITIES, DEITY_IDS } from '../game/deities';
+import { seasonsWith } from '../game/selectors';
 import WonderSprite from './WonderSprite';
 
 /**
@@ -10,7 +11,7 @@ import WonderSprite from './WonderSprite';
  */
 const SeasonRecord = () => {
   const { state } = useGame();
-  const { count, blessings } = state.seasons;
+  const { count } = state.seasons;
   const { wondersBuilt } = state.devotion;
   if (count === 0 && wondersBuilt.length === 0) return null;
   const income = Number(((1 + SEASON.gardenIncome) ** count).toFixed(2));
@@ -21,9 +22,10 @@ const SeasonRecord = () => {
         <span className="muted">Season {count + 1}</span>
       </div>
       <p className="hint">
-        Finish a season with a deity to earn their season reward. It works from
-        then on, whichever deity you follow, and they visit the garden now and
-        then. Every wonder you build stays in the garden too.
+        Finish a season with a deity to earn their season reward, and again to
+        make it grow. It works from then on, whichever deity you follow, and
+        they visit the garden now and then. Every wonder you build stays in the
+        garden too.
       </p>
       {count > 0 && (
         <p data-testid="season-income">
@@ -37,7 +39,8 @@ const SeasonRecord = () => {
         {DEITY_IDS.map((id) => {
           const { name, wonder } = DEITIES[id];
           const built = wondersBuilt.includes(id);
-          const earned = blessings.includes(id);
+          const times = seasonsWith(state, id);
+          const earned = times > 0;
           return (
             <li
               key={id}
@@ -53,14 +56,22 @@ const SeasonRecord = () => {
                 <div>
                   <strong>{name}</strong>
                   <div className={earned ? 'gift-got' : 'muted'}>
-                    {earned ? '✓ Yours forever' : 'Not earned yet'}
+                    {earned
+                      ? `✓ Yours forever · Level ${times}`
+                      : 'Not earned yet'}
                   </div>
                 </div>
               </div>
               <p>
                 <strong>Season reward:</strong>{' '}
-                {SEASON_BLESSINGS[id].description}
+                {seasonReward(id, Math.max(1, times)).description}
               </p>
+              {earned && (
+                <p className="muted" data-testid={`season-next-${id}`}>
+                  <strong>Level {times + 1}:</strong>{' '}
+                  {seasonReward(id, times + 1).description}
+                </p>
+              )}
               <small className="hint">
                 {wonder}: {built ? 'built' : 'not built yet'}
               </small>
