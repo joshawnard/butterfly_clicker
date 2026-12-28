@@ -35,8 +35,7 @@ const Visit = ({ deity, since }: DeityVisit) => {
       <span className="fairy-tip deity-tip" id="deity-visit-tip" role="tooltip">
         <strong>{name} has come to visit</strong>
         <span>
-          Their lasting blessing is always with you:{' '}
-          {SEASON_BLESSINGS[deity].description}
+          Season reward, kept forever: {SEASON_BLESSINGS[deity].description}
         </span>
       </span>
     </>

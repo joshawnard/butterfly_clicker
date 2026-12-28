@@ -106,7 +106,6 @@ const Plot = ({ plot }: { plot: PlotId }) => {
             <PlantSprite id={plot} pixel={PLANT_PIXEL} />
           </span>
           <h3>{host}</h3>
-          <span className={`band-badge band-${def.band}`}>{band.rarity}</span>
         </div>
       </div>
 
@@ -154,14 +153,19 @@ const Plot = ({ plot }: { plot: PlotId }) => {
         <span className="plot-name-sprite">
           <ButterflySprite id={plot} pixel={PLANT_PIXEL} animate />
         </span>
-        <span>{def.butterfly}</span>
-        <span
-          className="species-rate"
-          data-testid={`hatching-${plot}`}
-          title="Butterflies emerging from this plot's chrysalises each second"
-        >
-          {formatSmallRate(butterflyRate(state, plot), numberFormat)}/s
-        </span>
+        <div className="plot-butterfly">
+          <div>{def.butterfly}</div>
+          <div className="plot-butterfly-row">
+            <span className={`band-badge band-${def.band}`}>{band.rarity}</span>
+            <span
+              className="species-rate"
+              data-testid={`hatching-${plot}`}
+              title="Butterflies emerging from this plot's chrysalises each second"
+            >
+              {formatSmallRate(butterflyRate(state, plot), numberFormat)}/s
+            </span>
+          </div>
+        </div>
       </div>
       {maxed && (
         <p className="hint plot-hint">Full: plant more {host} for more.</p>

@@ -40,7 +40,7 @@ const GardenDeity = () => {
         <strong>
           {name}, {title}
         </strong>
-        <span>{DEITY_KINDS[deity].blessing}</span>
+        <span>While you follow: {DEITY_KINDS[deity].blessing}</span>
         {active ? (
           <span>
             <strong>{event.label}</strong> · {formatDuration(active.remaining)}{' '}

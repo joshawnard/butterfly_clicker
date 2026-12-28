@@ -99,6 +99,10 @@ describe('the Wild meadow look', () => {
     });
     const close = screen.getByTestId('tended-plot');
     expect(close).toHaveTextContent('White clover');
+    // How rare it is belongs to the butterfly, not the plant.
+    expect(screen.getByTestId('tended-butterfly')).toHaveTextContent(
+      /Clouded Sulphur.*Common/
+    );
     await user.click(screen.getByTestId('plant-clover-seeds'));
     expect(screen.getByTestId('plants-clover')).toHaveTextContent('4 plants');
 

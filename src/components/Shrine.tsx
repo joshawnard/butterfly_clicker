@@ -114,14 +114,15 @@ const ConfirmButton = ({
 };
 
 const DeityChoice = () => {
-  const { dispatch } = useGame();
+  const { state, dispatch } = useGame();
   return (
     <section className="card shrine" data-testid="shrine-choose">
       <h2 className="card-title">🛕 Choose a deity</h2>
       <p className="hint">
-        Follow one deity: a blessing while you follow them, and a wonder your
-        gnomes can build for a very strong gift. You can renounce later, but it
-        costs dearly and loses the wonder&apos;s gift.
+        Follow one deity for a bonus while you follow them, and a wonder your
+        gnomes can build for a much stronger gift. Finish a season with them for
+        a reward you keep forever. All three add up. You can renounce later, but
+        it costs dearly and loses the first two.
       </p>
       <div className="deity-grid">
         {DEITY_IDS.map((id) => {
@@ -145,14 +146,22 @@ const DeityChoice = () => {
               </div>
               <p className="deity-lore">{deity.lore}</p>
               <p>
-                <strong>Blessing:</strong> {kind.blessing}
+                <strong>While you follow:</strong> {kind.blessing}
               </p>
               <p>
                 <strong>Event:</strong> <DeityEvent deity={id} />
               </p>
               <p>
-                <strong>Wonder:</strong> {deity.wonder}, then the{' '}
-                <em>{deity.gift}</em>: {kind.gift}
+                <strong>Wonder&apos;s gift:</strong> {kind.gift} Build the{' '}
+                {deity.wonder} for the <em>{deity.gift}</em>, yours for this
+                season.
+              </p>
+              <p>
+                <strong>Season reward, kept forever:</strong>{' '}
+                {SEASON_BLESSINGS[id].description}
+                {state.seasons.blessings.includes(id) && (
+                  <span className="gift-got"> ✓ Yours</span>
+                )}
               </p>
               <ConfirmButton
                 className="btn-small"
@@ -347,7 +356,7 @@ const Devotion = ({ deity }: { deity: DeityId }) => {
   );
 };
 
-/** Starting the garden again, for a blessing that lasts. */
+/** Starting the garden again, for a reward that lasts. */
 const NewSeason = ({ deity }: { deity: DeityId }) => {
   const { state, dispatch } = useGame();
   const { count, blessings } = state.seasons;
@@ -384,8 +393,8 @@ const NewSeason = ({ deity }: { deity: DeityId }) => {
         <dd>
           Garden income +{SEASON.gardenIncome * 100}% each season
           {blessings.includes(deity)
-            ? `. You already have ${name}'s lasting blessing; finish a season with another deity for theirs.`
-            : `, and ${name}'s lasting blessing: ${SEASON_BLESSINGS[deity].description}`}
+            ? `. You already have ${name}'s season reward; finish a season with another deity for theirs.`
+            : `, and ${name}'s season reward: ${SEASON_BLESSINGS[deity].description}`}
         </dd>
         <dt>You keep</dt>
         <dd>
@@ -439,7 +448,7 @@ const Shrine = () => {
             </h2>
             <p className="deity-lore">{def.lore}</p>
             <p data-testid="blessing">
-              <strong>Blessing:</strong> {DEITY_KINDS[deity].blessing}
+              <strong>While you follow:</strong> {DEITY_KINDS[deity].blessing}
             </p>
             <p data-testid="deity-event">
               <strong>Event:</strong> <DeityEvent deity={deity} />
@@ -455,14 +464,14 @@ const Shrine = () => {
         <ConfirmButton
           className="btn-small btn-ghost"
           label={`Renounce ${def.name}`}
-          confirmLabel="Renounce: lose the blessing, devotion and the wonder's gift"
+          confirmLabel="Renounce: lose their bonus, devotion and the wonder's gift"
           disabled={!canAfford(state, cost)}
           onConfirm={() => dispatch({ type: 'RENOUNCE_DEITY' })}
           testId="renounce-deity"
         />{' '}
         <CostLabel cost={cost} chips />
         <small className="hint renounce-note">
-          Renouncing loses the blessing, your devotion and its upgrades, and the
+          Renouncing loses their bonus, your devotion and its upgrades, and the
           wonder&apos;s gift. A finished wonder stays in the garden, but its
           gift means building it again. Materials and offerings are not
           returned.
