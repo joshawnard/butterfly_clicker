@@ -1,165 +1,238 @@
-// The Flower Garden's chrysalis tree: its shape, where chrysalises hang on
-// it, and the way a caterpillar takes to get there. All in the tree's own
-// pixels; components/ChrysalisTree.tsx draws it.
+// The Flower Garden's chrysalis tree: an oak at the left of the garden, whose
+// one long bough reaches over it. Here are its shape, where chrysalises hang,
+// and the way a caterpillar takes to get there, all in the tree's own pixels.
+// components/ChrysalisTree.tsx draws it.
 
 import { CHRYSALIS, PLOT_IDS, PlotId } from './config';
 
-interface Bough {
-  /** Height where it leaves the trunk, and at its tip. */
+export type TreeStage = 1 | 2 | 3;
+
+/** A thin branch that runs along under the bough. */
+export interface Twig {
+  /** Where it leaves the bough, or the trunk, and where it ends. */
   from: number;
   to: number;
-  /** How far it reaches, each side. */
-  reach: number;
-  /** Chrysalises along each side. */
+  /** How far under the bough it runs. */
+  drop: number;
+  /** Grows from the trunk itself, rather than the bough. */
+  low: boolean;
   hangs: number;
 }
 
 export interface TreeShape {
+  stage: TreeStage;
   width: number;
   height: number;
-  /** Where the trunk meets the grass, and where its top is lost in leaves. */
+  /** Where the trunk meets the grass. */
   ground: number;
-  top: number;
-  /** Half the trunk's width, at its middle. */
+  /** The middle of the trunk, and half its width. */
   trunk: number;
-  /** Size of a clump of leaves. */
-  leaf: number;
-  /** How far away caterpillars set out from. */
-  run: number;
-  /** Lowest first, and longest. */
-  boughs: Bough[];
+  half: number;
+  /** Where the bough ends; past the picture's edge once it's grown. */
+  reach: number;
+  /** Branches under the bough, for chrysalises it hasn't room for. */
+  twigs: Twig[];
+  /** How many chrysalises there's room for. */
+  hangs: number;
+  /** The hollow in the trunk where a squirrel lives. */
+  hollow: { x: number; y: number; rx: number; ry: number };
 }
 
-const bough = (
-  from: number,
-  to: number,
-  reach: number,
-  hangs: number
-): Bough => ({ from, to, reach, hangs });
+/** Narrower than this, the trunk stands at the very edge, as on phones. */
+const NARROW = 280;
+const CLOSE_TRUNK = 11;
+const TRUNK = 50;
 
-const YOUNG: TreeShape = {
-  width: 130,
-  height: 62,
-  ground: 58,
-  top: 12,
-  trunk: 3,
-  leaf: 5,
-  run: 40,
-  boughs: [bough(41, 32, 48, 6)],
+const STAGES: Record<
+  TreeStage,
+  { half: number; reach: number; plots: number }
+> = {
+  1: { half: 7, reach: 0.56, plots: 4 },
+  2: { half: 9, reach: 0.8, plots: 10 },
+  3: { half: 11, reach: 1.1, plots: PLOT_IDS.length },
 };
 
-const GROWING: TreeShape = {
-  width: 184,
-  height: 82,
-  ground: 78,
-  top: 12,
-  trunk: 4,
-  leaf: 5,
-  run: 56,
-  boughs: [bough(58, 47, 76, 9), bough(37, 28, 54, 7)],
-};
+/** The bough grows longer as plots open, so every plot has its places. */
+export const treeStage = (plots: number): TreeStage =>
+  plots <= STAGES[1].plots ? 1 : plots <= STAGES[2].plots ? 2 : 3;
 
-const GRAND: TreeShape = {
-  width: 250,
-  height: 100,
-  ground: 96,
-  top: 14,
-  trunk: 6,
-  leaf: 6,
-  run: 80,
-  boughs: [bough(74, 63, 114, 13), bough(54, 43, 90, 10), bough(34, 25, 62, 7)],
-};
-
-/** The grand tree with its boughs drawn in, for phones. */
-const GRAND_NARROW: TreeShape = {
-  ...GRAND,
-  width: 196,
-  trunk: 5,
-  run: 60,
-  boughs: [bough(74, 63, 86, 12), bough(54, 43, 73, 10), bough(34, 25, 58, 8)],
-};
-
-export const TREE_SHAPES = [YOUNG, GROWING, GRAND, GRAND_NARROW];
-
-/** The tree puts out new boughs as plots open, so every plot has its spots. */
-export const treeStage = (plots: number): 1 | 2 | 3 =>
-  plots <= 4 ? 1 : plots <= 10 ? 2 : 3;
-
-export const treeShape = (plots: number, narrow: boolean): TreeShape => {
+/** A tree to fit a garden of this size. */
+export const treeShape = (
+  plots: number,
+  width: number,
+  height: number
+): TreeShape => {
   const stage = treeStage(plots);
-  if (stage === 3) return narrow ? GRAND_NARROW : GRAND;
-  return stage === 2 ? GROWING : YOUNG;
+  const narrow = width < NARROW;
+  const { half: full, reach, plots: room } = STAGES[stage];
+  const half = narrow ? Math.round(full * 0.8) : full;
+  const trunk = narrow ? CLOSE_TRUNK : TRUNK;
+  // Room below for its roots, and their shade on the grass in front.
+  const ground = height - 7;
+  const fork = FORK_Y;
+  const tree: TreeShape = {
+    stage,
+    width,
+    height,
+    ground,
+    trunk,
+    half,
+    reach: Math.round(width * (narrow ? Math.max(0.9, reach) : reach)),
+    twigs: [],
+    hangs: room * CHRYSALIS.maxReady,
+    hollow: {
+      x: trunk + Math.round(half * 0.15),
+      y: Math.round(fork + (ground - fork) * 0.5),
+      rx: Math.max(3, Math.round(half * 0.42)),
+      ry: Math.max(4, Math.round(half * 0.52)),
+    },
+  };
+  tree.twigs = twigsFor(tree, narrow);
+  return tree;
 };
 
-/** The right-hand boughs leave the trunk this much higher than the left. */
-const STAGGER = 4;
+/** Where the bough leaves the trunk, and how high it runs after that. */
+const FORK_Y = 46;
+const BOUGH_Y = 18;
 
-/**
- * How high a bough is, `u` of the way along it. It climbs steeply out of the
- * trunk, levels off, and wanders a little, as an oak's do.
- */
-export const boughY = (tree: TreeShape, b: number, side: -1 | 1, u: number) => {
-  const { from, to } = tree.boughs[b];
-  const climb = 1 - (1 - u) ** 2.6;
-  const bend = Math.sin(u * 7.5 + b * 1.9 + side) * 1.5 * Math.min(1, u * 4);
-  return from + (to - from) * climb + bend - (side > 0 ? STAGGER : 0);
+/** How high the middle of the bough is at `x`: it climbs out of the trunk,
+ *  levels off, and wanders a little, as an oak's do. */
+export const boughY = (tree: TreeShape, x: number): number => {
+  const out = Math.max(0, x - tree.trunk);
+  return (
+    BOUGH_Y +
+    (FORK_Y - BOUGH_Y) * Math.exp(-out / 24) +
+    (Math.sin(out / 57) * 2.4 + Math.sin(out / 22) * 1.1) *
+      Math.min(1, out / 40)
+  );
 };
 
-export const middle = (tree: TreeShape) => Math.round(tree.width / 2);
+export const boughThick = (tree: TreeShape, x: number): number => {
+  const u = Math.max(0, x - tree.trunk) / (tree.reach - tree.trunk);
+  const size = tree.half / 11;
+  return size * (3 + 6 * (1 - Math.min(1, u)) + 8 * Math.exp(-u * 14));
+};
+
+/** The trunk leans a little on its way up. */
+export const trunkX = (tree: TreeShape, y: number): number =>
+  tree.trunk + Math.sin(y * 0.035 + 1) * tree.half * 0.22;
+
+/** Bare lengths of the bough, where birds like to land. */
+export const perches = (tree: TreeShape): { x: number; y: number }[] => {
+  const from = tree.trunk + tree.half + 14;
+  const to = Math.min(tree.reach, tree.width) - 14;
+  return (tree.stage === 1 ? [0.35, 0.8] : [0.15, 0.37, 0.59, 0.8]).map((u) => {
+    const x = Math.round(from + (to - from) * u);
+    return { x, y: boughY(tree, x) - boughThick(tree, x) / 2 };
+  });
+};
 
 export interface Spot {
-  bough: number;
-  side: -1 | 1;
   x: number;
-  /** Where the silk is fastened. */
+  /** The underside of the wood, where its pad of silk is. */
   y: number;
+  /** Which twig it hangs from, or null for the bough itself. */
+  twig: Twig | null;
+  /** Which way its butterfly leaves. */
+  side: -1 | 1;
 }
 
-const spotCache = new Map<TreeShape, Spot[]>();
+/** Room a chrysalis needs beside the next, and between one branch and the
+ *  one below it. */
+const APART = 9.5;
+const CLOSE_APART = 7.6;
+const TIER = 14;
+/** How far a twig takes to come down from the bough. */
+const BEND = 24;
+/** The most that share one twig. */
+const TWIG_HANGS = 6;
 
-/** Every place to hang, lowest boughs first, side by side. */
+const firstPlace = (tree: TreeShape) => tree.trunk + tree.half + 13;
+const lastPlace = (tree: TreeShape) => Math.min(tree.reach, tree.width) - 8;
+const roomOn = (tree: TreeShape, apart: number) =>
+  Math.floor((lastPlace(tree) - firstPlace(tree)) / apart) + 1;
+
+/** Branches for whatever the bough hasn't room for: twigs spread along it, or
+ *  low limbs from the trunk where there's no width to spare. */
+const twigsFor = (tree: TreeShape, narrow: boolean): Twig[] => {
+  const room = roomOn(tree, narrow ? CLOSE_APART : APART);
+  const over = Math.max(0, tree.hangs - room);
+  const count = Math.ceil(over / TWIG_HANGS);
+  const span = lastPlace(tree) - firstPlace(tree);
+  if (narrow || count * (BEND + 8 + TWIG_HANGS * APART) > span)
+    return Array.from({ length: Math.ceil(over / room) }, (_, i) => ({
+      from: tree.trunk,
+      to: lastPlace(tree) + 4,
+      drop: (i + 1) * TIER,
+      low: true,
+      hangs: Math.min(room, over - i * room),
+    }));
+  return Array.from({ length: count }, (_, i) => {
+    const hangs = Math.floor((over + i) / count);
+    const from = firstPlace(tree) + ((i + 0.12) * span) / count;
+    return {
+      from,
+      to: from + BEND + hangs * APART,
+      drop: TIER,
+      low: false,
+      hangs,
+    };
+  });
+};
+
+/** The middle of a twig at `x`: down from the bough, then along under it. */
+export const twigY = (tree: TreeShape, twig: Twig, x: number): number => {
+  const under = boughY(tree, x) + boughThick(tree, x) / 2 + twig.drop;
+  if (twig.low) return under;
+  const u = Math.min(1, Math.max(0, (x - twig.from) / BEND));
+  return boughY(tree, x) + (under - boughY(tree, x)) * u * u * (3 - 2 * u);
+};
+export const twigThick = (twig: Twig, x: number): number =>
+  3.4 - 1.8 * Math.min(1, Math.max(0, (x - twig.from) / (twig.to - twig.from)));
+
+const spotCache = new WeakMap<TreeShape, Spot[]>();
+
+/** Every place to hang: along the bough from the trunk outwards, then along
+ *  each twig. */
 export const treeSpots = (tree: TreeShape): Spot[] => {
   let spots = spotCache.get(tree);
   if (!spots) {
-    spots = tree.boughs.flatMap(({ reach, hangs }, b) =>
-      ([-1, 1] as const).flatMap((side) =>
-        Array.from({ length: hangs }, (_, n) => {
-          const first = tree.trunk + 6;
-          const along = first + (n * (reach - first - 1)) / (hangs - 1);
-          const u = along / reach;
-          return {
-            bough: b,
-            side,
-            x: middle(tree) + side * along,
-            y: boughY(tree, b, side, u) + 1 + (1 - u) * 1.5,
-          };
-        })
-      )
-    );
+    const row = (n: number, from: number, to: number, twig: Twig | null) =>
+      Array.from({ length: n }, (_, i): Spot => {
+        const x = from + (i * (to - from)) / Math.max(1, n - 1);
+        const y = twig
+          ? twigY(tree, twig, x) + twigThick(twig, x) / 2
+          : boughY(tree, x) + boughThick(tree, x) / 2;
+        return { x, y, twig, side: i % 2 ? 1 : -1 };
+      });
+    const onTwigs = tree.twigs.reduce((n, t) => n + t.hangs, 0);
+    const first = firstPlace(tree);
+    const last = lastPlace(tree);
+    spots = [
+      ...row(tree.hangs - onTwigs, first, last, null),
+      ...tree.twigs.flatMap((t) =>
+        t.low
+          ? row(t.hangs, first, last, t)
+          : row(t.hangs, t.from + BEND, t.to - 4, t)
+      ),
+    ];
     spotCache.set(tree, spots);
   }
   return spots;
 };
 
-const placeCache = new Map<TreeShape, Map<PlotId, Spot[]>>();
-
 /** Each plot's own places on the tree, kept together. */
 export const plotPlaces = (tree: TreeShape): ReadonlyMap<PlotId, Spot[]> => {
-  let places = placeCache.get(tree);
-  if (!places) {
-    const spots = treeSpots(tree);
-    const each = CHRYSALIS.maxReady;
-    places = new Map(
-      PLOT_IDS.map((id, i) => [id, spots.slice(i * each, (i + 1) * each)])
-    );
-    placeCache.set(tree, places);
-  }
-  return places;
+  const spots = treeSpots(tree);
+  const each = CHRYSALIS.maxReady;
+  return new Map(
+    PLOT_IDS.map((id, i) => [id, spots.slice(i * each, (i + 1) * each)])
+  );
 };
 
 /** How far through its 45 seconds a caterpillar reaches each stage. */
 export const STAGE = {
-  /** On the bough, and hanging head down. */
+  /** On the bough, and letting itself down on silk. */
   hang: 0.36,
   /** Shedding its skin. */
   pupate: 0.44,
@@ -178,7 +251,8 @@ export interface Step {
 
 /**
  * Where a caterpillar is on its way to a spot, `q` from 0 to 1: across the
- * grass, up the trunk, then out along the bough.
+ * grass, up the trunk beside the hollow, then out along the bough and its
+ * twig.
  */
 export const crawl = (
   tree: TreeShape,
@@ -186,41 +260,43 @@ export const crawl = (
   q: number,
   seed: number
 ): Step => {
-  const from = seed % 2 ? 1 : -1;
-  const across = tree.run + (seed % 20);
-  const fork = boughY(tree, spot.bough, spot.side, 0);
+  // From either side, if there's grass on both.
+  const from = seed % 2 && tree.trunk > 30 ? -1 : 1;
+  const across = 34 + (seed % 14);
+  const lane = -tree.half * 0.65 + (seed % 3);
+  const { twig } = spot;
+  /** The top of whatever it walks along. */
+  const top = (x: number) =>
+    twig && x > twig.from
+      ? twigY(tree, twig, x) - twigThick(twig, x) / 2
+      : boughY(tree, x) - boughThick(tree, x) / 2;
+  const fork = top(tree.trunk + (twig?.low ? 1 : 0));
   const up = tree.ground - fork;
-  const out = Math.abs(spot.x - middle(tree));
+  const start = trunkX(tree, fork) + lane;
   const inch = Math.abs(Math.sin(q * 60));
-  let gone = Math.min(1, Math.max(0, q)) * (across + up + out);
+  let gone = Math.min(1, Math.max(0, q)) * (across + up + spot.x - start);
   if (gone < across)
     return {
-      x: middle(tree) + from * (across - gone),
+      x: trunkX(tree, tree.ground) + lane + from * (across - gone),
       y: tree.ground - inch,
       rotate: 0,
       face: from === 1 ? -1 : 1,
     };
   gone -= across;
-  if (gone < up)
+  if (gone < up) {
+    const y = tree.ground - gone;
     return {
-      x: middle(tree) + (seed % (tree.trunk * 2 - 1)) - tree.trunk + 1,
-      y: tree.ground - gone - inch,
+      x: trunkX(tree, y) + lane,
+      y: y - inch,
       rotate: -Math.PI / 2,
       face: 1,
     };
-  gone -= up;
+  }
+  const x = start + gone - up;
   return {
-    x: middle(tree) + spot.side * gone,
-    y:
-      boughY(
-        tree,
-        spot.bough,
-        spot.side,
-        gone / tree.boughs[spot.bough].reach
-      ) -
-      4 -
-      inch / 2,
+    x,
+    y: top(x) - 2 - inch / 2,
     rotate: 0,
-    face: spot.side,
+    face: 1,
   };
 };

@@ -1,9 +1,17 @@
-// Paints the chrysalis tree: a white oak, with a pale, mossy trunk, long
-// limbs that climb out of its sides, and lobed leaves lying over one another.
-// Everything is lit from the upper left. The gaps between the boughs are left
-// open, so the garden shows through.
+// Paints the chrysalis tree: a white oak with a pale, mossy trunk, a hollow
+// in it, and a long bough under lobed leaves lying over one another. Leaves
+// grow only along its limbs, so the trunk stays bare. The light can come from
+// anywhere across the sky, and changes only the shading, never the shape.
 
-import { TreeShape, boughY, middle } from './chrysalisTree';
+import {
+  TreeShape,
+  boughThick,
+  boughY,
+  perches,
+  trunkX,
+  twigThick,
+  twigY,
+} from './chrysalisTree';
 import type { Picture } from './shading';
 
 type Rgb = [number, number, number];
@@ -24,7 +32,68 @@ const BARK = ramp(
   '#cfbd9e',
   '#e4d7b8'
 );
+/** The same wood where it's warmer, cooler, or silvered with age. */
+const BARKS = [
+  BARK,
+  ramp(
+    '#4a2f3a',
+    '#6b4540',
+    '#8d6248',
+    '#ad8054',
+    '#c99f6c',
+    '#e0c08c',
+    '#f0dbb0'
+  ),
+  ramp(
+    '#363550',
+    '#4d4b66',
+    '#696678',
+    '#868289',
+    '#a5a19f',
+    '#c5c1b6',
+    '#dedacb'
+  ),
+  ramp(
+    '#3a3a3c',
+    '#524f46',
+    '#6f6b54',
+    '#8e8866',
+    '#aca67e',
+    '#c9c39a',
+    '#dfdab6'
+  ),
+];
+/** Red, green and blue to add here and there: ochre, rose, lilac, olive, teal
+ *  and peach, with some left plain. */
+const BARK_TOUCHES: Rgb[] = [
+  [0, 0, 0],
+  [18, 5, -16],
+  [16, -8, 0],
+  [-4, -7, 18],
+  [-10, 7, -12],
+  [-15, 4, 10],
+  [22, 8, -4],
+];
+/** Yellow, blue-green, olive, mint, and now and then a rusty one. */
+const LEAF_TOUCHES: Rgb[] = [
+  [0, 0, 0],
+  [24, 12, -14],
+  [-16, 0, 22],
+  [12, -8, -10],
+  [-6, 14, 10],
+  [-10, -8, 14],
+  [30, -4, -6],
+];
+/** Pale scabs of lichen. */
+const LICHEN = ramp('#5f7f78', '#83a596', '#a9c7ae', '#cfe0c2');
+/** Inside the hollow. */
+const DARK = ramp('#1f1728', '#2f2338', '#463248');
 const MOSS = ramp('#3d4a3c', '#56683f', '#748a48', '#96a95a', '#b9c878');
+/** The same, yellower and drier. */
+const MOSSES = [
+  MOSS,
+  ramp('#4a4a34', '#6a6a3a', '#8f8c44', '#b3ab58', '#d2c97c'),
+];
 const LEAVES = [
   ramp(
     '#1f4650',
@@ -55,6 +124,26 @@ const LEAVES = [
     '#ecdf8c'
   ),
 ];
+LEAVES.push(
+  ramp(
+    '#1d3f63',
+    '#1f5f74',
+    '#2c8078',
+    '#46a07a',
+    '#74bd7c',
+    '#a8d688',
+    '#dceba4'
+  ),
+  ramp(
+    '#4a3350',
+    '#5c5442',
+    '#6f7a3c',
+    '#8da044',
+    '#b0be50',
+    '#d3d566',
+    '#f0e896'
+  )
+);
 /** Leaves on the turn. */
 const TURNING = ramp('#7f7436', '#a18f3e', '#c2ab4b', '#dcc763', '#efe293');
 /** Specks that caught the light. */
@@ -70,15 +159,13 @@ const OAK_LEAVES = [
   ['.#.#..', '######', '|||||#', '.#####', '..#.#.'],
 ].flatMap((rows) => [rows, rows.map((row) => [...row].reverse().join(''))]);
 
-const pictures = new Map<TreeShape, Picture>();
-
-/** The tree itself. Painted once for each shape. */
-export const treePicture = (tree: TreeShape): Picture => {
-  const cached = pictures.get(tree);
-  if (cached) return cached;
-  const { width, height, ground, top, trunk, leaf } = tree;
+/**
+ * The tree itself, with the sun or moon anywhere from 1, low on the left,
+ * through 0, overhead, to -1, low on the right.
+ */
+export const treePicture = (tree: TreeShape, sun = 1): Picture => {
+  const { width, height, ground, trunk, half } = tree;
   const data = new Uint8ClampedArray(width * height * 4);
-  const mid = middle(tree);
   let seed = 11;
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 
@@ -88,12 +175,39 @@ export const treePicture = (tree: TreeShape): Picture => {
     if (px < 0 || py < 0 || px >= width || py >= height) return;
     data.set([r, g, b, 255], (py * width + px) * 4);
   };
-  const dot = (x: number, y: number, colours: Rgb[], light: number) =>
-    put(
-      x,
-      y,
-      colours[Math.max(0, Math.min(colours.length - 1, Math.round(light)))]
+  /** Steady noise from 0 to 1 for a place, the same whatever the light. */
+  const speck = (x: number, y: number, salt: number) => {
+    const n = Math.sin(x * 127.1 + y * 311.7 + salt * 74.7) * 43758.5453;
+    return n - Math.floor(n);
+  };
+  /** Touches of colour fall in little clusters: long ones up the trunk, wide
+   *  ones along a limb, and round ones in the leaves. */
+  let grain: [number, number] = [2, 2];
+  let touches = LEAF_TOUCHES;
+  /** A shade from a ramp, or partway to the next, leaning a little warmer,
+   *  cooler or greener from one cluster to the next. */
+  const dot = (x: number, y: number, colours: Rgb[], light: number) => {
+    const px = Math.round(x);
+    const py = Math.round(y);
+    const cx = Math.floor((px + py * 0.35) / grain[0]);
+    const cy = Math.floor((py + (cx % 3)) / grain[1]);
+    const most = colours.length - 1;
+    const at = Math.max(
+      0,
+      Math.min(most, light + (speck(px, py, 1) - 0.5) * 0.9)
     );
+    const step = Math.min(most - 1, Math.floor(at));
+    // Halves, not a smooth blend, so it still looks picked from a palette.
+    const part = Math.round((at - step) * 2) / 2;
+    const touch = touches[Math.floor(speck(cx, cy, 2) * touches.length)];
+    const much = 0.55 + speck(cx, cy, 3) * 0.75;
+    const [a, b] = [colours[step], colours[step + 1]];
+    put(
+      px,
+      py,
+      a.map((c, i) => c + (b[i] - c) * part + touch[i] * much) as Rgb
+    );
+  };
 
   /** A rounded mass of leaves, each leaf a dab two or three pixels long. */
   const clump = (
@@ -103,6 +217,8 @@ export const treePicture = (tree: TreeShape): Picture => {
     colours: Rgb[],
     { lift = 0, sparks = 0 } = {}
   ) => {
+    grain = [2, 2];
+    touches = LEAF_TOUCHES;
     const wide = r * 1.55;
     const most = colours.length - 1;
     const dabs = Math.round(r * r * 3.6);
@@ -113,34 +229,52 @@ export const treePicture = (tree: TreeShape): Picture => {
       const edge = 0.86 + rnd() * 0.2;
       const px = x + across * wide * edge;
       const py = y + down * r * edge;
-      const light =
-        most * (0.5 - down * 0.38 - across * 0.2) + (rnd() - 0.5) * 1.5 + lift;
-      const spark = rnd() < sparks && light > most * 0.45;
-      const tone = spark
-        ? SPARKS[Math.floor(rnd() * SPARKS.length)]
-        : colours[Math.max(0, Math.min(most, Math.round(light)))];
-      put(px, py, tone);
-      if (spark) continue;
+      const plain =
+        most * (0.5 - down * 0.38 + Math.max(0, down - 0.72) * 0.9) +
+        (rnd() - 0.5) * 1.5 +
+        lift;
+      const light = plain - most * across * 0.24 * sun;
+      // Whatever the light, the same leaves fall in the same places.
+      const spark = rnd() < sparks && plain > most * 0.45;
+      if (spark) {
+        put(px, py, SPARKS[Math.floor(rnd() * SPARKS.length)]);
+        continue;
+      }
+      dot(px, py, colours, light);
       const lean = rnd() < 0.5 ? 1 : -1;
-      put(px + 1, py, tone);
+      dot(px + 1, py, colours, light);
       dot(px + lean, py + 1, colours, light - 1);
       if (rnd() < 0.5) dot(px, py - 1, colours, light + 0.8);
     }
   };
+
+  /** Which way small shadows fall. */
+  const away = Math.abs(sun) < 0.3 ? 0 : Math.sign(sun);
 
   /** One oak leaf, with its own shadow so it stands off the ones behind. */
   const oakLeaf = (x: number, y: number, colours: Rgb[], light: number) => {
     const rows = OAK_LEAVES[Math.floor(rnd() * OAK_LEAVES.length)];
     const left = x - rows[0].length / 2;
     const up = y - rows.length / 2;
+    // Now and then a leaf is a shade bluer or yellower than its clump.
+    const tint =
+      rnd() < 0.3 ? LEAVES[Math.floor(rnd() * LEAVES.length)] : colours;
     const each = (draw: (px: number, py: number, rib: boolean) => void) =>
       rows.forEach((row, j) =>
         [...row].forEach((ch, i) => {
           if (ch !== '.') draw(left + i, up + j, ch === '|');
         })
       );
-    each((px, py) => dot(px + 1, py + 1, colours, light - 2.6));
-    each((px, py, rib) => dot(px, py, colours, rib ? light + 0.9 : light));
+    each((px, py) => dot(px + away, py + 1, colours, light - 2.6));
+    each((px, py, rib) =>
+      dot(
+        px,
+        py,
+        colours === TURNING ? colours : tint,
+        // One half of a leaf always tilts more to the light.
+        light + (rib ? 0.9 : (px - x) * -0.14 * (sun || 0.5))
+      )
+    );
   };
 
   /** A clump with oak leaves lying over it and poking out at its edges. */
@@ -157,9 +291,9 @@ export const treePicture = (tree: TreeShape): Picture => {
     for (let i = 0; i < count; i++) {
       const down = 1 - ((i + 0.5) / count) * 2;
       const across = (rnd() * 2 - 1) * Math.sqrt(1 - down * down * 0.9);
-      const light =
-        most * (0.52 - down * 0.32 - across * 0.17) + (rnd() - 0.5) + lift;
-      const lit = rnd() < sparks && light > most * 0.45;
+      const plain = most * (0.52 - down * 0.32) + (rnd() - 0.5) + lift;
+      const light = plain - most * across * 0.21 * sun;
+      const lit = rnd() < sparks && plain > most * 0.45;
       oakLeaf(
         x + across * r * 1.5,
         y + down * r * 0.85,
@@ -169,6 +303,41 @@ export const treePicture = (tree: TreeShape): Picture => {
     }
   };
 
+  /**
+   * How light a round branch or trunk is, `v` across it from -1 to 1, with
+   * the light `toward` the -1 side by as much as 1, or the other by -1. It's
+   * brightest a little in from the lit edge and turns through a soft core
+   * shadow well short of the far one. Past the core the sky and grass throw
+   * light back. Both edges stay lighter than the core, or they'd look like
+   * drawn outlines; lit from straight ahead there's hardly a core at all.
+   */
+  const roundness = (v: number, toward: number) => {
+    const low = Math.abs(toward);
+    const x = toward < 0 ? -v : v;
+    const lit = 4.7 - (x + 0.4 * low) ** 2 * (1.3 + 1.1 * low);
+    const at = 0.72 - 0.24 * low;
+    const core = -1.5 * low * Math.exp(-(((x - at) / 0.27) ** 2));
+    const bounce = 2.3 * low * Math.max(0, (x - at - 0.1) / 0.42) ** 1.2;
+    return lit + core + bounce;
+  };
+  /** What's across a limb runs from top to bottom, and the sky is always
+   *  above it. */
+  const fromAbove = 0.9;
+  /** Which wood this is: broad patches that run with the grain. */
+  const barkAt = (along: number, across: number) => {
+    const n =
+      Math.sin(along * 0.083 + across * 0.9) +
+      Math.sin(along * 0.031 - across * 0.55 + 2) +
+      (rnd() - 0.5) * 1.5;
+    return n > 1.15
+      ? BARKS[1]
+      : n < -1.1
+        ? BARKS[2]
+        : n < -0.45
+          ? BARKS[3]
+          : BARK;
+  };
+
   /** A limb from one point to another, thinning as it goes. */
   const limb = (
     points: (u: number) => [number, number],
@@ -176,159 +345,155 @@ export const treePicture = (tree: TreeShape): Picture => {
     thick: (u: number) => number,
     shade = 0
   ) => {
+    grain = [3, 1];
+    touches = BARK_TOUCHES;
     for (let i = 0; i <= steps; i++) {
       const u = i / steps;
       const [x, y] = points(u);
       const t = thick(u);
       for (let j = 0; j < t; j++) {
-        const v = t <= 1 ? 0.4 : j / (t - 1);
-        const grain = Math.sin(i * 0.55 + j * 2.1) * 0.6;
-        const light = 5.2 - v * 4.2 + grain + (rnd() - 0.5) * 1.1 - shade;
-        // Moss grows along the top of the old wood near the trunk.
+        const v = t <= 1.5 ? -0.2 : (j / Math.ceil(t - 1)) * 2 - 1;
+        const grain = Math.sin(i * 0.55 + j * 2.1) * 0.5;
+        const light =
+          roundness(v, fromAbove) + grain + (rnd() - 0.5) * 0.9 - shade;
+        // Moss grows along the top of the old wood.
         const mossy = j === 0 && t > 2.5 && Math.sin(i * 0.31) > 0.1;
-        dot(x, y - t / 2 + j, mossy ? MOSS : BARK, mossy ? light - 1.6 : light);
+        const scab =
+          t > 5 &&
+          v < 0.2 &&
+          Math.sin(i * 0.17) * Math.sin(i * 0.41 + j) > 0.86;
+        if (mossy) dot(x, y - t / 2 + j, MOSS, light - 1.2);
+        else if (scab) dot(x, y - t / 2 + j, LICHEN, light - 2);
+        else dot(x, y - t / 2 + j, barkAt(i, j * 0.4), light);
       }
     }
   };
 
-  const widest = Math.max(...tree.boughs.map((b) => b.reach));
-  /** The top of the crown: a low, broad dome. */
-  const dome = (dx: number) =>
-    1 + (Math.abs(dx) / widest) ** 1.9 * (tree.boughs.at(-1)!.to + 1);
+  const size = half / 11;
+  const some = () => LEAVES[Math.floor(rnd() * LEAVES.length)];
 
-  // Limbs on the far side, climbing away from us.
-  for (const [lean, from, to] of [
-    [-0.42, 0.5, 0.12],
-    [0.34, 0.42, 0.06],
-    [-0.16, 0.3, 0.02],
+  // Limbs that climb out of view, each with leaves towards its end only.
+  for (const { side, from, to, out, thick } of [
+    { side: -1, from: 44, to: 9, out: 46, thick: 9 },
+    { side: 1, from: 25, to: 3, out: 40, thick: 6 },
   ]) {
-    const y0 = top + (ground - top) * from;
-    const y1 = top + (ground - top) * to;
+    const at = (u: number): [number, number] => [
+      trunk + side * u * out,
+      from + (to - from) * (1 - (1 - u) ** 1.7),
+    ];
+    limb(at, out * 1.8, (u) => size * thick * (1 - u * 0.6), 0.6);
+    for (let u = 0.55; u <= 1.05; u += 0.13) {
+      const [x, y] = at(Math.min(1, u));
+      const r = 4.5 + rnd() * 2.5;
+      oakClump(x + side * r, y - r * 0.5, r, some(), {
+        sparks: 0.05,
+        lift: -0.3,
+      });
+    }
+  }
+
+  // The bough, with twigs, then leaves in two rows along the top of it.
+  const long = tree.reach - trunk;
+  const bare = perches(tree).map((p) => p.x);
+  const leafy = (x: number, r: number) =>
+    x - r * 1.5 > trunk + half + 7 &&
+    bare.every((p) => Math.abs(p - x) > 8 + r * 1.2);
+  for (let x = trunk + half + 12; x < tree.reach - 4; x += 7 + rnd() * 6) {
+    const r = 5 + rnd() * 3.5;
+    if (!leafy(x, r)) continue;
+    const y = boughY(tree, x);
     limb(
-      (u) => [mid + lean * widest * u ** 1.2, y0 + (y1 - y0) * u],
-      Math.round(Math.abs(lean) * widest + (y0 - y1)),
-      (u) => 1 + trunk * 0.5 * (1 - u),
-      1.6
+      (u) => [x - 3 + u * 4, y - u * r],
+      r * 1.4,
+      () => 1.4,
+      0.8
     );
+    oakClump(x, y - r - 2 - rnd() * 3, r, some(), {
+      sparks: 0.05,
+      lift: -0.4,
+    });
   }
-
-  // The near limbs. The trunk is painted over where they begin, so they
-  // come out of its sides rather than across it.
-  tree.boughs.forEach(({ reach }, b) => {
-    for (const side of [-1, 1] as const) {
-      const at = (u: number): [number, number] => [
-        mid + side * u * reach,
-        boughY(tree, b, side, u),
-      ];
-      // Twigs reach up from it into the leaves.
-      for (let along = 0.24; along < 0.95; along += 0.14 + rnd() * 0.08) {
-        const [x0, y0] = at(along);
-        const up = leaf * (1.1 + rnd() * 0.5);
-        limb(
-          (u) => [x0 + side * u * up * 0.9, y0 - u * up],
-          Math.round(up * 1.4),
-          () => 1.4,
-          0.8
-        );
-      }
-      limb(at, reach * 1.4, (u) => 1.6 + trunk * 1.05 * (1 - u) ** 1.5);
-    }
+  limb(
+    (u) => [trunk + u * long, boughY(tree, trunk + u * long)],
+    long * 1.4,
+    (u) => boughThick(tree, trunk + u * long)
+  );
+  for (let x = trunk + half + 16; x < tree.reach; x += 14 + rnd() * 12) {
+    const r = 3.2 + rnd() * 2;
+    if (!leafy(x, r)) continue;
+    oakClump(x, boughY(tree, x) - r - 2, r, some(), { sparks: 0.06 });
+  }
+  // A last tuft to finish it, while its end is still in view.
+  oakClump(tree.reach + 1, boughY(tree, tree.reach) - 2, 6, some(), {
+    sparks: 0.05,
   });
 
-  // The trunk: broad roots, a slight waist, and thinner towards the crown.
-  for (let y = top + 2; y <= ground + 2; y++) {
-    const down = (y - top) / (ground - top);
-    const flare = Math.max(0, down - 0.8) / 0.2;
-    const half = trunk * (0.42 + down * 0.72) + flare ** 2.4 * trunk * 1.25;
-    const sway = Math.sin(y * 0.09) * trunk * 0.14;
-    // Roots part as they meet the grass.
-    for (let x = -half; x <= half; x++) {
-      const v = x / half;
-      if (y > ground && Math.sin(x * 1.1) < 0.1) continue;
-      const ridge = Math.sin(x * 1.75 + Math.sin(y * 0.16) * 1.6);
-      const crack = ridge < -0.72 && Math.sin(y * 0.5 + x) > -0.5;
-      const round = 4.3 - (v + 0.35) ** 2 * 3 - Math.max(0, v) * 0.9;
-      const light = round + ridge * 0.8 + (rnd() - 0.5) * 0.9;
+  // Twigs under it, each with a tuft at its end.
+  for (const twig of tree.twigs) {
+    const run = twig.to - twig.from;
+    limb(
+      (u) => [twig.from + u * run, twigY(tree, twig, twig.from + u * run)],
+      run * 1.4,
+      (u) => twigThick(twig, twig.from + u * run)
+    );
+    oakClump(twig.to + 1, twigY(tree, twig, twig.to) - 1, 3.6, some(), {
+      sparks: 0.05,
+    });
+  }
+
+  // The trunk, over the ends of its limbs, so they come out of its sides.
+  const fork = boughY(tree, trunk);
+  grain = [1.5, 3];
+  touches = BARK_TOUCHES;
+  for (let y = 0; y <= ground + 2; y++) {
+    const down = y / ground;
+    const flare = Math.max(0, down - 0.74) / 0.26;
+    const wide =
+      half * (0.82 + down * 0.28) +
+      flare ** 2.4 * half * 1.35 +
+      // It swells where the limbs join.
+      Math.exp(-(((y - fork) / 11) ** 2)) * size * 2.5;
+    const cx = trunkX(tree, y);
+    for (let x = -wide; x <= wide; x++) {
+      const v = x / wide;
+      // Roots part as they meet the grass.
+      if (y > ground && Math.sin(x * 0.9) < 0.1) continue;
+      const ridge = Math.sin(x * 1.3 + Math.sin(y * 0.11) * 1.8);
+      const crack = ridge < -0.74 && Math.sin(y * 0.4 + x) > -0.5;
+      // The leaves and the bough throw shade on it; the shade fades below.
+      const under =
+        1.3 * Math.exp(-y / 9) +
+        (v > -0.2 ? 0.9 * Math.exp(-(((y - fork - 13) / 6) ** 2)) : 0);
+      const light =
+        roundness(v, sun) +
+        ridge * 0.65 +
+        (rnd() - 0.5) * 0.8 -
+        (crack ? 1.4 : 0) -
+        under;
       const mossy =
-        (flare > 0.1 && v < 0.35 && rnd() < flare * 0.55) ||
-        (v < -0.45 && Math.sin(y * 0.33) > 0.55);
-      dot(
-        mid + x + sway,
-        y,
-        mossy ? MOSS : BARK,
-        (crack ? light - 1.8 : light) - (mossy ? 0.6 : 0)
-      );
-    }
-  }
-  // An old knot, as oaks have.
-  if (trunk > 4) {
-    const y = tree.boughs[0].from + (ground - tree.boughs[0].from) * 0.34;
-    for (const [dx, dy, l] of [
-      [-1, -1, 1],
-      [0, -1, 0],
-      [1, -1, 1],
-      [-2, 0, 2],
-      [-1, 0, 0],
-      [0, 0, 0],
-      [1, 0, 0],
-      [2, 0, 5],
-      [-1, 1, 4],
-      [0, 1, 5],
-      [1, 1, 5],
-    ])
-      dot(mid + 1 + dx, y + dy, BARK, l);
-  }
-
-  // Leaves on the near limbs, above where the chrysalises hang: uneven
-  // masses with a gap here and there, and a full one at each tip.
-  tree.boughs.forEach(({ reach }, b) => {
-    for (const side of [-1, 1] as const) {
-      let i = trunk * 2.8 + rnd() * leaf;
-      while (i < reach + 2) {
-        const u = Math.min(1, i / reach);
-        const tip = u > 0.88;
-        const r = leaf * (tip ? 1.02 : 0.5 + rnd() ** 1.4 * 0.75);
-        const colours = LEAVES[Math.floor(rnd() * 3)];
-        const x = mid + side * i;
-        const y = boughY(tree, b, side, u) - r - 1;
-        oakClump(x, y, r, colours, { sparks: 0.05, lift: -0.7 });
-        // A smaller tuft on its sunny shoulder.
-        if (rnd() < 0.7)
-          oakClump(x - r * 0.7, y - r * 0.55, r * 0.6, colours, {
-            sparks: 0.08,
-            lift: 0.5,
-          });
-        i += r * (1.15 + rnd() * 0.75) + (rnd() < 0.18 ? leaf * 0.9 : 0);
-      }
-    }
-  });
-  // The crown: big billows in shade behind, then bright ones in front.
-  for (const { across, drop, size, lift, gap } of [
-    { across: 0.92, drop: 6, size: 1.15, lift: -0.8, gap: 1.05 },
-    { across: 0.8, drop: 2, size: 1.05, lift: 0, gap: 1.15 },
-    { across: 0.66, drop: 8, size: 0.8, lift: 0.3, gap: 1.7 },
-  ]) {
-    const span = tree.boughs.at(-1)!.reach * across;
-    for (let dx = -span; dx <= span; dx += leaf * gap * (0.7 + rnd() * 0.6)) {
-      const r = leaf * size * (0.75 + rnd() * 0.5);
-      // Never below the top bough, where chrysalises hang.
-      const floor = boughY(
-        tree,
-        tree.boughs.length - 1,
-        dx < 0 ? -1 : 1,
-        Math.min(1, Math.abs(dx) / tree.boughs.at(-1)!.reach)
-      );
-      oakClump(
-        mid + dx,
-        Math.min(floor - r - 1, dome(dx) + leaf + drop * (0.6 + rnd() * 0.6)),
-        r,
-        LEAVES[Math.floor(rnd() * 3)],
-        { sparks: 0.05, lift }
-      );
+        (flare > 0.1 && v < 0.35 && rnd() < flare * 0.5) ||
+        // Ragged patches down one side, with bark showing through.
+        Math.sin(y * 0.21) - (v + 0.75) * 1.6 + (rnd() - 0.5) * 1.1 > 0.6;
+      const scab =
+        v < 0.4 &&
+        Math.sin(y * 0.23 + x * 0.4) * Math.sin(x * 0.7 - y * 0.09) > 0.88;
+      if (mossy)
+        dot(cx + x, y, rnd() < 0.3 ? MOSSES[1] : MOSSES[0], light - 0.8);
+      else if (scab) dot(cx + x, y, LICHEN, light - 2);
+      else dot(cx + x, y, barkAt(y, x * 0.35), light);
     }
   }
 
-  const picture = { width, height, data };
-  pictures.set(tree, picture);
-  return picture;
+  // The hollow: a lip of new bark round a dark hole, lit along the bottom.
+  const { x: hx, y: hy, rx, ry } = tree.hollow;
+  for (let y = -ry - 2; y <= ry + 2; y++)
+    for (let x = -rx - 2; x <= rx + 2; x++) {
+      const inside = Math.hypot(x / rx, y / ry);
+      const lip = Math.hypot(x / (rx + 1.6), y / (ry + 1.6));
+      if (inside <= 1) dot(hx + x, hy + y, DARK, 0.4 + (y / ry) * 0.9);
+      else if (lip <= 1)
+        dot(hx + x, hy + y, BARK, y > 0 ? 5.4 : 2 - x * 0.2 * sun);
+    }
+
+  return { width, height, data };
 };

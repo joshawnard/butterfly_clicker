@@ -679,52 +679,154 @@
 }
 
 /* ---------- The chrysalis tree ---------- */
+/* Fills the garden: its trunk stands at the left, level with the front row of
+   flowers, and its bough reaches over everything else. */
 .chrysalis-tree {
   position: absolute;
-  bottom: var(--tree-foot);
-  left: 45%;
-  transform: translateX(-50%);
+  inset: 0 0 2px;
+  overflow: hidden;
   pointer-events: none;
 }
 
-.chrysalis-tree[data-stage='1'],
-.chrysalis-tree[data-stage='2'] {
-  left: 50%;
-}
-
-/* Tall enough for its tree, if the garden isn't already. */
+/* Tall enough for open air between the chrysalises and the flowers. */
 .App-meadow .garden-scene:has(.chrysalis-tree) {
-  /* Its roots are level with the front row of flowers. */
-  --tree-foot: 0.5rem;
-  min-height: calc(var(--tree) + var(--tree-foot));
+  min-height: 246px;
 }
 
 .App-meadow .garden-scene:has([data-stage='1']) {
-  --tree: 120px;
+  min-height: 196px;
 }
 
-.App-meadow .garden-scene:has([data-stage='2']) {
-  --tree: 160px;
+/* Butterflies keep to the open sky under the bough; the sun, moon and clouds
+   pass behind it, as high as ever. */
+.App-meadow .garden-scene:has(.chrysalis-tree) .garden-sky:not(.day-lights) {
+  top: 6rem;
 }
 
-.App-meadow .garden-scene:has([data-stage='3']) {
-  --tree: 200px;
+.App-meadow
+  .garden-scene:has([data-stage='2'], [data-stage='1'])
+  .garden-sky:not(.day-lights) {
+  top: 4.4rem;
+}
+
+/* And the butterflies clear of the trunk. */
+.App-meadow .garden-scene:has(.chrysalis-tree) .garden-sky:not(.day-lights) {
+  left: 9rem;
+}
+
+@media (max-width: 640px) {
+  .App-meadow .garden-scene:has(.chrysalis-tree) .garden-sky:not(.day-lights) {
+    left: 4rem;
+  }
+}
+
+/* The day and any news sit among the leaves, clear of the chrysalises. */
+.App-meadow .garden-scene:has(.chrysalis-tree) .garden-head {
+  padding: 0.25rem 0.5rem;
+}
+
+/* A quiet meadow, so the chrysalises and the nearest butterflies stand out:
+   softer rows, fainter far butterflies, and a couple of bees and one gnome. */
+.App-meadow .garden-ground {
+  opacity: calc(0.5 - var(--row) * 0.03);
+  filter: saturate(0.75) brightness(calc(1 - var(--night, 0) * 0.28));
+}
+
+.App-meadow .garden-swarm {
+  opacity: 0.45;
+}
+
+.App-meadow .bee ~ .bee ~ .bee,
+.App-meadow .garden-gnome ~ .garden-gnome {
+  display: none;
+}
+
+/* Clear of the trunk. */
+@media (min-width: 641px) {
+  .App-meadow .garden-wonder {
+    left: 25%;
+  }
 }
 
 .chrysalis-tree canvas {
-  display: block;
-  width: 100%;
-  height: 100%;
+  position: absolute;
+  bottom: 0;
+  left: 0;
   image-rendering: pixelated;
-  filter: brightness(calc(1 - var(--night, 0) * 0.35));
+  /* Darker by night, and gold at sunrise and sunset. */
+  filter: sepia(calc(var(--glow, 0) * 0.35))
+    saturate(calc(1 + var(--glow, 0) * 0.4))
+    brightness(calc(1 - var(--night, 0) * 0.35));
+}
+
+/* The oak's shade on the grass: a long pool that leans with the light, and a
+   darker one close in around the roots that's there in any weather. */
+.tree-shade,
+.tree-shade::before {
+  clip-path: polygon(
+    0% 38%,
+    5% 38%,
+    5% 24%,
+    14% 24%,
+    14% 12%,
+    28% 12%,
+    28% 0%,
+    72% 0%,
+    72% 12%,
+    86% 12%,
+    86% 24%,
+    95% 24%,
+    95% 38%,
+    100% 38%,
+    100% 62%,
+    95% 62%,
+    95% 76%,
+    86% 76%,
+    86% 88%,
+    72% 88%,
+    72% 100%,
+    28% 100%,
+    28% 88%,
+    14% 88%,
+    14% 76%,
+    5% 76%,
+    5% 62%,
+    0% 62%
+  );
+}
+
+.tree-shade {
+  right: auto;
+  bottom: 0;
+  left: calc(var(--root) - var(--roots) * 2.1);
+  width: calc(var(--roots) * 4.2);
+  height: 24px;
+  background: rgba(26, 44, 14, calc(0.12 + var(--cast, 0) * 0.3));
+  opacity: 1;
+  transform: translateX(calc(var(--lean, 0) * 16%))
+    scaleX(calc(1 + var(--low) * 0.25));
+}
+
+.tree-shade::before {
+  content: '';
+  position: absolute;
+  inset: 4px 16% 4px;
+  background: rgba(22, 34, 16, 0.42);
+  transform: translateX(calc(var(--lean, 0) * -14%));
 }
 
 /* Sideways is a sweep; up and down still scrolls the page. */
 .chrysalis-reach {
   position: absolute;
-  inset: 15% 0 12%;
+  inset: 0 0 auto;
   pointer-events: auto;
   touch-action: pan-y;
+}
+
+.trunk-reach {
+  position: absolute;
+  inset: 0 auto 0 0;
+  pointer-events: auto;
 }
 
 .tree-ready {
@@ -746,33 +848,147 @@
 .tree-tally {
   position: absolute;
   z-index: 3;
-  padding: 0.15rem 0.55rem;
-  border-radius: 0.4rem;
-  background: var(--surface);
-  color: var(--butterfly);
-  font-size: 1.2rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
   white-space: nowrap;
   pointer-events: none;
-  transform: translate(-50%, -110%);
-  animation: tree-tally 0.7s ease-out;
+  transform: translate(-50%, 0);
   transition:
     left 0.35s ease-out,
     top 0.35s ease-out;
 }
 
-@keyframes tree-tally {
-  from {
+/* Springs up with a wobble at every opening. */
+.tally-sign {
+  position: relative;
+  display: inline-flex;
+  gap: 0.35rem;
+  align-items: center;
+  padding: 0.15rem 0.7rem;
+  border-radius: 0.4rem;
+  background: var(--surface);
+  color: var(--butterfly);
+  font-size: 1.35rem;
+  font-variant-numeric: tabular-nums;
+  animation: tally-spring 0.6s ease-out;
+}
+
+/* One hop each, so a wave runs along the number. */
+.tally-sign b {
+  display: inline-block;
+  animation: tally-hop 0.45s ease-out backwards;
+}
+
+.tally-motes {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+}
+
+/* Petals, sparkles and drops of nectar by turns. */
+.tally-motes i {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  background: #f7a8cc;
+  opacity: 0;
+  animation: tally-burst 0.95s cubic-bezier(0.15, 0.7, 0.4, 1);
+}
+
+.tally-motes i:nth-child(3n + 1) {
+  width: 15px;
+  height: 15px;
+  background: #ffd24a;
+  /* A four-pointed sparkle. */
+  clip-path: polygon(
+    50% 0,
+    62% 38%,
+    100% 50%,
+    62% 62%,
+    50% 100%,
+    38% 62%,
+    0 50%,
+    38% 38%
+  );
+}
+
+.tally-motes i:nth-child(3n + 2) {
+  background: #a58bf0;
+}
+
+.tree-tally.is-leaving .tally-sign {
+  animation: tally-leave 0.7s ease-in forwards;
+}
+
+.tree-tally.is-leaving b {
+  animation: none;
+}
+
+@keyframes tally-spring {
+  0% {
+    transform: scale(0.6, 1.2) rotate(-4deg);
+  }
+  30% {
+    transform: scale(1.18, 0.88) rotate(3deg);
+  }
+  55% {
+    transform: scale(0.95, 1.06) rotate(-1.5deg);
+  }
+  78% {
+    transform: scale(1.03, 0.98) rotate(0.5deg);
+  }
+}
+
+@keyframes tally-hop {
+  40% {
+    color: var(--accent);
+    transform: translateY(-0.55rem) rotate(-8deg);
+  }
+  75% {
+    transform: translateY(0.1rem);
+  }
+}
+
+@keyframes tally-burst {
+  0% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(0.4);
+  }
+  60% {
+    opacity: 1;
+  }
+  100% {
     opacity: 0;
-    transform: translate(-50%, -40%) scale(0.5);
+    transform: translate(
+        calc(-50% + var(--dx)),
+        calc(-50% + var(--dy) + 0.8rem)
+      )
+      rotate(var(--turn));
+  }
+}
+
+/* Off on the breeze, swaying down like a leaf. */
+@keyframes tally-leave {
+  35% {
+    transform: translate(0.6rem, -0.3rem) rotate(4deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-0.5rem, 2.4rem) rotate(-7deg) scale(0.7);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .tree-tally {
-    animation: none;
     transition: none;
+  }
+
+  .tally-sign,
+  .tally-sign b,
+  .tree-tally.is-leaving .tally-sign {
+    animation: none;
+  }
+
+  .tally-motes {
+    display: none;
   }
 }
 

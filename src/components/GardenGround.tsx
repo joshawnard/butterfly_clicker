@@ -125,7 +125,7 @@ const GardenGround = ({
             className="garden-gnome"
             data-testid="garden-gnome"
             style={{
-              left: `${(i * 31 + 12 + (seed % 7)) % 80}%`,
+              left: `${(i * 31 + 19 + (seed % 7)) % 80}%`,
               animationDuration: `${26 + i * 4}s`,
               animationDelay: `${-i * 5.3}s`,
             }}
