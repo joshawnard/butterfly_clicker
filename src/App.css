@@ -2290,6 +2290,44 @@ textarea {
   }
 }
 
+/* What lasts from season to season. */
+.season-gifts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+  gap: 0.5rem;
+  margin: 0.6rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.season-gifts li {
+  display: flex;
+  gap: 0.7rem;
+  align-items: center;
+  padding: 0.5rem 0.6rem;
+  background: var(--surface-2);
+}
+
+.season-gifts .gift-wonder {
+  flex: none;
+}
+
+/* Only its shape, until it's built. */
+.gift-wonder.is-unbuilt .psprite,
+.gift-wonder.is-unbuilt canvas,
+.gift-wonder.is-unbuilt img {
+  filter: brightness(0) opacity(0.25);
+}
+
+.season-gifts .wonder-sprite {
+  animation: none;
+}
+
+.gift-got {
+  color: var(--butterfly);
+  font-weight: 700;
+}
+
 /* ---------- The Toadstool Market ---------- */
 .market-stall {
   display: block;
@@ -3290,8 +3328,11 @@ textarea {
   /* Fades with distance, for depth. */
   opacity: calc(0.95 - var(--row) * 0.1);
   transform-origin: bottom center;
-  animation: ground-grow 0.9s ease-out;
   pointer-events: none;
+}
+
+.garden-ground.is-new {
+  animation: ground-grow 0.9s ease-out;
 }
 
 @keyframes ground-grow {
@@ -4085,15 +4126,20 @@ textarea {
   }
 }
 
-/* Your deity's wonder, far off where the flowers meet the sky: big, but
+/* The wonders you've built, far off where the flowers meet the sky: big, but
    paled by all the air in between. */
 .garden-wonder {
   position: absolute;
   bottom: calc(var(--horizon) - 0.3rem);
-  left: 15%;
+  left: calc(15% + var(--place, 0) * 20%);
   opacity: 0.62;
   filter: brightness(calc(1 - var(--night, 0) * 0.45));
   pointer-events: none;
+}
+
+/* Further away still. */
+.garden-wonder.is-far {
+  opacity: 0.45;
 }
 
 /* Only the building: the Shrine page's framed sky and glow stay there. */
@@ -4388,6 +4434,56 @@ textarea {
   visibility: visible;
 }
 
+/* A past deity on a visit: up from behind the horizon, along it for a while,
+   and away again. Smaller than your own, as they're further off. */
+.deity-visit {
+  right: auto;
+  left: 16%;
+  width: 32%;
+  animation: deity-visit var(--stay) linear var(--from) both;
+}
+
+.deity-visit .garden-deity {
+  opacity: 0.75;
+  scale: 0.66;
+  animation: none;
+}
+
+.deity-visit .garden-deity .simg {
+  animation:
+    deity-idle 9s ease-in-out infinite,
+    deity-come-and-go var(--stay) ease-in-out var(--from) both;
+}
+
+@keyframes deity-visit {
+  0%,
+  10% {
+    transform: translateX(-62%);
+  }
+
+  42%,
+  58% {
+    transform: translateX(-30%);
+  }
+
+  90%,
+  100% {
+    transform: none;
+  }
+}
+
+@keyframes deity-come-and-go {
+  0%,
+  100% {
+    translate: 0 75%;
+  }
+
+  10%,
+  90% {
+    translate: 0 -12%;
+  }
+}
+
 @keyframes deity-idle {
   50% {
     transform: translateY(27%);
@@ -4403,7 +4499,8 @@ textarea {
 @media (prefers-reduced-motion: reduce) {
   .deity-stroll,
   .deity-stroll .garden-deity,
-  .garden-deity .simg {
+  .garden-deity .simg,
+  .deity-visit .garden-deity .simg {
     animation: none;
   }
 }

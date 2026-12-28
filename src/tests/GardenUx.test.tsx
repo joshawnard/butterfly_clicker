@@ -110,6 +110,18 @@ describe('gnome jobs', () => {
 });
 
 describe('Flower Garden room', () => {
+  test('new ground grows in once, not each time you come back', async () => {
+    const { user } = renderGame({
+      resources: { crystalis: 1e9 },
+      settings: { gardenLook: 'meadow' },
+    });
+    await user.click(screen.getByTestId('expand-garden'));
+    expect(screen.getByTestId('garden-ground-0')).toHaveClass('is-new');
+    await openTab(user, 'Progress');
+    await openTab(user, 'Garden');
+    expect(screen.getByTestId('garden-ground-0')).not.toHaveClass('is-new');
+  });
+
   test('shows groups against room, and warns when crowded', () => {
     renderGame({ plots: { cabbage: { unlocked: true, kaleidoscopes: 40 } } });
     expect(screen.getByTestId('garden-expand')).toHaveTextContent(

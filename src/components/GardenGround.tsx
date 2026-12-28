@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 
 import { BLEND_UPGRADE_IDS, UPGRADES, UpgradeId } from '../game/config';
 import {
@@ -76,6 +76,10 @@ const GardenGround = ({
   day,
   gnomes,
 }: Props) => {
+  // Only a strip planted while you watch grows in, not one that was here when
+  // you came back to the garden.
+  const [settled, setSettled] = useState(expansions);
+  if (expansions < settled) setSettled(expansions);
   const { style, flowers, bees } = useMemo(() => {
     const owned = new Set(upgrades);
     const blends = BLEND_UPGRADE_IDS.filter((id) => owned.has(id)).map(
@@ -105,7 +109,7 @@ const GardenGround = ({
         .map((ground, i) => [
           <div
             key={`ground-${i}`}
-            className="garden-ground"
+            className={`garden-ground${i >= settled ? ' is-new' : ''}`}
             data-testid={`garden-ground-${i}`}
             style={
               {

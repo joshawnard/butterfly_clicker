@@ -6,12 +6,12 @@ import {
   ACHIEVEMENT_GROUPS,
   ACHIEVEMENT_IDS,
 } from '../game/config';
-import { DEITIES } from '../game/deities';
 import { formatDuration } from '../game/format';
 import { achievementBonus } from '../game/selectors';
 import AchievementBadge from './AchievementBadge';
 import FieldGuide from './FieldGuide';
 import ProgressBar from './ProgressBar';
+import SeasonRecord from './SeasonRecord';
 
 const Achievements = () => {
   const { state, fmt } = useGame();
@@ -28,17 +28,12 @@ const Achievements = () => {
   ];
 
   if (state.seasons.count > 0) {
-    stats.push(
-      ['Season', fmt(state.seasons.count + 1)],
-      [
-        'Lasting blessings',
-        state.seasons.blessings.map((d) => DEITIES[d].name).join(', '),
-      ]
-    );
+    stats.push(['Season', fmt(state.seasons.count + 1)]);
   }
 
   return (
     <>
+      <SeasonRecord />
       <section className="card" data-testid="achievements">
         <h2 className="card-title">
           Achievements ({earned.size}/{ACHIEVEMENT_IDS.length})
