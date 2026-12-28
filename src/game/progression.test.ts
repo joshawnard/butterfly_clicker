@@ -12,7 +12,11 @@ import {
   POLLINATOR_BONUS,
 } from './config';
 import { SUNRISE } from './daynight';
-import { MILESTONE_CHECKS, checkAchievements, isEarned } from './achievements';
+import {
+  MILESTONE_PROGRESS,
+  checkAchievements,
+  isEarned,
+} from './achievements';
 import {
   EVENT_ELIGIBLE,
   aphidCover,
@@ -181,7 +185,7 @@ describe('achievements', () => {
       const def = ACHIEVEMENTS[id];
       expect(
         def.test !== undefined ||
-          typeof MILESTONE_CHECKS[id as keyof typeof MILESTONE_CHECKS] ===
+          typeof MILESTONE_PROGRESS[id as keyof typeof MILESTONE_PROGRESS] ===
             'function'
       ).toBe(true);
       expect(def.label).toBeTruthy();

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 
 import { useGame } from '../useGame';
 import { PlotId } from '../game/config';
+import { formatClimbing } from '../game/format';
 import {
   butterflyRate,
   gardenMultiplier,
@@ -17,6 +18,7 @@ const FLYERS = [-56, -26, 4, 30, 58];
 const MoveKaleidoscopeButton = ({ plot }: { plot: PlotId }) => {
   const { state, dispatch, fmt } = useGame();
   const cost = releaseCost(state, plot);
+  const rate = butterflyRate(state, plot);
   const have = Math.floor(state.plots[plot].butterflies);
   const income = speciesIncomePerGroup(state, plot) * gardenMultiplier(state);
   // Butterflies go up whenever this plot gains a group, so Release all sends
@@ -53,8 +55,10 @@ const MoveKaleidoscopeButton = ({ plot }: { plot: PlotId }) => {
             ) : (
               <TickingNumber
                 value={state.plots[plot].butterflies}
-                rate={butterflyRate(state, plot)}
-                format={fmt}
+                rate={rate}
+                format={(n) =>
+                  formatClimbing(n, rate, state.settings.numberFormat)
+                }
               />
             )}
             <ButterflySprite id={plot} pixel={1} />

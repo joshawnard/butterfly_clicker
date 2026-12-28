@@ -846,12 +846,6 @@ export const sightingDelayRange = (state: GameState): [number, number] => {
 export const sightingDuration = (state: GameState): number =>
   modified(state, 'sightingDuration', SIGHTING.durationSec);
 
-/** Plots of a band; a band is complete when all are unlocked. */
-export const bandComplete = (state: GameState, band: BandId): boolean =>
-  PLOT_IDS.filter((id) => PLOTS[id].band === band).every(
-    (id) => state.plots[id].unlocked
-  );
-
 // ----------------------------------------------------- deities and wonders
 
 /** Labor your builders put into the wonder each second. */

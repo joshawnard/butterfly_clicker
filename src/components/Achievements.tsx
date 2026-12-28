@@ -1,6 +1,7 @@
 import React from 'react';
 
 import { useGame } from '../useGame';
+import { achievementProgress } from '../game/achievements';
 import {
   ACHIEVEMENTS,
   ACHIEVEMENT_GROUPS,
@@ -12,6 +13,26 @@ import AchievementBadge from './AchievementBadge';
 import FieldGuide from './FieldGuide';
 import ProgressBar from './ProgressBar';
 import SeasonRecord from './SeasonRecord';
+
+/** How close a milestone is. One-step goals have nothing to measure. */
+const AchievementMeter = ({ id }: { id: string }) => {
+  const { state, fmt } = useGame();
+  const [have, need] = achievementProgress(state, id);
+  if (need <= 1) return null;
+  return (
+    <div className="achievement-meter" data-testid={`progress-${id}`}>
+      <ProgressBar
+        value={have}
+        max={need}
+        tone="var(--butterfly)"
+        label={`${ACHIEVEMENTS[id].label} progress`}
+      />
+      <small>
+        {fmt(Math.min(have, need))} / {fmt(need)}
+      </small>
+    </div>
+  );
+};
 
 const Achievements = () => {
   const { state, fmt } = useGame();
@@ -70,11 +91,12 @@ const Achievements = () => {
                 {ids.map((id) => (
                   <li key={id} className={earned.has(id) ? 'earned' : 'locked'}>
                     <AchievementBadge id={id} earned={earned.has(id)} />
-                    <div>
+                    <div className="achievement-text">
                       <div className="achievement-name">
                         {ACHIEVEMENTS[id].label}
                       </div>
                       <small>{ACHIEVEMENTS[id].description}</small>
+                      {!earned.has(id) && <AchievementMeter id={id} />}
                     </div>
                   </li>
                 ))}

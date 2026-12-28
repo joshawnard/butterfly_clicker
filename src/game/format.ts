@@ -44,6 +44,30 @@ export const formatNumber = (
   return `${sign}${rounded.toFixed(digits)}${SUFFIXES[tier]}`;
 };
 
+/**
+ * A count that's going up, with enough decimals that its last digit moves
+ * about once a second at `rate` (1.37412M at 34/s). Never fewer decimals than
+ * usual, and never finer than whole numbers.
+ */
+export const formatClimbing = (
+  value: number,
+  rate: number,
+  style: 'short' | 'full' = 'short'
+): string => {
+  const usual = formatNumber(value, style);
+  const tier = Math.floor(Math.log10(value) / 3);
+  if (style === 'full' || !(value >= 10_000) || !(rate > 0)) return usual;
+  if (tier >= SUFFIXES.length) return usual;
+  const unit = 1000 ** tier;
+  const digits = Math.min(3 * tier, Math.ceil(Math.log10(unit / rate)));
+  const factor = 10 ** digits;
+  const climbing =
+    (Math.floor((value / unit) * factor) / factor).toFixed(
+      Math.max(0, digits)
+    ) + SUFFIXES[tier];
+  return climbing.length > usual.length ? climbing : usual;
+};
+
 const WORDS = [
   '',
   'thousand',
