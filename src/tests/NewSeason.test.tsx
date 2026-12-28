@@ -1,6 +1,6 @@
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 
-import { PLOT_IDS } from '../game/config';
+import { PLOT_IDS, WONDER } from '../game/config';
 import { openTab, renderGame } from './renderGame';
 
 const shrine = (unlocked: boolean) =>
@@ -28,9 +28,57 @@ describe('New Season', () => {
     expect(screen.getByTestId('new-season')).toBeInTheDocument();
     await user.click(screen.getByTestId('start-season-confirm'));
     expect(screen.queryByTestId('new-season')).toBeNull();
-    await openTab(user, 'Progress');
-    expect(screen.getByTestId('achievements')).toHaveTextContent(
-      /Lasting blessings/
+    // The wonder still stands, with nobody to follow yet.
+    expect(screen.getByTestId('wonder-sprite-sun')).toHaveAttribute(
+      'data-built',
+      '24'
     );
+    await openTab(user, 'Progress');
+    expect(screen.getByTestId('season-income')).toHaveTextContent(
+      '1 season finished: garden income ×1.5'
+    );
+    expect(screen.getByTestId('season-gift-sun')).toHaveTextContent(
+      /Yours for good.*Nectar Gatherers ×2.*Sunstone Spire: built/
+    );
+    expect(screen.getByTestId('season-gift-water')).toHaveTextContent(
+      /Not yet.*Finish a season with/
+    );
+  });
+
+  test('every wonder you have built stands in the garden', async () => {
+    const { user } = renderGame({
+      upgrades: ['shrine'],
+      devotion: {
+        deity: 'fungi',
+        progress: WONDER.labor / 2,
+        wondersBuilt: ['sun', 'water'],
+      },
+    });
+    const built = screen
+      .getAllByTestId('garden-wonder')
+      .map((w) => within(w).getByTestId(/wonder-sprite/).dataset.built);
+    expect(built).toEqual(['24', '24', '12']);
+    // The record is on the Shrine page too.
+    await openTab(user, 'Shrine');
+    expect(screen.getByTestId('season-record')).toBeInTheDocument();
+  });
+
+  test('a past deity visits while you follow another', () => {
+    renderGame({
+      upgrades: ['shrine'],
+      devotion: { deity: 'fungi' },
+      seasons: { count: 1, blessings: ['sun'] },
+      stats: { timePlayed: 5 },
+    });
+    expect(screen.getByTestId('garden-deity')).toBeInTheDocument();
+    expect(screen.getByTestId('visiting-deity')).toHaveAccessibleDescription(
+      /Aurelia has come to visit.*Nectar Gatherers ×2/
+    );
+  });
+
+  test('there is no record until there is something in it', async () => {
+    const { user } = renderGame();
+    await openTab(user, 'Progress');
+    expect(screen.queryByTestId('season-record')).toBeNull();
   });
 });

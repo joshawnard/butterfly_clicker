@@ -76,10 +76,6 @@
   margin-top: -0.75rem;
 }
 
-.App-meadow .tab-panel:has(.meadow) {
-  margin-top: -1.5rem;
-}
-
 .App-meadow .main:has(.meadow) .garden {
   border-bottom: 0;
   box-shadow:
@@ -744,7 +740,7 @@
 /* Clear of the trunk. */
 @media (min-width: 641px) {
   .App-meadow .garden-wonder {
-    left: 25%;
+    left: calc(25% + var(--place, 0) * 14%);
   }
 }
 

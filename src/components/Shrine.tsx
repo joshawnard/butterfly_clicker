@@ -36,6 +36,7 @@ import CostLabel from './CostLabel';
 import { JobRow } from './Gnomes';
 import PixelSprite from './PixelSprite';
 import ProgressBar from './ProgressBar';
+import SeasonRecord from './SeasonRecord';
 import WonderSprite from './WonderSprite';
 
 const Portrait = ({ deity, pixel = 3 }: { deity: DeityId; pixel?: number }) => (
@@ -120,7 +121,7 @@ const DeityChoice = () => {
       <p className="hint">
         Follow one deity: a blessing while you follow them, and a wonder your
         gnomes can build for a very strong gift. You can renounce later, but it
-        costs dearly and loses the wonder.
+        costs dearly and loses the wonder&apos;s gift.
       </p>
       <div className="deity-grid">
         {DEITY_IDS.map((id) => {
@@ -387,19 +388,16 @@ const NewSeason = ({ deity }: { deity: DeityId }) => {
             : `, and ${name}'s lasting blessing: ${SEASON_BLESSINGS[deity].description}`}
         </dd>
         <dt>You keep</dt>
-        <dd>Achievements, stats, settings and the record of your wonders.</dd>
+        <dd>
+          Achievements, stats, settings, and every wonder you&apos;ve finished,
+          still standing in the garden.
+        </dd>
         <dt>You start again with</dt>
         <dd>
           Plots, butterflies, resources, upgrades, buildings, gnomes and
           devotion.
         </dd>
       </dl>
-      {blessings.length > 0 && (
-        <p className="hint" data-testid="season-blessings">
-          Blessings so far: {blessings.map((d) => DEITIES[d].name).join(', ')} (
-          {blessings.length} of {DEITY_IDS.length}).
-        </p>
-      )}
       <ConfirmButton
         className="btn-primary"
         label="Start a New Season"
@@ -420,7 +418,13 @@ const Shrine = () => {
   const { state, dispatch } = useGame();
   if (!hasUpgrade(state, 'shrine')) return null;
   const deity = state.devotion.deity;
-  if (!deity) return <DeityChoice />;
+  if (!deity)
+    return (
+      <div className="shrine-page">
+        <SeasonRecord />
+        <DeityChoice />
+      </div>
+    );
 
   const def = DEITIES[deity];
   const cost = renounceCost(state);
@@ -446,19 +450,22 @@ const Shrine = () => {
       <Wonder deity={deity} />
       <Devotion deity={deity} />
       <NewSeason deity={deity} />
+      <SeasonRecord />
       <div className="renounce" data-testid="renounce">
         <ConfirmButton
           className="btn-small btn-ghost"
           label={`Renounce ${def.name}`}
-          confirmLabel="Renounce: lose the blessing, devotion, the wonder and its gift"
+          confirmLabel="Renounce: lose the blessing, devotion and the wonder's gift"
           disabled={!canAfford(state, cost)}
           onConfirm={() => dispatch({ type: 'RENOUNCE_DEITY' })}
           testId="renounce-deity"
         />{' '}
         <CostLabel cost={cost} chips />
         <small className="hint renounce-note">
-          Renouncing loses the blessing, your devotion and its upgrades, the
-          wonder and its gift. Materials and offerings are not returned.
+          Renouncing loses the blessing, your devotion and its upgrades, and the
+          wonder&apos;s gift. A finished wonder stays in the garden, but its
+          gift means building it again. Materials and offerings are not
+          returned.
         </small>
       </div>
     </div>

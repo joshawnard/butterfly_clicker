@@ -1,4 +1,10 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, {
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 
 import { useGame } from '../useGame';
 import { caterpillarSprites } from '../game/caterpillarSprites';
@@ -29,6 +35,8 @@ const PIXEL = 2;
 const FOOT = 2;
 /** Until the garden has been measured. */
 const FIRST_SIZE = { width: 520, height: 112 };
+/** Its size when last seen, so it's right at once when you come back. */
+let lastSize = FIRST_SIZE;
 /** How close a click or a sweep must come, in tree pixels. */
 const GRAB = 9;
 /** Seconds to climb out, spread its wings and fly away. */
@@ -177,7 +185,7 @@ const ChrysalisTree = () => {
   const { plots } = state;
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const boxRef = useRef<HTMLDivElement>(null);
-  const [size, setSize] = useState(FIRST_SIZE);
+  const [size, setSize] = useState(lastSize);
   const open = PLOT_IDS.filter((id) => plots[id].unlocked);
   const tree = useMemo(
     () => treeShape(open.length, size.width, size.height),
@@ -192,13 +200,13 @@ const ChrysalisTree = () => {
   const night = phaseAt(state.clock).phase === 'night';
   // Read as it draws, so the light moves without starting the loop again.
   const sun = useRef(0);
-  useEffect(() => {
+  useLayoutEffect(() => {
     sun.current = shade(state.clock).lean;
   }, [state.clock]);
 
   // Match the places on the tree to the game: which are ready, and which
   // the next caterpillar is making for.
-  useEffect(() => {
+  useLayoutEffect(() => {
     for (const id of PLOT_IDS) {
       const plot = plots[id];
       if (!plot.unlocked) {
@@ -236,25 +244,30 @@ const ChrysalisTree = () => {
     }
   }, [plots]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const scene = boxRef.current?.parentElement;
     if (!scene || typeof ResizeObserver === 'undefined') return;
-    const observer = new ResizeObserver(() => {
+    const measure = () => {
       // In steps, so dragging the window's edge doesn't repaint every pixel.
       const width = Math.ceil(scene.clientWidth / PIXEL / 8) * 8;
       const height = Math.ceil((scene.clientHeight - FOOT) / PIXEL / 2) * 2;
-      if (width > 0 && height > 60)
-        setSize((s) =>
-          s.width === width && s.height === height ? s : { width, height }
-        );
-    });
+      if (width <= 0 || height <= 60) return;
+      lastSize = { width, height };
+      setSize((s) =>
+        s.width === width && s.height === height ? s : { width, height }
+      );
+    };
+    // At once, so it never shows at the wrong size first.
+    measure();
+    const observer = new ResizeObserver(measure);
     observer.observe(scene);
     return () => observer.disconnect();
   }, []);
 
   useEffect(() => () => clearTimeout(tallyTimer.current), []);
 
-  useEffect(() => {
+  // Before the page is shown, so the tree is never missing for a moment.
+  useLayoutEffect(() => {
     const canvas = canvasRef.current;
     const g = canvas?.getContext('2d');
     if (!canvas || !g) return;

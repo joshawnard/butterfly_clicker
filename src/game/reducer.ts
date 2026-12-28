@@ -644,7 +644,7 @@ export const gameReducer = (
             },
           },
           'event',
-          `🌱 Season ${count + 1} begins. ${DEITIES[deity].name}'s blessing stays with you: ${SEASON_BLESSINGS[deity].description}`
+          `🌱 Season ${count + 1} begins. ${DEITIES[deity].name}'s blessing stays with you: ${SEASON_BLESSINGS[deity].description} Progress keeps a record.`
         )
       );
     }

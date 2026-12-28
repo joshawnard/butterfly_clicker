@@ -35,13 +35,14 @@ import ChrysalisTree from './ChrysalisTree';
 import CostLabel from './CostLabel';
 import DayBadge from './DayBadge';
 import DaySky from './DaySky';
+import DeityVisitor from './DeityVisitor';
 import Falling from './Falling';
 import Fireflies from './Fireflies';
 import GardenDeity from './GardenDeity';
 import GardenGround from './GardenGround';
 import GardenSwarm from './GardenSwarm';
 import Visitors from './Visitors';
-import WonderSprite from './WonderSprite';
+import GardenWonders from './GardenWonders';
 
 /** Deterministic spread so butterflies don't jump around on re-render.
  *  Resting ones settle low, among the flowers, and stay put. */
@@ -135,15 +136,11 @@ const FlowerGarden = () => {
         }
       >
         <DaySky />
-        {deity && wonder > 0 && (
-          <div
-            aria-hidden
-            className="garden-wonder"
-            data-testid="garden-wonder"
-          >
-            <WonderSprite deity={deity} pixel={3} progress={wonder} />
-          </div>
-        )}
+        <GardenWonders
+          built={state.devotion.wondersBuilt}
+          deity={deity}
+          progress={wonder}
+        />
         {drift && (
           <Falling
             className="season-drift"
@@ -187,6 +184,7 @@ const FlowerGarden = () => {
             ))}
           </div>
         </div>
+        <DeityVisitor />
         <GardenDeity />
         <div className="garden-sky">
           {swarmKey && <GardenSwarm ids={swarmKey} night={night} />}
