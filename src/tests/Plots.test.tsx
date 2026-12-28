@@ -11,7 +11,7 @@ describe('<Plots />', () => {
       });
 
       await user.click(
-        screen.getByRole('button', { name: 'Unlock Cabbage plot' })
+        screen.getByRole('button', { name: 'Unlock Wild petunia plot' })
       );
 
       expect(
@@ -20,20 +20,20 @@ describe('<Plots />', () => {
     });
 
     test('plots are unlocked incrementally', async () => {
-      // Cabbage must be unlocked before clover
+      // Wild petunia must be unlocked before clover
       const { user } = renderGame({ resources: { crystalis: 1000 } });
 
-      const buyCabbagePlotButton = screen.getByRole('button', {
-        name: 'Unlock Cabbage plot',
+      const buyFirstPlotButton = screen.getByRole('button', {
+        name: 'Unlock Wild petunia plot',
       });
       const buyCloverPlotButton = screen.getByRole('button', {
         name: 'Unlock White clover plot',
       });
 
-      expect(buyCabbagePlotButton).not.toBeDisabled();
+      expect(buyFirstPlotButton).not.toBeDisabled();
       expect(buyCloverPlotButton).toBeDisabled();
 
-      await user.click(buyCabbagePlotButton);
+      await user.click(buyFirstPlotButton);
 
       // Buying previous plot unlocks the next
       expect(buyCloverPlotButton).not.toBeDisabled();
@@ -46,7 +46,7 @@ describe('<Plots />', () => {
       });
 
       await user.click(
-        screen.getByRole('button', { name: 'Unlock Cabbage plot' })
+        screen.getByRole('button', { name: 'Unlock Wild petunia plot' })
       );
       await clickTimes(user, screen.getByTestId('buy-item-cabbage.seeds'), 3);
       await clickTimes(user, screen.getByTestId('plant-cabbage-seeds'), 3);
@@ -68,7 +68,7 @@ describe('<Plots />', () => {
       });
 
       expect(
-        screen.getByText('Full: plant more Cabbage for more.')
+        screen.getByText('Full: plant more Wild petunia for more.')
       ).toBeInTheDocument();
     });
   });
@@ -98,7 +98,7 @@ describe('<Plots />', () => {
     await user.click(release);
 
     const garden = screen.getByTestId('flower-garden');
-    expect(within(garden).getByText('Cabbage White')).toBeInTheDocument();
+    expect(within(garden).getByText('Common Buckeye')).toBeInTheDocument();
     expect(screen.getByTestId('rate-crystalis')).toHaveTextContent(
       /^per second: 1/
     );
@@ -115,8 +115,8 @@ describe('<Plots />', () => {
     renderGame({ plots: { cabbage: { unlocked: true, kaleidoscopes: 3 } } });
     const row = screen.getByTestId('garden-species-cabbage');
     expect(row).toHaveTextContent('×3');
-    expect(row.title).toMatch(/^Cabbage White: .* Nectar\/s$/);
-    expect(within(row).getByText('Cabbage White')).toHaveClass('sr-only');
+    expect(row.title).toMatch(/^Common Buckeye: .* Nectar\/s$/);
+    expect(within(row).getByText('Common Buckeye')).toHaveClass('sr-only');
   });
 
   test('a big garden adds a background swarm and grows the scene', () => {
@@ -184,7 +184,7 @@ describe('<Plots />', () => {
     );
     await user.click(
       screen.getByRole('button', {
-        name: 'Open a ready Cabbage White chrysalis',
+        name: 'Open a ready Common Buckeye chrysalis',
       })
     );
     // ...and opening it takes exactly that one off.

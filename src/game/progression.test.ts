@@ -307,7 +307,7 @@ describe('random events', () => {
     // Fewer plants hold fewer caterpillars.
     expect(hit.plots.clover.caterpillars).toBe(140);
     expect(hit.log.at(-1)?.text).toBe(
-      '🐛 Aphids swarmed the White clover and Cabbage and killed 9 plants. Gardeners would help.'
+      '🐛 Aphids swarmed the White clover and Wild petunia and killed 9 plants. Gardeners would help.'
     );
     // Three planted plots: three gardeners give full (90%) cover.
     expect(aphidShare(garden(3))).toBeCloseTo(0.1);

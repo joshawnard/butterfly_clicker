@@ -90,7 +90,7 @@ describe('rare sightings', () => {
       '🧚 Hatching ×3 · 1m 30s'
     );
     expect(screen.getByTestId('flower-garden')).toHaveTextContent(
-      'Fairy dust: Cabbage'
+      'Fairy dust: Wild petunia'
     );
   });
 
@@ -110,9 +110,9 @@ describe('species upgrades and the field guide', () => {
     });
     await openTab(user, 'Upgrades');
     const group = screen.getByTestId('upgrade-group-species');
-    expect(group).toHaveTextContent('Cabbage White: Host Patch');
+    expect(group).toHaveTextContent('Common Buckeye: Host Patch');
     await user.click(
-      screen.getByRole('button', { name: 'Buy Cabbage White: Host Patch' })
+      screen.getByRole('button', { name: 'Buy Common Buckeye: Host Patch' })
     );
     expect(
       screen.queryByTestId('upgrade-cabbage.hostPatch')

@@ -63,7 +63,7 @@ describe('sprites', () => {
   });
 
   test('pale-edged species have no dark outline', () => {
-    for (const id of ['cabbage', 'willow', 'turtlehead', 'lupine'] as const) {
+    for (const id of ['willow', 'turtlehead', 'lupine'] as const) {
       const { palette, open } = SPRITES[id];
       // The outermost wing pixels of the hindwing rows.
       for (const row of open.slice(8, 12)) {

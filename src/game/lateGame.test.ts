@@ -8,10 +8,12 @@ import {
   PLOT_IDS,
   RESOURCES,
   SEASON,
+  seasonReward,
   UPGRADES,
   masterworkUpgradeId,
 } from './config';
 import { checkAchievements } from './achievements';
+import type { DeityId } from './deities';
 import { gameReducer } from './reducer';
 import { migrate } from './save';
 import {
@@ -232,6 +234,47 @@ describe('a New Season', () => {
       makeState({ plots, seasons: { count: 1, blessings: ['sun'] } })
     );
     expect(sun).toBeGreaterThan(after);
+  });
+
+  test('finishing with the same deity again makes their reward grow', () => {
+    const s = gameReducer(
+      ending({ seasons: { count: 1, blessings: ['sun'] } }),
+      { type: 'NEW_SEASON' }
+    );
+    expect(s.seasons).toEqual({ count: 2, blessings: ['sun', 'sun'] });
+    expect(seasonReward('sun', 1).description).toBe(
+      'Garden income +50%, Nectar Gatherers ×2.'
+    );
+    expect(seasonReward('sun', 2).description).toBe(
+      'Garden income +75%, Nectar Gatherers ×2.5.'
+    );
+    // Savings grow too, but never reach nothing.
+    const water = [1, 2, 3, 50].map(
+      (n) => seasonReward('water', n).effects[0].value
+    );
+    expect(water[0]).toBe(-0.25);
+    expect(water[1]).toBeCloseTo(-0.344, 3);
+    expect(water[2]).toBeLessThan(water[1]);
+    expect(water[3]).toBeGreaterThan(-1);
+    const plots = { cabbage: { unlocked: true, kaleidoscopes: 10 } };
+    const income = (blessings: DeityId[]) =>
+      gardenIncome(makeState({ plots, seasons: { count: 2, blessings } }));
+    expect(income(['sun', 'sun']) / income(['water', 'water'])).toBeCloseTo(
+      1.75
+    );
+  });
+
+  test('older saves keep credit for the seasons they repeated', () => {
+    const load = (count: number, blessings: string[]) =>
+      migrate(
+        JSON.parse(
+          JSON.stringify({ ...makeState(), seasons: { count, blessings } })
+        ),
+        1
+      ).seasons.blessings;
+    expect(load(3, ['sun'])).toEqual(['sun', 'sun', 'sun']);
+    expect(load(3, ['sun', 'water'])).toEqual(['sun', 'sun', 'water']);
+    expect(load(0, [])).toEqual([]);
   });
 
   test('all four blessings earn the last milestone', () => {

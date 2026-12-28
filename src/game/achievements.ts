@@ -76,7 +76,7 @@ export const MILESTONE_CHECKS: Record<
   billionASecond: (s) => gardenIncome(s) >= 1e9,
   trillionASecond: (s) => gardenIncome(s) >= 1e12,
   newSeason: (s) => s.seasons.count >= 1,
-  fourSeasons: (s) => s.seasons.blessings.length === DEITY_IDS.length,
+  fourSeasons: (s) => new Set(s.seasons.blessings).size === DEITY_IDS.length,
 };
 
 export const passesTest = (state: GameState, test: AchievementTest) => {

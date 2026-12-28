@@ -10,7 +10,7 @@ describe('seeds', () => {
     });
 
     await user.click(
-      screen.getByRole('button', { name: 'Unlock Cabbage plot' })
+      screen.getByRole('button', { name: 'Unlock Wild petunia plot' })
     );
 
     await clickTimes(
@@ -22,7 +22,9 @@ describe('seeds', () => {
       new RegExp(`^${PLOTS.cabbage.seedCost}$`)
     );
 
-    await user.click(screen.getByRole('button', { name: 'Buy Cabbage seed' }));
+    await user.click(
+      screen.getByRole('button', { name: 'Buy Wild petunia seed' })
+    );
 
     expect(screen.getByTestId('plant-cabbage-seeds')).toHaveTextContent(
       'Plant ×1'
@@ -35,7 +37,7 @@ describe('seeds', () => {
     });
 
     await user.click(
-      screen.getByRole('button', { name: 'Unlock Cabbage plot' })
+      screen.getByRole('button', { name: 'Unlock Wild petunia plot' })
     );
 
     expect(amountOf('crystalis')).toHaveTextContent(/^0$/);

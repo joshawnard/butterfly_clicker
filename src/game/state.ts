@@ -144,7 +144,8 @@ export const emptyDevotion = (): DevotionState => ({
 export interface SeasonsState {
   /** Times you've started the garden again. */
   count: number;
-  /** Deities whose blessing you keep for good. */
+  /** Whose season reward each one earned, oldest first. A deity you've
+   *  finished with more than once is here once for each time. */
   blessings: DeityId[];
 }
 

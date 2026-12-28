@@ -11,6 +11,7 @@ import {
   serialize,
 } from './save';
 import { POLLINATOR_BONUS } from './config';
+import { SPECIES } from './species';
 import { SAVE_VERSION, createInitialState, makeState } from './state';
 
 const memoryStorage = (entries: Record<string, string> = {}) => {
@@ -124,6 +125,25 @@ describe('migrate from v1 (four plots)', () => {
     expect(s.plots.milkweed).toMatchObject({ plants: 1, butterflies: 12 });
     expect(s.plots.blackCherry).toMatchObject({ unlocked: true, seeds: 2 });
     expect('cottonwood' in s.plots).toBe(false);
+  });
+
+  test('cabbage plots carry on as buckeyes on wild petunia', () => {
+    const s = migrate({ ...v1, upgrades: ['cabbage.hostPatch'] }, 1);
+    expect(s.plots.cabbage).toMatchObject({ plants: 5, kaleidoscopes: 4 });
+    expect(s.upgrades).toContain('cabbage.hostPatch');
+    expect(SPECIES.find((d) => d.id === 'cabbage')).toMatchObject({
+      hostPlant: 'Wild petunia',
+      butterfly: 'Common Buckeye',
+    });
+  });
+
+  test('fennel plots carry on as golden alexanders', () => {
+    const s = migrate({ ...v1, upgrades: ['fennel.hostPatch'] }, 1);
+    expect(s.plots.fennel).toMatchObject({ plants: 3, kaleidoscopes: 2 });
+    expect(s.upgrades).toContain('fennel.hostPatch');
+    expect(SPECIES.find((d) => d.id === 'fennel')?.hostPlant).toBe(
+      'Golden alexanders'
+    );
   });
 
   test('new species in between start locked', () => {
