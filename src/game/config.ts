@@ -2482,7 +2482,7 @@ const CRAFT_UPGRADES = Object.fromEntries<UpgradeDef>([
 /**
  * A New Season: once every plot is open and your deity's wonder stands, you
  * can plant the garden again from nothing. It keeps your achievements, and
- * each season and each deity's blessing lasts for good.
+ * each season and each deity's reward lasts for good.
  */
 export const SEASON = {
   /** Garden income each season adds, on top of the last. */
@@ -2732,11 +2732,7 @@ const MILESTONE_ACHIEVEMENTS: AchievementDef[] = [
         'A New Season',
         'Start your garden again with a New Season.',
       ],
-      [
-        'fourSeasons',
-        'Four Seasons',
-        "Earn all four deities' lasting blessings.",
-      ],
+      ['fourSeasons', 'Four Seasons', "Earn all four deities' season rewards."],
     ] as const
   ).map(([id, label, description]) =>
     milestone(id, label, description, MINOR_ACHIEVEMENT_BONUS)

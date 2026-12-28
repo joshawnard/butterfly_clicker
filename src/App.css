@@ -2291,21 +2291,30 @@ textarea {
 }
 
 /* What lasts from season to season. */
+/* The same columns as the deities to choose from, so they line up. */
 .season-gifts {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
-  gap: 0.5rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+  gap: 0.6rem;
   margin: 0.6rem 0 0;
   padding: 0;
   list-style: none;
 }
 
 .season-gifts li {
-  display: flex;
-  gap: 0.7rem;
-  align-items: center;
-  padding: 0.5rem 0.6rem;
+  padding: 0.6rem;
   background: var(--surface-2);
+  font-size: 0.88rem;
+}
+
+.season-gifts p {
+  margin: 0.4rem 0;
+}
+
+.gift-head {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
 }
 
 .season-gifts .gift-wonder {
@@ -3163,7 +3172,6 @@ textarea {
 }
 
 .plot-name-row .band-badge {
-  margin-left: auto;
   align-self: center;
 }
 
@@ -3173,8 +3181,17 @@ textarea {
   font-weight: 600;
 }
 
-.plot-name-row.species .species-rate {
-  margin-left: auto;
+/* Its name, then how it's doing and how fast it hatches. */
+.plot-butterfly {
+  flex: 1;
+  min-width: 0;
+}
+
+.plot-butterfly-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
 }
 
 .release-label {

@@ -99,7 +99,7 @@ export type GameAction =
   /** Buy every Nectar blend you can afford, cheapest first. */
   | { type: 'BUY_BLENDS' }
   | { type: 'CHOOSE_DEITY'; deity: DeityId }
-  /** Start the garden again, keeping achievements and a lasting blessing. */
+  /** Start the garden again, keeping achievements and their deity's season reward. */
   | { type: 'NEW_SEASON' }
   | { type: 'RENOUNCE_DEITY' }
   /** Offer your deity their resource, for a devotion level. */
@@ -644,7 +644,7 @@ export const gameReducer = (
             },
           },
           'event',
-          `🌱 Season ${count + 1} begins. ${DEITIES[deity].name}'s blessing stays with you: ${SEASON_BLESSINGS[deity].description} Progress keeps a record.`
+          `🌱 Season ${count + 1} begins. ${DEITIES[deity].name}'s season reward is yours forever: ${SEASON_BLESSINGS[deity].description} Progress keeps a record.`
         )
       );
     }

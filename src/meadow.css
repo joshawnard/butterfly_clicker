@@ -612,18 +612,49 @@
   pointer-events: none;
 }
 
+/* Two halves: the plant, with what you do to it, and the butterfly it
+   raises. They stack when there isn't room for both. */
 .tended-desk {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 0.6rem 1.2rem;
-  padding: 0.7rem 1rem 0.85rem;
   background: var(--window);
   text-align: left;
 }
 
+.tended-plant,
+.tended-butterfly {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem 0.8rem;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 0.7rem 1rem 0.85rem;
+}
+
+.tended-plant {
+  flex: 3 1 32rem;
+}
+
+.tended-butterfly {
+  flex: 2 1 22rem;
+  background: color-mix(in srgb, var(--butterfly-soft) 60%, transparent);
+  box-shadow: inset var(--px) 0 var(--border);
+}
+
+.tended-plant > .psprite,
+.tended-portrait {
+  flex: none;
+}
+
+/* As wide for every kind, so nothing shifts from plot to plot. */
+.tended-portrait {
+  display: grid;
+  place-items: center;
+  width: 3.2rem;
+}
+
 .tended-about {
-  flex: 1 1 20rem;
+  flex: 1 1 11rem;
   min-width: 0;
 }
 
@@ -637,18 +668,21 @@
 
 .tended-title h3 {
   margin: 0;
-  font-size: 1.45rem;
+  font-size: 1.3rem;
+}
+
+.tended-butterfly h3 {
+  color: var(--butterfly);
 }
 
 .tended-stats {
-  font-size: 1rem;
+  font-size: 0.95rem;
   font-variant-numeric: tabular-nums;
 }
 
-.tended-stats .species {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
+.tended-butterfly .species-rate {
+  margin-left: 0;
+  font-weight: 700;
 }
 
 .tended-brood {
@@ -656,8 +690,8 @@
 }
 
 .tended .seed-pill {
-  flex: 0 1 24rem;
-  font-size: 1.1rem;
+  flex: 0 1 21rem;
+  font-size: 1.05rem;
 }
 
 .tended .pill-half {
@@ -996,8 +1030,7 @@
   }
 
   .plant-bed-close,
-  .tended-brood,
-  .tended .band-badge {
+  .tended-brood {
     display: none;
   }
 
@@ -1005,17 +1038,40 @@
     border-top: var(--px) solid var(--frame);
   }
 
-  .tended-desk {
-    gap: 0.4rem;
-    padding: 0.35rem 0.5rem 0.45rem;
-  }
-
-  .tended-about {
+  .tended-plant,
+  .tended-butterfly {
     flex-basis: 100%;
+    padding: 0.35rem 0.5rem;
   }
 
-  .tended .seed-pill {
-    flex: 1 1 11rem;
+  .tended-plant {
+    flex-wrap: wrap;
+  }
+
+  .tended-plant .seed-pill {
+    flex: 1 1 100%;
+  }
+
+  .tended-plant .pill-half {
+    min-height: 2.8rem;
+  }
+
+  /* One line for the butterfly, to leave room for the meadow. */
+  .tended-butterfly {
+    padding-block: 0.15rem;
+    box-shadow: inset 0 var(--px) var(--border);
+  }
+
+  .tended-butterfly .tended-about {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0 0.6rem;
+  }
+
+  .tended-butterfly h3 {
+    font-size: 1rem;
   }
 
   .meadow-bands {

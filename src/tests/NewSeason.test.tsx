@@ -38,10 +38,10 @@ describe('New Season', () => {
       '1 season finished: garden income ×1.5'
     );
     expect(screen.getByTestId('season-gift-sun')).toHaveTextContent(
-      /Yours for good.*Nectar Gatherers ×2.*Sunstone Spire: built/
+      /Yours forever.*Nectar Gatherers ×2.*Sunstone Spire: built/
     );
     expect(screen.getByTestId('season-gift-water')).toHaveTextContent(
-      /Not yet.*Finish a season with/
+      /Not earned yet.*Season reward/
     );
   });
 
