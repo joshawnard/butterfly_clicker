@@ -55,7 +55,8 @@ export const gardenDecor = (
   seed: number,
   expansions: number,
   upgrades: readonly UpgradeId[],
-  day = 0
+  day = 0,
+  stall = false
 ): DecorItem[] => {
   const rng = new Rng(seed);
   const slots = Array.from({ length: SLOTS }, (_, i) => i);
@@ -72,11 +73,28 @@ export const gardenDecor = (
       ? [{ kind: 'boulder' as const, index, ...places[index] }]
       : []
   );
-  const pieces = outToday(upgrades, day).map((upgrade, i) => {
-    const { left, flip } = places[MAX_BOULDERS + i];
-    return { kind: 'upgrade' as const, upgrade, left, flip };
-  });
+  // The trader's stall has the last place for itself.
+  const room = MAX_PIECES - (stall ? 1 : 0);
+  const pieces = outToday(upgrades, day)
+    .slice(0, room)
+    .map((upgrade, i) => {
+      const { left, flip } = places[MAX_BOULDERS + i];
+      return { kind: 'upgrade' as const, upgrade, left, flip };
+    });
   return [...boulders, ...pieces];
+};
+
+/** Where the trader's stall stands once they've moved in: the same place for
+ *  the whole life of a garden. */
+export const stallLeft = (seed: number): number => {
+  const rng = new Rng(seed);
+  const slots = Array.from({ length: SLOTS }, (_, i) => i);
+  for (let i = 0; i < SLOTS - 1; i++) {
+    slots.splice(Math.floor(rng.next() * slots.length), 1);
+    // Its place, which way it faces and its shape, as in gardenDecor.
+    for (let n = 0; n < 3; n++) rng.next();
+  }
+  return FROM + (slots[0] * SPREAD) / SLOTS;
 };
 
 /** Pixels each flower in the front row takes up. */

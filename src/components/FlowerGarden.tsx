@@ -28,6 +28,7 @@ import {
   speciesIncome,
   wonderProgress,
 } from '../game/selectors';
+import { isResident } from '../game/rareGoods';
 import { wingHabit } from '../game/wings';
 import Icon, { IconText } from './Icon';
 import ButterflySprite from './ButterflySprite';
@@ -210,6 +211,7 @@ const FlowerGarden = () => {
           gnomes={gardenGnomes(state).join(',')}
           night={night}
           seed={state.gardenSeed}
+          stall={isResident(state.trader.keepsakes)}
           upgrades={state.upgrades}
         />
         {/* Nearest of all, so no flowers grow across it. */}

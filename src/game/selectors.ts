@@ -68,6 +68,7 @@ import {
   scaleCost,
   scaledCost,
 } from './formulas';
+import { keepsakeEffects } from './rareGoods';
 import { MUSHROOM_IDS, MushroomId } from './mushrooms';
 import { ActiveEvent, GameState, PlotState } from './state';
 
@@ -130,6 +131,7 @@ export const activeEffects = (state: GameState): Effect[] => {
     effects.push(mult('gardenIncome', postcardIncome(postcards)));
   if (scales > 0)
     effects.push(mult('income.milkweed', scales * SILVER_SCALE.income));
+  effects.push(...keepsakeEffects(state.trader.keepsakes));
   effects.push(...lightEffects(lightOf(state)));
   return effects;
 };
@@ -158,6 +160,7 @@ const effectInputs = (state: GameState) => [
   state.golden.levels,
   state.journey.postcards,
   state.journey.scales,
+  state.trader.keepsakes,
   lightOf(state),
 ];
 const modifierCache = new WeakMap<

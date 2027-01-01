@@ -6,6 +6,7 @@ import {
   STOP_IDS,
   postcardIncome,
 } from '../game/journeyRoute';
+import { KEEPSAKE_IDS, isResident } from '../game/rareGoods';
 import { seasonsWith } from '../game/selectors';
 import WonderSprite from './WonderSprite';
 
@@ -21,7 +22,14 @@ const SeasonRecord = () => {
   const golden = Object.values(state.golden.levels).reduce((n, l) => n + l, 0);
   const { postcards } = state.journey;
   const cards = postcards.length;
-  if (count === 0 && wondersBuilt.length === 0 && golden === 0 && cards === 0)
+  const keepsakes = state.trader.keepsakes.length;
+  if (
+    count === 0 &&
+    wondersBuilt.length === 0 &&
+    golden === 0 &&
+    cards === 0 &&
+    keepsakes === 0
+  )
     return null;
   const income = Number(((1 + SEASON.gardenIncome) ** count).toFixed(2));
   return (
@@ -55,6 +63,13 @@ const SeasonRecord = () => {
           <strong>Postcards:</strong> {cards} of{' '}
           {STOP_IDS.length + RARE_POSTCARD_IDS.length}, garden income +
           {Math.round(postcardIncome(postcards) * 100)}%
+        </p>
+      )}
+      {keepsakes > 0 && (
+        <p data-testid="season-keepsakes">
+          <strong>Keepsakes:</strong> {keepsakes} of {KEEPSAKE_IDS.length}
+          {isResident(state.trader.keepsakes) &&
+            ', and the trader has moved in'}
         </p>
       )}
       <ul className="season-gifts">

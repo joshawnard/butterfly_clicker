@@ -21,6 +21,7 @@ import Store from './components/Store';
 import TopBar from './components/TopBar';
 import VillageScene from './components/VillageScene';
 import { hasArrived, journeyOpen } from './game/journey';
+import { hasRareDeal } from './game/trader';
 import { GameProvider } from './GameContext';
 import { useGame } from './useGame';
 import {
@@ -129,8 +130,15 @@ const useTabs = (): Tab[] => {
       label: 'Market',
       icon: '🍄',
       visible: hasUpgrade(state, 'tradingPost'),
-      // Nudge: an order you can fill, or a price well below usual.
-      badge: canFillOrder(state) ? '📜' : bestDeal(state) ? '🔥' : undefined,
+      // Nudge: something rare you can buy, an order you can fill, or a price
+      // well below usual.
+      badge: hasRareDeal(state)
+        ? '✨'
+        : canFillOrder(state)
+          ? '📜'
+          : bestDeal(state)
+            ? '🔥'
+            : undefined,
     },
     {
       id: 'journey',

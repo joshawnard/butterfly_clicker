@@ -319,6 +319,10 @@ const DevTools = () => {
           <Tool onClick={() => dev({ op: 'dust' })}>+5 gold dust</Tool>
           <Tool onClick={() => dev({ op: 'arrive' })}>Land the Monarchs</Tool>
           <Tool onClick={() => dev({ op: 'postcards' })}>All postcards</Tool>
+          <Tool onClick={() => dev({ op: 'trader' })}>Rare goods now</Tool>
+          <Tool onClick={() => dev({ op: 'keepsakes' })}>
+            All keepsakes but one
+          </Tool>
           <Tool onClick={() => dev({ op: 'upgrades' })}>
             Get offered upgrades
           </Tool>

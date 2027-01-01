@@ -21,6 +21,7 @@ import type { GameState } from '../game/state';
 import Icon, { IconText } from './Icon';
 import MarketStall from './MarketStall';
 import ProgressBar from './ProgressBar';
+import RareGoods from './RareGoods';
 
 let popSeq = 0;
 
@@ -444,7 +445,14 @@ const Market = () => {
     goods.length > 0 ? shortest(state, goods) : null
   );
   const floor = useRef<HTMLDivElement>(null);
-  if (goods.length === 0) return null;
+  if (goods.length === 0)
+    return (
+      <section className="card market" data-testid="market">
+        <p className="hint">
+          The trader is unpacking. They can trade once you gather something.
+        </p>
+      </section>
+    );
   const good = chosen && goods.includes(chosen) ? chosen : goods[0];
   const deal = bestDeal(state);
   const choose = (g: TradeGood) => {
@@ -482,6 +490,8 @@ const Market = () => {
           <Order />
         </div>
       </div>
+
+      <RareGoods />
 
       <div className="market-shelf-head">
         <h3 className="subhead">

@@ -22,6 +22,7 @@ import {
 import { SUNRISE } from './daynight';
 import { DeityId } from './deities';
 import type { GiftId, PostcardId, Way } from './journeyRoute';
+import { FindId, KeepsakeId, TRADER } from './rareGoods';
 import { BandId } from './species';
 
 export const SAVE_VERSION = 4;
@@ -220,6 +221,31 @@ export const emptyJourney = (): JourneyState => ({
   news: null,
 });
 
+/** The trader's rare goods. Keepsakes are kept through New Seasons. */
+export interface TraderState {
+  /** Seconds until they're next due. */
+  nextIn: number;
+  /** What's left on the stall while they're here. */
+  visit: {
+    left: number;
+    finds: FindId[];
+    keepsake: KeepsakeId | null;
+  } | null;
+  /** What they brought last time, for a change next time. */
+  last: FindId[];
+  keepsakes: KeepsakeId[];
+  /** A golden compass, waiting for the next flight. */
+  compass: boolean;
+}
+
+export const emptyTrader = (): TraderState => ({
+  nextIn: TRADER.firstSec,
+  visit: null,
+  last: [],
+  keepsakes: [],
+  compass: false,
+});
+
 export interface ActiveEvent {
   id: EventId;
   remaining: number;
@@ -274,6 +300,8 @@ export interface OfflineSummary {
   goldenRipe?: boolean;
   /** Where your Monarchs got to while you were away. */
   monarchsReached?: string;
+  /** The trader came back with something rare. */
+  traderCame?: boolean;
 }
 
 /** Interface text sizes, smallest first. `compact` is the default. */
@@ -345,6 +373,7 @@ export interface GameState {
   golden: GoldenState;
   journey: JourneyState;
   market: MarketState;
+  trader: TraderState;
   /** Times the Flower Garden has been expanded; each doubles its room. */
   gardenExpansions: number;
   settings: Settings;
@@ -409,6 +438,7 @@ export const createInitialState = (seed = Date.now()): GameState => ({
   golden: emptyGolden(),
   journey: emptyJourney(),
   market: emptyMarket(),
+  trader: emptyTrader(),
   gardenExpansions: 0,
   settings: {
     numberFormat: 'short',
