@@ -21,6 +21,7 @@ import {
 } from './config';
 import { SUNRISE } from './daynight';
 import { DeityId } from './deities';
+import type { GiftId, PostcardId, Way } from './journeyRoute';
 import { BandId } from './species';
 
 export const SAVE_VERSION = 4;
@@ -171,6 +172,54 @@ export const emptyGolden = (): GoldenState => ({
   reveal: null,
 });
 
+/** A party of Monarchs on its way from one stop to the next. */
+export interface JourneyLeg {
+  /** Index in STOPS of where it's going. */
+  to: number;
+  way: Way;
+  /** Real seconds to go, and in all. At 0 it waits to be met. */
+  left: number;
+  total: number;
+  /** How many Monarchs went. */
+  size: number;
+}
+
+/** A gift, and what it came to when it was opened. */
+export interface JourneyGift {
+  id: GiftId;
+  note: string;
+}
+
+/** The Monarch's journey. Kept through New Seasons. */
+export interface JourneyState {
+  /** Index in STOPS of the last stop reached. */
+  at: number;
+  leg: JourneyLeg | null;
+  /** Round trips finished. */
+  trips: number;
+  postcards: PostcardId[];
+  /** Monarchs sent, over every trip. */
+  sent: number;
+  /** Silver scales found. */
+  scales: number;
+  /** What the last arrival brought, until the next leg. */
+  news: {
+    stop: number;
+    postcards: PostcardId[];
+    gifts: JourneyGift[];
+  } | null;
+}
+
+export const emptyJourney = (): JourneyState => ({
+  at: 0,
+  leg: null,
+  trips: 0,
+  postcards: [],
+  sent: 0,
+  scales: 0,
+  news: null,
+});
+
 export interface ActiveEvent {
   id: EventId;
   remaining: number;
@@ -223,6 +272,8 @@ export interface OfflineSummary {
   overwintered?: number;
   /** The golden chrysalis ripened while you were away. */
   goldenRipe?: boolean;
+  /** Where your Monarchs got to while you were away. */
+  monarchsReached?: string;
 }
 
 /** Interface text sizes, smallest first. `compact` is the default. */
@@ -292,6 +343,7 @@ export interface GameState {
   devotion: DevotionState;
   seasons: SeasonsState;
   golden: GoldenState;
+  journey: JourneyState;
   market: MarketState;
   /** Times the Flower Garden has been expanded; each doubles its room. */
   gardenExpansions: number;
@@ -355,6 +407,7 @@ export const createInitialState = (seed = Date.now()): GameState => ({
   devotion: emptyDevotion(),
   seasons: { count: 0, blessings: [] },
   golden: emptyGolden(),
+  journey: emptyJourney(),
   market: emptyMarket(),
   gardenExpansions: 0,
   settings: {

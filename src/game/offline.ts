@@ -11,6 +11,8 @@ import {
   WONDER,
 } from './config';
 import { isGoldenRipe, ripenGolden } from './golden';
+import { fly, hasArrived } from './journey';
+import { placeName } from './journeyRoute';
 import { GameState, OfflineSummary } from './state';
 import { advanceBy } from './tick';
 
@@ -25,9 +27,15 @@ export const catchUp = (state: GameState, seconds: number): GameState => {
     events: false,
     holdChrysalises: overwinter,
   });
-  // It keeps real time: what the cap leaves out still counts.
+  // These keep real time: what the cap leaves out still counts.
   after = { ...after };
   ripenGolden(after, seconds - elapsed);
+  fly(after, seconds - elapsed);
+  const { leg } = after.journey;
+  const reached =
+    leg && hasArrived(after) && !hasArrived(state)
+      ? placeName(leg.to)
+      : undefined;
   const ripened = !isGoldenRipe(state) && isGoldenRipe(after);
   let overwintered = 0;
   if (overwinter) {
@@ -79,6 +87,7 @@ export const catchUp = (state: GameState, seconds: number): GameState => {
         (after.devotion.progress - state.devotion.progress) / WONDER.labor,
       overwintered,
       goldenRipe: ripened,
+      monarchsReached: reached,
     },
   };
 };

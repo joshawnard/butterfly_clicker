@@ -351,6 +351,30 @@ export const ICON_SPRITES: Record<string, PlantSpriteDef> = {
     ...uuuuuu...
     ..uuuuuuuu..`
   ),
+  '🧭': pixelArt(
+    'Compass',
+    {
+      y: '#f0b93a',
+      o: '#c07f1c',
+      w: '#fdf3d8',
+      c: '#e3d0a4',
+      r: '#d8452e',
+      b: '#46689a',
+    },
+    `
+    .....yo.....
+    ...yyyyoo...
+    ..ywwwwcco..
+    .ywwwwwrcco.
+    .ywwwwrrcco.
+    yywwwrrwccoo
+    yywwwbbcccoo
+    .ywwbbwccco.
+    .ywwbwwccco.
+    ..ywwwccco..
+    ...yyyooo...
+    .....oo.....`
+  ),
   '🌱': pixelArt(
     'Sprout',
     { ...GREEN, m: '#8a5d38', n: '#5e3d22' },

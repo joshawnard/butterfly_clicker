@@ -1,6 +1,7 @@
 // Derived values. Nothing here is stored, so changing a formula or an upgrade
 // takes effect on every save immediately.
 
+import { SILVER_SCALE, postcardIncome } from './journeyRoute';
 import {
   ACHIEVEMENTS,
   BLEND_UPGRADE_IDS,
@@ -124,6 +125,11 @@ export const activeEffects = (state: GameState): Effect[] => {
     const bonus = level * GOLDEN.levelBonus;
     effects.push(mult(`income.${id}`, bonus), mult(`growth.${id}`, bonus));
   }
+  const { postcards, scales } = state.journey;
+  if (postcards.length > 0)
+    effects.push(mult('gardenIncome', postcardIncome(postcards)));
+  if (scales > 0)
+    effects.push(mult('income.milkweed', scales * SILVER_SCALE.income));
   effects.push(...lightEffects(lightOf(state)));
   return effects;
 };
@@ -150,6 +156,8 @@ const effectInputs = (state: GameState) => [
   state.devotion.deity,
   state.seasons,
   state.golden.levels,
+  state.journey.postcards,
+  state.journey.scales,
   lightOf(state),
 ];
 const modifierCache = new WeakMap<

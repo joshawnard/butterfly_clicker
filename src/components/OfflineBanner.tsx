@@ -51,6 +51,11 @@ const OfflineBanner = () => {
             <Icon char="✨" /> The golden chrysalis is ripe!
           </li>
         )}
+        {summary.monarchsReached && (
+          <li data-testid="offline-monarchs">
+            <Icon char="🧭" /> Your Monarchs reached {summary.monarchsReached}!
+          </li>
+        )}
         {(summary.gnomesLeft ?? 0) > 0 && (
           <li className="warn">
             <Icon char="🍄" /> {summary.gnomesLeft} hungry{' '}
@@ -65,7 +70,8 @@ const OfflineBanner = () => {
         )}
         {gained.length === 0 &&
           summary.butterfliesHatched < 1 &&
-          !summary.goldenRipe && <li>Nothing much happened.</li>}
+          !summary.goldenRipe &&
+          !summary.monarchsReached && <li>Nothing much happened.</li>}
       </ul>
       <button
         onClick={() => dispatch({ type: 'DISMISS_OFFLINE' })}

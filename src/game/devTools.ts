@@ -1,6 +1,8 @@
 // What the dev tools can do to a game: fire events, bring out sightings and
 // jump ahead. Only the dev build shows them (see components/DevTools.tsx).
 
+import { fly } from './journey';
+import { RARE_POSTCARD_IDS, STOP_IDS } from './journeyRoute';
 import {
   CHRYSALIS,
   DayPhase,
@@ -56,6 +58,9 @@ export type DevOp =
   /** Ripen the golden chrysalis, or add enough gold dust for a level. */
   | { op: 'golden' }
   | { op: 'dust' }
+  /** Land the travelling Monarchs, or collect every postcard. */
+  | { op: 'arrive' }
+  | { op: 'postcards' }
   /** Meet everything a New Season asks for (needs a deity). */
   | { op: 'season' }
   /** Own every upgrade on offer, for free. */
@@ -159,6 +164,17 @@ export const applyDev = (state: GameState, action: DevOp): GameState => {
       next.golden = {
         ...next.golden,
         dust: next.golden.dust + GOLDEN.dustPerLevel,
+      };
+      break;
+    case 'arrive': {
+      const { leg } = next.journey;
+      if (leg) fly(next, leg.left);
+      break;
+    }
+    case 'postcards':
+      next.journey = {
+        ...next.journey,
+        postcards: [...STOP_IDS, ...RARE_POSTCARD_IDS],
       };
       break;
     case 'season':

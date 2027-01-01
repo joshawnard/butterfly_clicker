@@ -25,6 +25,7 @@ import {
 } from './config';
 import { DeityId } from './deities';
 import { isGoldenRipe, ripenGolden } from './golden';
+import { fly } from './journey';
 import { GameAction, gameReducer } from './reducer';
 import {
   availableBuildings,
@@ -541,6 +542,8 @@ const playStep = (start: GameState, dt: number, deity?: DeityId): GameState => {
   }
   state = advanceBy(state, dt, { maxStepSec: dt });
   if (state.sighting.active) state = act(state, { type: 'CLICK_SIGHTING' });
+  state = act(state, { type: 'OPEN_MAIL' });
+  state = act(state, { type: 'SEND_MONARCHS', way: 'wind' });
   if (isGoldenRipe(state)) {
     state = act(state, { type: 'OPEN_GOLDEN' });
     const best = [...PLOT_IDS].sort(
@@ -572,8 +575,9 @@ export const simulate = (
         advanceBy(state, offline, { events: false, maxStepSec: 10 }),
         deity
       );
-      // The golden chrysalis goes on ripening all day.
+      // The golden chrysalis and the Monarchs keep going all day.
       ripenGolden(state, DAY - intoDay - offline);
+      fly(state, DAY - intoDay - offline);
       t = dayStart + DAY;
     }
     recordMilestones(state, t, milestones);
