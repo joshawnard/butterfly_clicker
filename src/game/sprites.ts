@@ -1095,20 +1095,44 @@ export const SPRITES: Record<SpriteId, SpriteDef> = {
   },
 };
 
+/** `raised` is mid-flap: see raisedWings. */
+export type WingFrame = 'open' | 'closed' | 'raised';
+
+const WING_WIDTH = SPRITE_HALF_WIDTH - 1;
+/** Which columns of the open wing still show once it's half raised. */
+const RAISED_COLUMNS = [0, 1, 3, 4, 6];
+/** Antennae are drawn in the top rows, and stay put. */
+const ANTENNA_ROWS = 2;
+
+/**
+ * The open wings half raised, as seen from above: the same bright pattern,
+ * narrower. Flaps use this, so a flying butterfly keeps its colours; `closed`
+ * shows the duller underside, for one that has settled.
+ */
+export const raisedWings = (open: SpriteFrame): SpriteFrame =>
+  open.map((row, y) => {
+    const antenna = (x: number) => y < ANTENNA_ROWS && row[x] === 'a';
+    const wing = [...row]
+      .slice(0, WING_WIDTH)
+      .map((ch, x) => (antenna(x) ? '.' : ch));
+    const narrow = RAISED_COLUMNS.map((x) => wing[x]).join('');
+    return [...narrow.padStart(WING_WIDTH, '.'), row[WING_WIDTH]]
+      .map((ch, x) => (antenna(x) ? 'a' : ch))
+      .join('');
+  });
+
 const pictures = new Map<string, Picture>();
 
 /** A species' finished picture, made once: the drawn half and its mirror. */
-export const butterflyPicture = (
-  id: SpriteId,
-  frame: 'open' | 'closed'
-): Picture => {
+export const butterflyPicture = (id: SpriteId, frame: WingFrame): Picture => {
   const key = `${id}:${frame}`;
   let picture = pictures.get(key);
   if (!picture) {
     const def = SPRITES[id];
+    const rows = frame === 'raised' ? raisedWings(def.open) : def[frame];
     picture = mirrored(
       paint(
-        def[frame].map((half) => half + [...half].reverse().join('')),
+        rows.map((half) => half + [...half].reverse().join('')),
         def.palette
       )
     );

@@ -1,7 +1,12 @@
 import { useEffect, useRef } from 'react';
 
 import { PlotId } from '../game/config';
-import { SPRITES, SPRITE_SIZE, butterflyPicture } from '../game/sprites';
+import {
+  SPRITES,
+  SPRITE_SIZE,
+  WingFrame,
+  butterflyPicture,
+} from '../game/sprites';
 import { wingHabit, wingPose } from '../game/wings';
 import { toCanvas } from './toCanvas';
 
@@ -12,22 +17,22 @@ const ALPHA = 0.55;
 const SETTLE_SEC = 5;
 
 interface Wings {
-  /** Open, then closed, as drawn. */
-  frames: [HTMLCanvasElement, HTMLCanvasElement];
+  frames: Record<WingFrame, HTMLCanvasElement>;
   /** Size on screen. */
   size: number;
 }
 const wingCache = new Map<PlotId, Wings>();
 
-/** Both wing frames of a species, drawn once. */
+/** Every wing frame of a species, drawn once. */
 const wingsFor = (id: PlotId): Wings | null => {
   const cached = wingCache.get(id);
   if (cached) return cached;
   const open = toCanvas(butterflyPicture(id, 'open'));
   const closed = toCanvas(butterflyPicture(id, 'closed'));
-  if (!open || !closed) return null;
+  const raised = toCanvas(butterflyPicture(id, 'raised'));
+  if (!open || !closed || !raised) return null;
   const wings: Wings = {
-    frames: [open, closed],
+    frames: { open, closed, raised },
     size: Math.round(SPRITE_SIZE * PIXEL * SPRITES[id].size),
   };
   wingCache.set(id, wings);
@@ -106,7 +111,7 @@ const GardenSwarm = ({ ids, night }: { ids: string; night: boolean }) => {
         const pose = still
           ? 'open'
           : wingPose(air > 0 && habit.resting ? f.byDay : habit, t);
-        const img = frames[pose === 'open' ? 0 : 1];
+        const img = frames[pose];
         const x = f.x * (w - size) + Math.sin(t * f.speed + f.phase) * 12 * air;
         const y =
           (f.high * air + f.low * f.settled) * (h - size) +

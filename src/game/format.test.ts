@@ -1,5 +1,6 @@
 import {
   formatClimbing,
+  formatFineRate,
   formatDuration,
   formatShortDuration,
   formatLong,
@@ -78,6 +79,22 @@ describe('formatLong', () => {
     expect(formatLong(5_023_000_000, 'full')).toBe('5,023,000,000');
     expect(formatLong(1e40)).toMatch(/e40$/);
     expect(formatLong(Infinity)).toBe('∞');
+  });
+});
+
+describe('formatFineRate', () => {
+  test.each([
+    [0, '0'],
+    [2, '2'],
+    [345.67, '345.7'],
+    [9_999.4, '9,999.4'],
+    [27_034_567_890, '27.034B'],
+    [1e40, '1.00e40'],
+    [Infinity, '∞'],
+  ])('%s → %s', (value, text) => expect(formatFineRate(value)).toBe(text));
+
+  test('the full setting shows the whole number', () => {
+    expect(formatFineRate(27_034_567, 'full')).toBe('27,034,567');
   });
 });
 

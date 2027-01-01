@@ -61,7 +61,7 @@ const MOTES = Array.from({ length: 12 }, (_, i) => {
 });
 
 type Art = Record<
-  'caterpillar' | 'hanging' | 'ready' | 'open' | 'closed',
+  'caterpillar' | 'hanging' | 'ready' | 'open' | 'closed' | 'raised',
   HTMLCanvasElement | null
 >;
 const artCache = new Map<PlotId, Art>();
@@ -76,6 +76,7 @@ const artFor = (id: PlotId): Art => {
       ready: toCanvas(pictureOf(ready)),
       open: toCanvas(butterflyPicture(id, 'open')),
       closed: toCanvas(butterflyPicture(id, 'closed')),
+      raised: toCanvas(butterflyPicture(id, 'raised')),
     };
     artCache.set(id, art);
   }
@@ -377,11 +378,11 @@ const ChrysalisTree = () => {
           scale: 0.4 + age,
         });
       } else if (age < 1.5) {
-        const wings = Math.sin(age * 9) > 0 ? art.open : art.closed;
+        const wings = Math.sin(age * 9) > 0 ? art.open : art.raised;
         draw(g, wings, spot.x, spot.y + 11);
       } else {
         const up = age - 1.5;
-        const wings = Math.sin(age * 15) > 0 ? art.open : art.closed;
+        const wings = Math.sin(age * 15) > 0 ? art.open : art.raised;
         g.globalAlpha = Math.max(0, Math.min(1, 3 - up));
         draw(
           g,

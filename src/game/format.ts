@@ -109,6 +109,26 @@ export const formatSmallRate = (
     ? formatNumber(value, style, true)
     : value.toFixed(Math.abs(value) < 10 ? 2 : 1);
 
+/**
+ * The headline rate: three decimals once it's abbreviated (27.034B), so small
+ * gains show, and one below that.
+ */
+export const formatFineRate = (
+  value: number,
+  style: 'short' | 'full' = 'short'
+): string => {
+  const abs = Math.abs(value);
+  if (abs < 10_000) {
+    return value.toLocaleString('en-US', { maximumFractionDigits: 1 });
+  }
+  const tier = Math.floor(Math.log10(abs) / 3);
+  if (style === 'full' || !(tier < SUFFIXES.length)) {
+    return formatNumber(value, style);
+  }
+  const scaled = Math.floor((abs / 1000 ** tier) * 1000) / 1000;
+  return `${value < 0 ? '-' : ''}${scaled.toFixed(3)}${SUFFIXES[tier]}`;
+};
+
 /** Per-second rates keep one decimal so small rates don't show as 0. */
 export const formatRate = (value: number): string => {
   if (Math.abs(value) >= 100) return formatNumber(value);

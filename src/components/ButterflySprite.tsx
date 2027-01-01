@@ -4,11 +4,12 @@ import {
   SPRITE_SIZE,
   butterflyPicture,
   type SpriteId,
+  type WingFrame,
 } from '../game/sprites';
 import { aloftHabit, perchedHabit, wingHabit } from '../game/wings';
 import SpritePicture from './SpritePicture';
 
-type Frame = 'open' | 'closed';
+type Frame = WingFrame;
 
 interface Props {
   id: SpriteId;
@@ -98,14 +99,14 @@ export default function ButterflySprite({
     >
       {flying ? (
         <>
-          <Wings id={id} frame="closed" className="bsprite-closed" />
+          <Wings id={id} frame="raised" className="bsprite-raised" />
           <Wings id={id} frame="open" className="bsprite-open" />
         </>
       ) : perched ? (
         <>
           <Wings
             id={id}
-            frame={habit.resting === 'open' ? 'closed' : 'open'}
+            frame={habit.resting === 'open' ? 'raised' : 'open'}
             className="bsprite-flick"
           />
           <Wings
