@@ -20,7 +20,9 @@ import { DeityId } from './deities';
 import { phaseStart } from './daynight';
 import { applyEvent, canTrigger } from './events';
 import { pushLog } from './log';
+import { KEEPSAKE_IDS } from './rareGoods';
 import { Rng } from './rng';
+import { arrive, possibleFinds } from './trader';
 import {
   availableUpgrades,
   hasUpgrade,
@@ -61,6 +63,9 @@ export type DevOp =
   /** Land the travelling Monarchs, or collect every postcard. */
   | { op: 'arrive' }
   | { op: 'postcards' }
+  /** Bring the trader back now, or hand over every keepsake but one. */
+  | { op: 'trader' }
+  | { op: 'keepsakes' }
   /** Meet everything a New Season asks for (needs a deity). */
   | { op: 'season' }
   /** Own every upgrade on offer, for free. */
@@ -176,6 +181,13 @@ export const applyDev = (state: GameState, action: DevOp): GameState => {
         ...next.journey,
         postcards: [...STOP_IDS, ...RARE_POSTCARD_IDS],
       };
+      break;
+    case 'trader':
+      if (possibleFinds(next).length === 0) return state;
+      arrive(next, rng);
+      break;
+    case 'keepsakes':
+      next.trader = { ...next.trader, keepsakes: KEEPSAKE_IDS.slice(0, -1) };
       break;
     case 'season':
       if (!next.devotion.deity) return state;

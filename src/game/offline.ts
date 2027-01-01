@@ -15,6 +15,7 @@ import { fly, hasArrived } from './journey';
 import { placeName } from './journeyRoute';
 import { GameState, OfflineSummary } from './state';
 import { advanceBy } from './tick';
+import { passTrader } from './trader';
 
 /** Runs `elapsed` seconds as time away (capped at TIMING.maxOfflineSec). */
 export const catchUp = (state: GameState, seconds: number): GameState => {
@@ -31,6 +32,7 @@ export const catchUp = (state: GameState, seconds: number): GameState => {
   after = { ...after };
   ripenGolden(after, seconds - elapsed);
   fly(after, seconds - elapsed);
+  passTrader(after, seconds - elapsed, true);
   const { leg } = after.journey;
   const reached =
     leg && hasArrived(after) && !hasArrived(state)
@@ -88,6 +90,7 @@ export const catchUp = (state: GameState, seconds: number): GameState => {
       overwintered,
       goldenRipe: ripened,
       monarchsReached: reached,
+      traderCame: after.trader.visit !== null && state.trader.visit === null,
     },
   };
 };

@@ -6,16 +6,19 @@ import {
   GardenGnome,
   PHONE_LEFTS,
   RECEDE,
+  clearingAt,
   clearings,
   gardenDecor,
   onPhone,
   rowRise,
+  stallLeft,
 } from '../game/decor';
 import { rowTile } from '../game/pixelArt';
 import type { PlantSpriteDef } from '../game/plantSprites';
 import { BEE, GROUND_SPRITES, frontRow } from '../game/scenerySprites';
 import { GNOME_SPRITES, IDLE_GNOME } from '../game/villageSprites';
 import GardenDecor from './GardenDecor';
+import GardenStall from './GardenStall';
 import SpriteImg from './SpriteImg';
 
 const FRONT_PIXEL = 1.75;
@@ -60,6 +63,8 @@ interface Props {
   seed: number;
   /** Counts days, as some of what's out changes daily. */
   day: number;
+  /** The trader has moved in, stall and all. */
+  stall: boolean;
   /** Who's tending the flowers, as a comma-separated list. */
   gnomes: string;
 }
@@ -75,6 +80,7 @@ const GardenGround = ({
   seed,
   day,
   gnomes,
+  stall,
 }: Props) => {
   // Only a strip planted while you watch grows in, not one that was here when
   // you came back to the garden.
@@ -92,11 +98,13 @@ const GardenGround = ({
     };
   }, [upgrades]);
   const decor = useMemo(
-    () => gardenDecor(seed, expansions, upgrades, day),
-    [seed, expansions, upgrades, day]
+    () => gardenDecor(seed, expansions, upgrades, day, stall),
+    [seed, expansions, upgrades, day, stall]
   );
   const helpers = gnomes && !night ? (gnomes.split(',') as GardenGnome[]) : [];
-  const phone = onPhone(decor);
+  const stallAt = stallLeft(seed);
+  // On a phone the stall has the second place.
+  const phone = onPhone(decor).slice(0, stall ? 1 : 2);
 
   return (
     <div>
@@ -150,12 +158,13 @@ const GardenGround = ({
           {
             ...style,
             '--clear': clearings(
-              decor
-                .map((d) => d.left)
+              [...decor.map((d) => d.left), ...(stall ? [stallAt] : [])]
                 .sort((x, y) => x - y)
                 .map((l) => `${l}%`)
             ),
-            '--clear-phone': clearings(PHONE_LEFTS.slice(0, phone.length)),
+            '--clear-phone': clearings(
+              PHONE_LEFTS.slice(0, phone.length + (stall ? 1 : 0))
+            ),
           } as React.CSSProperties
         }
       />
@@ -167,6 +176,12 @@ const GardenGround = ({
             phoneLeft={PHONE_LEFTS[phone.indexOf(item)]}
           />
         ))}
+        {stall && (
+          <GardenStall
+            at={clearingAt(`${stallAt}%`)}
+            phoneAt={clearingAt(PHONE_LEFTS[phone.length])}
+          />
+        )}
       </div>
       {Array.from({ length: night ? 0 : bees }, (_, i) => (
         <span

@@ -2,6 +2,7 @@
 // missing is filled from a fresh game, so new resources and buildings load
 // as 0.
 
+import { FIND_IDS, KEEPSAKE_IDS, TRADER } from './rareGoods';
 import {
   HOME,
   RARE_POSTCARDS,
@@ -53,6 +54,8 @@ import {
   JourneyState,
   SeasonsState,
   TraderOrder,
+  TraderState,
+  emptyTrader,
   FONTS,
   GARDEN_LOOKS,
   THEMES,
@@ -252,6 +255,7 @@ export const sanitize = (state: GameState): GameState => {
     seasons: cleanSeasons(state.seasons),
     golden: cleanGolden(state.golden),
     journey: cleanJourney(state.journey),
+    trader: cleanTrader(state.trader),
     market: cleanMarket(state.market),
     gardenExpansions: Math.min(60, Math.floor(num(state.gardenExpansions))),
     rngSeed: num(state.rngSeed, fresh.rngSeed) >>> 0,
@@ -350,6 +354,35 @@ const cleanSeasons = (
   while (blessings.length > 0 && blessings.length < count)
     blessings.unshift(blessings[0]);
   return { count, blessings };
+};
+
+const cleanTrader = (t: Partial<TraderState> | undefined): TraderState => {
+  const fresh = emptyTrader();
+  if (!isObject(t)) return fresh;
+  const known = <T extends string>(list: unknown, ids: readonly T[]): T[] =>
+    ids.filter((id) => Array.isArray(list) && list.includes(id));
+  const keepsakes = known(t.keepsakes, KEEPSAKE_IDS);
+  const visit = isObject(t.visit)
+    ? (t.visit as Partial<NonNullable<TraderState['visit']>>)
+    : null;
+  const left = Math.min(TRADER.staySec, num(visit?.left));
+  return {
+    nextIn: Math.min(TRADER.maxGapSec, num(t.nextIn, fresh.nextIn)),
+    visit:
+      visit && left > 0
+        ? {
+            left,
+            finds: known(visit.finds, FIND_IDS),
+            keepsake:
+              KEEPSAKE_IDS.find(
+                (id) => id === visit.keepsake && !keepsakes.includes(id)
+              ) ?? null,
+          }
+        : null,
+    last: known(t.last, FIND_IDS),
+    keepsakes,
+    compass: t.compass === true,
+  };
 };
 
 const cleanGolden = (g: Partial<GoldenState> | undefined): GoldenState => {

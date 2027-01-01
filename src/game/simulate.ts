@@ -59,6 +59,7 @@ import {
 } from './selectors';
 import { GameState, createInitialState } from './state';
 import { advanceBy } from './tick';
+import { findPlots, passTrader } from './trader';
 
 export type Milestone =
   | `plot:${PlotId}`
@@ -398,9 +399,8 @@ const shop = (start: GameState, deity: DeityId = 'sun'): GameState => {
     }
 
     // Base upgrades: buy each once it's cheap relative to the bank.
-    // The bot never trades, so it skips the Trading Post too.
     for (const id of availableUpgrades(state)) {
-      if (!UPGRADES[id].species && id !== 'tradingPost') {
+      if (!UPGRADES[id].species) {
         state = tryUpgrade(state, id);
       }
     }
@@ -527,6 +527,18 @@ const recordMilestones = (
   mark('wonder', state.devotion.wondersBuilt.length > 0);
 };
 
+/** Everything the trader brings that it can pay for, on its best plot. */
+const buyRare = (start: GameState): GameState => {
+  let state = start;
+  if (!state.trader.visit) return state;
+  state = act(state, { type: 'BUY_KEEPSAKE' });
+  for (const find of state.trader.visit!.finds) {
+    const plot = findPlots(state, find).at(-1);
+    state = act(state, { type: 'BUY_FIND', find, plot });
+  }
+  return state;
+};
+
 /** One active step: clicks, a tick, a sighting click and shopping. */
 const playStep = (start: GameState, dt: number, deity?: DeityId): GameState => {
   let state = start;
@@ -544,6 +556,7 @@ const playStep = (start: GameState, dt: number, deity?: DeityId): GameState => {
   if (state.sighting.active) state = act(state, { type: 'CLICK_SIGHTING' });
   state = act(state, { type: 'OPEN_MAIL' });
   state = act(state, { type: 'SEND_MONARCHS', way: 'wind' });
+  state = buyRare(state);
   if (isGoldenRipe(state)) {
     state = act(state, { type: 'OPEN_GOLDEN' });
     const best = [...PLOT_IDS].sort(
@@ -578,6 +591,7 @@ export const simulate = (
       // The golden chrysalis and the Monarchs keep going all day.
       ripenGolden(state, DAY - intoDay - offline);
       fly(state, DAY - intoDay - offline);
+      passTrader(state, DAY - intoDay - offline, true);
       t = dayStart + DAY;
     }
     recordMilestones(state, t, milestones);

@@ -29,6 +29,8 @@ import { DEITIES, DeityId, OFFERING_LINES } from './deities';
 import { openGolden, spendDust } from './golden';
 import { depart, openMail } from './journey';
 import type { Way } from './journeyRoute';
+import { FindId, isResident } from './rareGoods';
+import { buyFind, buyKeepsake } from './trader';
 import { catchUp } from './offline';
 import { BandId } from './species';
 import { checkAchievements } from './achievements';
@@ -117,6 +119,9 @@ export type GameAction =
   | { type: 'SEND_MONARCHS'; way: Way }
   /** See what they sent when they arrive. */
   | { type: 'OPEN_MAIL' }
+  /** Buy one of the trader's rare finds; some are for a plot. */
+  | { type: 'BUY_FIND'; find: FindId; plot?: PlotId }
+  | { type: 'BUY_KEEPSAKE' }
   | { type: 'CLICK_SIGHTING' }
   | { type: 'LOAD'; state: GameState }
   | { type: 'RESET'; seed?: number }
@@ -645,6 +650,9 @@ export const gameReducer = (
             settings: state.settings,
             golden: state.golden,
             journey: state.journey,
+            trader: state.trader,
+            // A trader who has moved in is still there, stall and all.
+            upgrades: isResident(state.trader.keepsakes) ? ['tradingPost'] : [],
             lastSaved: state.lastSaved,
             logSeq: state.logSeq,
             market: { ...fresh.market, trades: state.market.trades },
@@ -678,6 +686,12 @@ export const gameReducer = (
 
     case 'OPEN_MAIL':
       return finish(openMail(state));
+
+    case 'BUY_FIND':
+      return finish(buyFind(state, action.find, action.plot));
+
+    case 'BUY_KEEPSAKE':
+      return finish(buyKeepsake(state));
 
     case 'CLICK_SIGHTING':
       return finish(clickSighting(state));

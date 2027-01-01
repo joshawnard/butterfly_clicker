@@ -5576,3 +5576,152 @@ textarea {
     transition: none;
   }
 }
+
+/* ---------- The trader's rare goods ---------- */
+.rare-goods {
+  margin-bottom: 1rem;
+}
+
+.rare-goods img {
+  display: block;
+  flex: none;
+  image-rendering: pixelated;
+}
+
+.wares,
+.keepsakes ul {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  gap: 0.6rem;
+  list-style: none;
+}
+
+.wares {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+}
+
+.ware {
+  display: flex;
+  align-items: start;
+  gap: 0.7rem;
+  padding: 0.7rem;
+  background: color-mix(in srgb, #ffc83d 20%, var(--surface-2));
+}
+
+.ware.is-keepsake {
+  background: color-mix(in srgb, var(--butterfly) 16%, var(--surface-2));
+}
+
+/* The button sits at the bottom, level with its neighbours. */
+.ware > div {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  align-items: start;
+  align-self: stretch;
+  gap: 0.35rem;
+}
+
+.ware p {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.35;
+}
+
+.ware select {
+  max-width: 100%;
+}
+
+.ware .btn-primary {
+  margin-top: auto;
+}
+
+.rare-none {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.keepsakes {
+  margin-top: 0.6rem;
+}
+
+.keepsakes summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.9rem;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.keepsakes summary::before {
+  content: '▸';
+  margin-right: -0.5rem;
+  color: var(--muted);
+}
+
+.keepsakes[open] summary::before {
+  content: '▾';
+}
+
+.keepsake-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.keepsakes i {
+  display: grid;
+  width: 33px;
+  height: 33px;
+  flex: none;
+  background: color-mix(in srgb, var(--muted) 16%, transparent);
+  color: var(--muted);
+  font-style: normal;
+  place-items: center;
+}
+
+.keepsakes ul {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr));
+}
+
+.keepsakes li {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.4rem 0.6rem;
+  background: var(--surface-2);
+}
+
+.keepsakes li i {
+  width: 44px;
+  height: 44px;
+}
+
+.keepsakes li span {
+  display: grid;
+  min-width: 0;
+}
+
+.keepsakes .is-missing {
+  color: var(--muted);
+}
+
+@media (max-width: 640px) {
+  .keepsake-row :is(img, i) {
+    width: 28px;
+    height: 28px;
+  }
+}
+
+.decor-stall .market-stall {
+  position: relative;
+}
+
+.stall-trinkets {
+  position: absolute;
+  inset: 0;
+}

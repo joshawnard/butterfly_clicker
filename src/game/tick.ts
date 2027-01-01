@@ -25,6 +25,7 @@ import { pushLog } from './log';
 import { ripenGolden } from './golden';
 import { fly } from './journey';
 import { Rng } from './rng';
+import { passTrader } from './trader';
 import {
   buildingProduction,
   caterpillarSpawnPerPlant,
@@ -397,13 +398,15 @@ export const advance = (
   updateMarket(next, dt, rng);
   updateSighting(next, dt, rng, live);
   next.stats.timePlayed += dt;
+  // What follows rolls its own luck from here.
+  next.rngSeed = rng.seed;
   ripenGolden(next, dt);
   fly(next, dt);
+  passTrader(next, dt, !live);
   checkAchievements(next);
   next.averageLight = false;
   next.clock = wrapClock(next.clock + dt);
 
-  next.rngSeed = rng.seed;
   return next;
 };
 

@@ -63,7 +63,8 @@ export const depart = (start: GameState, way: Way): GameState => {
   const size = partySize(start);
   const { journey } = start;
   const to = nextStop(journey.at);
-  const total = legSeconds(to, way);
+  const total = legSeconds(to, way) / (start.trader.compass ? 2 : 1);
+  state.trader = { ...start.trader, compass: false };
   state.plots[MIGRANT].butterflies -= size;
   const first = !journey.postcards.includes('canada');
   state.journey = {
