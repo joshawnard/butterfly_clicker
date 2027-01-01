@@ -317,6 +317,8 @@ const DevTools = () => {
             Ripen golden chrysalis
           </Tool>
           <Tool onClick={() => dev({ op: 'dust' })}>+5 gold dust</Tool>
+          <Tool onClick={() => dev({ op: 'arrive' })}>Land the Monarchs</Tool>
+          <Tool onClick={() => dev({ op: 'postcards' })}>All postcards</Tool>
           <Tool onClick={() => dev({ op: 'upgrades' })}>
             Get offered upgrades
           </Tool>

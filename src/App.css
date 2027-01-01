@@ -5272,3 +5272,307 @@ textarea {
     animation: none;
   }
 }
+
+/* ---------- The Monarch's journey ---------- */
+.journey img {
+  display: block;
+  image-rendering: pixelated;
+}
+
+.journey-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 0.9rem;
+}
+
+.journey-map {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 128 / 120;
+}
+
+.journey-map > :is(img, svg) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.path-south {
+  fill: #fff3cf;
+}
+
+.path-north {
+  fill: #d2f5b8;
+}
+
+.path-flown {
+  fill: #d9531e;
+}
+
+.map-stop {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+
+.map-stop i {
+  position: absolute;
+  top: -6px;
+  left: -6px;
+  box-sizing: border-box;
+  width: 12px;
+  height: 12px;
+  border: 3px solid #5b3217;
+  background: #fdf6e3;
+}
+
+.map-stop.is-been i {
+  background: #e8732a;
+}
+
+.map-stop b {
+  position: absolute;
+  top: 0;
+  padding: 0.05rem 0.4rem;
+  background: #fdf6e3;
+  box-shadow: 0 0 0 2px #7a4a28;
+  color: #33241a;
+  font-size: 0.78rem;
+  white-space: nowrap;
+  transform: translateY(-50%);
+}
+
+.map-stop.is-left b {
+  right: 13px;
+}
+
+.map-stop.is-right b {
+  left: 13px;
+}
+
+.map-party {
+  position: absolute;
+  width: 0;
+  height: 0;
+  transition:
+    left 0.5s linear,
+    top 0.5s linear;
+}
+
+.map-party .bsprite {
+  position: absolute;
+  transform: translate(-50%, -50%);
+}
+
+.journey-side {
+  display: grid;
+  min-width: 0;
+  gap: 0.7rem;
+}
+
+.journey-status,
+.journey-next,
+.journey-news {
+  padding: 0.6rem 0.7rem;
+  background: var(--surface-2);
+}
+
+.journey-status {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  background: color-mix(in srgb, var(--butterfly) 16%, var(--surface));
+}
+
+.journey-status .bsprite {
+  flex: none;
+}
+
+.journey-status > div {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+  gap: 0.3rem;
+}
+
+.journey-status .btn-primary {
+  justify-self: start;
+}
+
+.journey-flying {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.journey-flying b {
+  font-variant-numeric: tabular-nums;
+}
+
+.journey-ways {
+  display: grid;
+  margin-top: 0.5rem;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+}
+
+.journey-ways button {
+  display: grid;
+  align-content: start;
+  text-align: left;
+}
+
+.journey-ways span {
+  font-size: 0.85rem;
+}
+
+.journey-next .hint {
+  margin-bottom: 0;
+}
+
+.journey-news ul,
+.journey-gifts ul,
+.postcard-shelf {
+  display: grid;
+  margin: 0.4rem 0 0;
+  padding: 0;
+  gap: 0.5rem;
+  list-style: none;
+}
+
+.journey-gifts ul {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+}
+
+.journey-news li,
+.journey-gifts li {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.journey-gifts li {
+  padding: 0.4rem 0.6rem;
+  background: var(--surface-2);
+}
+
+.journey-news li img,
+.journey-gifts li img {
+  flex: none;
+}
+
+.journey-news li span,
+.journey-gifts li span {
+  display: grid;
+  min-width: 0;
+}
+
+.postcard-open {
+  margin: 0;
+  padding: 0.5rem;
+  background: var(--surface-2);
+}
+
+.postcard-open img,
+.postcard img {
+  width: 100%;
+  height: auto;
+}
+
+.postcard-open figcaption {
+  display: grid;
+  margin-top: 0.4rem;
+}
+
+.postcard-open figcaption span {
+  color: var(--butterfly);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.postcard-open figcaption p {
+  min-height: 2.8em;
+  margin: 0.2rem 0 0;
+  font-size: 0.9rem;
+  line-height: 1.4;
+}
+
+.journey-heading {
+  margin-top: 0.6rem;
+}
+
+.journey-heading > span {
+  color: var(--boost);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.postcard-shelf {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+
+.postcard-shelf li {
+  display: grid;
+}
+
+.postcard {
+  display: grid;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  align-content: start;
+  gap: 0.25rem;
+  padding: 0.35rem;
+  border: 0;
+  background: var(--surface-2);
+  font-size: 0.8rem;
+  text-align: left;
+}
+
+.postcard[aria-pressed='true'] {
+  --line: var(--accent);
+  --px: 3px;
+}
+
+:is(.postcard-shelf .is-rare .postcard, .postcard-open.is-rare) {
+  background: color-mix(in srgb, #ffc83d 24%, var(--surface-2));
+}
+
+.postcard.is-missing {
+  color: var(--muted);
+}
+
+.postcard-blank {
+  display: grid;
+  aspect-ratio: 64 / 40;
+  background: color-mix(in srgb, var(--muted) 18%, transparent);
+  font-size: 1.2rem;
+  place-items: center;
+}
+
+.journey-gifts {
+  margin-top: 0.8rem;
+}
+
+.journey-gifts summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+@media (max-width: 900px) {
+  .journey-cols {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .postcard-shelf {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .map-party {
+    transition: none;
+  }
+}

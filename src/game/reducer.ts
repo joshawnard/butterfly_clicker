@@ -27,6 +27,8 @@ import {
 } from './config';
 import { DEITIES, DeityId, OFFERING_LINES } from './deities';
 import { openGolden, spendDust } from './golden';
+import { depart, openMail } from './journey';
+import type { Way } from './journeyRoute';
 import { catchUp } from './offline';
 import { BandId } from './species';
 import { checkAchievements } from './achievements';
@@ -111,6 +113,10 @@ export type GameAction =
   | { type: 'DISMISS_GOLDEN' }
   /** Gold dust for a golden level. */
   | { type: 'SPEND_DUST'; plot: PlotId }
+  /** Send Monarchs on the next leg of their journey. */
+  | { type: 'SEND_MONARCHS'; way: Way }
+  /** See what they sent when they arrive. */
+  | { type: 'OPEN_MAIL' }
   | { type: 'CLICK_SIGHTING' }
   | { type: 'LOAD'; state: GameState }
   | { type: 'RESET'; seed?: number }
@@ -638,6 +644,7 @@ export const gameReducer = (
             stats: state.stats,
             settings: state.settings,
             golden: state.golden,
+            journey: state.journey,
             lastSaved: state.lastSaved,
             logSeq: state.logSeq,
             market: { ...fresh.market, trades: state.market.trades },
@@ -665,6 +672,12 @@ export const gameReducer = (
 
     case 'SPEND_DUST':
       return finish(spendDust(state, action.plot));
+
+    case 'SEND_MONARCHS':
+      return finish(depart(state, action.way));
+
+    case 'OPEN_MAIL':
+      return finish(openMail(state));
 
     case 'CLICK_SIGHTING':
       return finish(clickSighting(state));

@@ -4,6 +4,7 @@ import Achievements from './components/Achievements';
 import Buildings from './components/Buildings';
 import FlowerGarden from './components/FlowerGarden';
 import Icon, { IconText } from './components/Icon';
+import Journey from './components/Journey';
 import Market from './components/Market';
 import Gnomes from './components/Gnomes';
 import MushroomGarden from './components/MushroomGarden';
@@ -19,6 +20,7 @@ import Sighting from './components/Sighting';
 import Store from './components/Store';
 import TopBar from './components/TopBar';
 import VillageScene from './components/VillageScene';
+import { hasArrived, journeyOpen } from './game/journey';
 import { GameProvider } from './GameContext';
 import { useGame } from './useGame';
 import {
@@ -85,6 +87,7 @@ type TabId =
   | 'garden'
   | 'village'
   | 'market'
+  | 'journey'
   | 'shrine'
   | 'upgrades'
   | 'progress'
@@ -128,6 +131,14 @@ const useTabs = (): Tab[] => {
       visible: hasUpgrade(state, 'tradingPost'),
       // Nudge: an order you can fill, or a price well below usual.
       badge: canFillOrder(state) ? '📜' : bestDeal(state) ? '🔥' : undefined,
+    },
+    {
+      id: 'journey',
+      label: 'Journey',
+      icon: '🧭',
+      visible: journeyOpen(state),
+      // Something has come from your Monarchs.
+      badge: hasArrived(state) ? '!' : undefined,
     },
     {
       id: 'shrine',
@@ -315,6 +326,7 @@ const Game = () => {
               </div>
             )}
             {active === 'market' && <Market />}
+            {active === 'journey' && <Journey />}
             {active === 'shrine' && <Shrine />}
             {active === 'upgrades' && <Store />}
             {active === 'progress' && <Achievements />}

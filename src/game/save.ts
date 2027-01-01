@@ -3,6 +3,13 @@
 // as 0.
 
 import {
+  HOME,
+  RARE_POSTCARDS,
+  SILVER_SCALE,
+  STOP_IDS,
+  WAYS,
+} from './journeyRoute';
+import {
   ACHIEVEMENT_IDS,
   AchievementId,
   BUFF_IDS,
@@ -42,6 +49,8 @@ import {
   EventsState,
   MarketState,
   GoldenState,
+  JourneyLeg,
+  JourneyState,
   SeasonsState,
   TraderOrder,
   FONTS,
@@ -50,6 +59,7 @@ import {
   createInitialState,
   emptyDevotion,
   emptyGolden,
+  emptyJourney,
   emptyMarket,
   emptyPlot,
   mergeDeep,
@@ -241,6 +251,7 @@ export const sanitize = (state: GameState): GameState => {
     devotion: cleanDevotion(state.devotion),
     seasons: cleanSeasons(state.seasons),
     golden: cleanGolden(state.golden),
+    journey: cleanJourney(state.journey),
     market: cleanMarket(state.market),
     gardenExpansions: Math.min(60, Math.floor(num(state.gardenExpansions))),
     rngSeed: num(state.rngSeed, fresh.rngSeed) >>> 0,
@@ -356,6 +367,38 @@ const cleanGolden = (g: Partial<GoldenState> | undefined): GoldenState => {
     dust: Math.floor(num(g.dust)),
     opened: Math.floor(num(g.opened)),
     reveal: isPlot(g.reveal) ? g.reveal : null,
+  };
+};
+
+const cleanJourney = (j: Partial<JourneyState> | undefined): JourneyState => {
+  const fresh = emptyJourney();
+  if (!isObject(j)) return fresh;
+  const leg = isObject(j.leg) ? (j.leg as Partial<JourneyLeg>) : null;
+  const to = Math.floor(num(leg?.to));
+  const total = num(leg?.total);
+  return {
+    at: Math.min(HOME, Math.floor(num(j.at))),
+    leg:
+      leg && to >= 1 && to <= HOME && leg.way && leg.way in WAYS
+        ? {
+            to,
+            way: leg.way,
+            total,
+            left: Math.min(total, num(leg.left)),
+            size: Math.floor(num(leg.size)),
+          }
+        : null,
+    trips: Math.floor(num(j.trips)),
+    postcards: [
+      ...new Set(Array.isArray(j.postcards) ? j.postcards : []),
+    ].filter(
+      (id) =>
+        (STOP_IDS as readonly string[]).includes(id) || id in RARE_POSTCARDS
+    ),
+    sent: Math.floor(num(j.sent)),
+    scales: Math.min(SILVER_SCALE.max, Math.floor(num(j.scales))),
+    // Already opened, and in the journal: nothing is lost.
+    news: null,
   };
 };
 

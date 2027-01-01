@@ -1,6 +1,11 @@
 import { useGame } from '../useGame';
 import { SEASON, seasonReward } from '../game/config';
 import { DEITIES, DEITY_IDS } from '../game/deities';
+import {
+  RARE_POSTCARD_IDS,
+  STOP_IDS,
+  postcardIncome,
+} from '../game/journeyRoute';
 import { seasonsWith } from '../game/selectors';
 import WonderSprite from './WonderSprite';
 
@@ -14,7 +19,10 @@ const SeasonRecord = () => {
   const { count } = state.seasons;
   const { wondersBuilt } = state.devotion;
   const golden = Object.values(state.golden.levels).reduce((n, l) => n + l, 0);
-  if (count === 0 && wondersBuilt.length === 0 && golden === 0) return null;
+  const { postcards } = state.journey;
+  const cards = postcards.length;
+  if (count === 0 && wondersBuilt.length === 0 && golden === 0 && cards === 0)
+    return null;
   const income = Number(((1 + SEASON.gardenIncome) ** count).toFixed(2));
   return (
     <section className="card season-record" data-testid="season-record">
@@ -40,6 +48,13 @@ const SeasonRecord = () => {
         <p data-testid="season-golden">
           <strong>Golden butterflies:</strong> {golden} golden{' '}
           {golden === 1 ? 'level' : 'levels'}, and any gold dust you have
+        </p>
+      )}
+      {cards > 0 && (
+        <p data-testid="season-postcards">
+          <strong>Postcards:</strong> {cards} of{' '}
+          {STOP_IDS.length + RARE_POSTCARD_IDS.length}, garden income +
+          {Math.round(postcardIncome(postcards) * 100)}%
         </p>
       )}
       <ul className="season-gifts">

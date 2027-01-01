@@ -307,7 +307,7 @@ const habitatFor = (i: number): Cost =>
  */
 export const UNLOCK_LIFT: Partial<Record<number, number>> = {
   11: 2.5,
-  12: 6,
+  12: 10,
   13: 4,
   14: 2,
   15: 1.4,
@@ -2990,7 +2990,11 @@ export const GOLDEN = {
   edgeLevel: 10,
 };
 
-export const BUFF_IDS = ['massEmergence', 'kaleidoscopeBurst'] as const;
+export const BUFF_IDS = [
+  'massEmergence',
+  'kaleidoscopeBurst',
+  'milkweedFloss',
+] as const;
 export type BuffId = (typeof BUFF_IDS)[number];
 
 export interface BuffDef {
@@ -3015,6 +3019,14 @@ export const BUFFS: Record<BuffId, BuffDef> = {
     description: 'Click power ×777',
     durationSec: 13,
     effects: [mult('clickPower', 776)],
+  },
+  /** A gift from the Monarch's journey. */
+  milkweedFloss: {
+    id: 'milkweedFloss',
+    label: 'Milkweed floss',
+    description: 'Hatching +50%',
+    durationSec: 3_600,
+    effects: [mult('caterpillarSpawn', 0.5), mult('hatchRate', 0.5)],
   },
 };
 
