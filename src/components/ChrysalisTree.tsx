@@ -13,6 +13,7 @@ import {
   STAGE,
   Spot,
   crawl,
+  goldenSpot,
   plotPlaces,
   trunkX,
   treeShape,
@@ -26,6 +27,7 @@ import { gardenIncome, readyChrysalises } from '../game/selectors';
 import { butterflyPicture } from '../game/sprites';
 import { BIRDS, SQUIRREL, birdsAt, squirrelAt } from '../game/treeLife';
 import ButterflySprite from './ButterflySprite';
+import GoldenChrysalis from './GoldenChrysalis';
 import Icon from './Icon';
 import { toCanvas } from './toCanvas';
 
@@ -197,6 +199,7 @@ const ChrysalisTree = () => {
   const [tally, setTally] = useState<Tally | null>(null);
   const tallyTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const spots = useMemo(() => plotPlaces(tree), [tree]);
+  const gold = useMemo(() => goldenSpot(tree), [tree]);
   const seed = state.gardenSeed;
   const night = phaseAt(state.clock).phase === 'night';
   // Read as it draws, so the light moves without starting the loop again.
@@ -623,6 +626,11 @@ const ChrysalisTree = () => {
           />
         );
       })}
+      <GoldenChrysalis
+        pixel={tree.width < 280 ? 3 : 4}
+        x={gold.x * PIXEL}
+        y={gold.y * PIXEL}
+      />
       {tally && (
         <span
           key={tally.key}

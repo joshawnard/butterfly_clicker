@@ -10,6 +10,7 @@ import {
   TIMING,
   WONDER,
 } from './config';
+import { isGoldenRipe, ripenGolden } from './golden';
 import { GameState, OfflineSummary } from './state';
 import { advanceBy } from './tick';
 
@@ -24,6 +25,10 @@ export const catchUp = (state: GameState, seconds: number): GameState => {
     events: false,
     holdChrysalises: overwinter,
   });
+  // It keeps real time: what the cap leaves out still counts.
+  after = { ...after };
+  ripenGolden(after, seconds - elapsed);
+  const ripened = !isGoldenRipe(state) && isGoldenRipe(after);
   let overwintered = 0;
   if (overwinter) {
     const plots = { ...after.plots };
@@ -73,6 +78,7 @@ export const catchUp = (state: GameState, seconds: number): GameState => {
       wonderBuilt:
         (after.devotion.progress - state.devotion.progress) / WONDER.labor,
       overwintered,
+      goldenRipe: ripened,
     },
   };
 };

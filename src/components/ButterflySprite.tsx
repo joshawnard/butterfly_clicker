@@ -6,6 +6,7 @@ import {
   type SpriteId,
   type WingFrame,
 } from '../game/sprites';
+import { goldenButterfly } from '../game/goldenArt';
 import { aloftHabit, perchedHabit, wingHabit } from '../game/wings';
 import SpritePicture from './SpritePicture';
 
@@ -26,6 +27,8 @@ interface Props {
   night?: boolean;
   /** Screen pixels per sprite pixel, before the species' size scale. */
   pixel?: number;
+  /** Its golden version, from a golden chrysalis. */
+  golden?: boolean;
   /** Rare "sighting" variant: pulsing hue/brightness glow. */
   shimmer?: boolean;
   className?: string;
@@ -36,13 +39,18 @@ interface Props {
 const Wings = ({
   id,
   frame,
+  golden,
   className,
 }: {
   id: SpriteId;
   frame: Frame;
+  golden: boolean;
   className?: string;
 }) => (
-  <SpritePicture picture={butterflyPicture(id, frame)} className={className} />
+  <SpritePicture
+    picture={(golden ? goldenButterfly : butterflyPicture)(id, frame)}
+    className={className}
+  />
 );
 
 export default function ButterflySprite({
@@ -53,6 +61,7 @@ export default function ButterflySprite({
   at,
   night = false,
   pixel = 3,
+  golden = false,
   shimmer = false,
   className,
   style,
@@ -99,24 +108,40 @@ export default function ButterflySprite({
     >
       {flying ? (
         <>
-          <Wings id={id} frame="raised" className="bsprite-raised" />
-          <Wings id={id} frame="open" className="bsprite-open" />
+          <Wings
+            id={id}
+            golden={golden}
+            frame="raised"
+            className="bsprite-raised"
+          />
+          <Wings
+            id={id}
+            golden={golden}
+            frame="open"
+            className="bsprite-open"
+          />
         </>
       ) : perched ? (
         <>
           <Wings
             id={id}
+            golden={golden}
             frame={habit.resting === 'open' ? 'raised' : 'open'}
             className="bsprite-flick"
           />
           <Wings
             id={id}
+            golden={golden}
             frame={habit.resting ?? 'closed'}
             className="bsprite-held"
           />
         </>
       ) : (
-        <Wings id={id} frame={(animate && habit.resting) || frame} />
+        <Wings
+          id={id}
+          golden={golden}
+          frame={(animate && habit.resting) || frame}
+        />
       )}
     </svg>
   );

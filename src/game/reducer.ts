@@ -26,6 +26,7 @@ import {
   wonderUpgradeId,
 } from './config';
 import { DEITIES, DeityId, OFFERING_LINES } from './deities';
+import { openGolden, spendDust } from './golden';
 import { catchUp } from './offline';
 import { BandId } from './species';
 import { checkAchievements } from './achievements';
@@ -105,6 +106,11 @@ export type GameAction =
   | { type: 'RENOUNCE_DEITY' }
   /** Offer your deity their resource, for a devotion level. */
   | { type: 'MAKE_OFFERING' }
+  /** Open the golden chrysalis, once it's ripe. */
+  | { type: 'OPEN_GOLDEN' }
+  | { type: 'DISMISS_GOLDEN' }
+  /** Gold dust for a golden level. */
+  | { type: 'SPEND_DUST'; plot: PlotId }
   | { type: 'CLICK_SIGHTING' }
   | { type: 'LOAD'; state: GameState }
   | { type: 'RESET'; seed?: number }
@@ -631,6 +637,7 @@ export const gameReducer = (
             achievements: state.achievements,
             stats: state.stats,
             settings: state.settings,
+            golden: state.golden,
             lastSaved: state.lastSaved,
             logSeq: state.logSeq,
             market: { ...fresh.market, trades: state.market.trades },
@@ -649,6 +656,15 @@ export const gameReducer = (
         )
       );
     }
+
+    case 'OPEN_GOLDEN':
+      return finish(openGolden(state));
+
+    case 'DISMISS_GOLDEN':
+      return { ...state, golden: { ...state.golden, reveal: null } };
+
+    case 'SPEND_DUST':
+      return finish(spendDust(state, action.plot));
 
     case 'CLICK_SIGHTING':
       return finish(clickSighting(state));

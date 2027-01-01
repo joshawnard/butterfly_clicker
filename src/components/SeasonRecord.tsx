@@ -13,7 +13,8 @@ const SeasonRecord = () => {
   const { state } = useGame();
   const { count } = state.seasons;
   const { wondersBuilt } = state.devotion;
-  if (count === 0 && wondersBuilt.length === 0) return null;
+  const golden = Object.values(state.golden.levels).reduce((n, l) => n + l, 0);
+  if (count === 0 && wondersBuilt.length === 0 && golden === 0) return null;
   const income = Number(((1 + SEASON.gardenIncome) ** count).toFixed(2));
   return (
     <section className="card season-record" data-testid="season-record">
@@ -33,6 +34,12 @@ const SeasonRecord = () => {
             {count} {count === 1 ? 'season' : 'seasons'} finished:
           </strong>{' '}
           garden income ×{income}
+        </p>
+      )}
+      {golden > 0 && (
+        <p data-testid="season-golden">
+          <strong>Golden butterflies:</strong> {golden} golden{' '}
+          {golden === 1 ? 'level' : 'levels'}, and any gold dust you have
         </p>
       )}
       <ul className="season-gifts">

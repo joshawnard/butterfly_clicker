@@ -7,6 +7,7 @@ import {
   BUFFS,
   BuffId,
   EventId,
+  GOLDEN,
   BUILDINGS,
   BUILDING_IDS,
   DEITY_KINDS,
@@ -117,6 +118,12 @@ export const activeEffects = (state: GameState): Effect[] => {
   for (const deity of new Set(blessings)) {
     effects.push(...seasonReward(deity, seasonsWith(state, deity)).effects);
   }
+  for (const id of PLOT_IDS) {
+    const level = state.golden.levels[id];
+    if (!level) continue;
+    const bonus = level * GOLDEN.levelBonus;
+    effects.push(mult(`income.${id}`, bonus), mult(`growth.${id}`, bonus));
+  }
   effects.push(...lightEffects(lightOf(state)));
   return effects;
 };
@@ -142,6 +149,7 @@ const effectInputs = (state: GameState) => [
   state.buffs,
   state.devotion.deity,
   state.seasons,
+  state.golden.levels,
   lightOf(state),
 ];
 const modifierCache = new WeakMap<
