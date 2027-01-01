@@ -24,6 +24,7 @@ import {
   WONDER,
 } from './config';
 import { DeityId } from './deities';
+import { isGoldenRipe, ripenGolden } from './golden';
 import { GameAction, gameReducer } from './reducer';
 import {
   availableBuildings,
@@ -92,6 +93,8 @@ export interface SimulateOptions {
   schedule?: Schedule;
   /** The deity the bot follows once it raises a shrine. */
   deity?: DeityId;
+  /** Where to begin: a later season, say. A new garden without it. */
+  start?: GameState;
 }
 
 /** Share of the village the bot puts on its wonder. */
@@ -538,6 +541,13 @@ const playStep = (start: GameState, dt: number, deity?: DeityId): GameState => {
   }
   state = advanceBy(state, dt, { maxStepSec: dt });
   if (state.sighting.active) state = act(state, { type: 'CLICK_SIGHTING' });
+  if (isGoldenRipe(state)) {
+    state = act(state, { type: 'OPEN_GOLDEN' });
+    const best = [...PLOT_IDS].sort(
+      (a, b) => speciesIncome(state, b) - speciesIncome(state, a)
+    )[0];
+    state = act(state, { type: 'SPEND_DUST', plot: best });
+  }
   return shop(state, deity);
 };
 
@@ -545,8 +555,8 @@ export const simulate = (
   seconds: number,
   options: SimulateOptions = {}
 ): SimulationResult => {
-  const { seed = 1, stepSec = 1, schedule, deity } = options;
-  let state = createInitialState(seed);
+  const { seed = 1, stepSec = 1, schedule, deity, start } = options;
+  let state = start ?? createInitialState(seed);
   const milestones: SimulationResult['milestones'] = {};
   let t = 0;
   while (t < seconds) {
@@ -562,6 +572,8 @@ export const simulate = (
         advanceBy(state, offline, { events: false, maxStepSec: 10 }),
         deity
       );
+      // The golden chrysalis goes on ripening all day.
+      ripenGolden(state, DAY - intoDay - offline);
       t = dayStart + DAY;
     }
     recordMilestones(state, t, milestones);

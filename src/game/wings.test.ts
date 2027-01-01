@@ -24,8 +24,8 @@ describe('wing habits', () => {
     const flying = flock.filter((h) => !h.resting);
     expect(new Set(flying.map((h) => h.cycle)).size).toBe(flying.length);
     for (let t = 0; t < 20; t += 0.5) {
-      const closed = flying.filter((h) => wingPose(h, t) === 'closed');
-      expect(closed.length / flock.length).toBeLessThan(0.25);
+      const raised = flying.filter((h) => wingPose(h, t) === 'raised');
+      expect(raised.length / flock.length).toBeLessThan(0.25);
     }
   });
 

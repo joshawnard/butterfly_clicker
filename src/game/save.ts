@@ -13,6 +13,8 @@ import {
   JOBS,
   JOB_IDS,
   PLOT_IDS,
+  PlotId,
+  GOLDEN,
   RESOURCES,
   CHRYSALIS,
   DEVOTION,
@@ -39,6 +41,7 @@ import {
   DevotionState,
   EventsState,
   MarketState,
+  GoldenState,
   SeasonsState,
   TraderOrder,
   FONTS,
@@ -46,6 +49,7 @@ import {
   THEMES,
   createInitialState,
   emptyDevotion,
+  emptyGolden,
   emptyMarket,
   emptyPlot,
   mergeDeep,
@@ -236,6 +240,7 @@ export const sanitize = (state: GameState): GameState => {
     events: cleanEvents(state.events),
     devotion: cleanDevotion(state.devotion),
     seasons: cleanSeasons(state.seasons),
+    golden: cleanGolden(state.golden),
     market: cleanMarket(state.market),
     gardenExpansions: Math.min(60, Math.floor(num(state.gardenExpansions))),
     rngSeed: num(state.rngSeed, fresh.rngSeed) >>> 0,
@@ -335,6 +340,35 @@ const cleanSeasons = (
     blessings.unshift(blessings[0]);
   return { count, blessings };
 };
+
+const cleanGolden = (g: Partial<GoldenState> | undefined): GoldenState => {
+  const fresh = emptyGolden();
+  if (!isObject(g)) return fresh;
+  const isPlot = (v: unknown): v is PlotId =>
+    (PLOT_IDS as readonly unknown[]).includes(v);
+  return {
+    ripeness: Math.min(GOLDEN.ripeSec, num(g.ripeness)),
+    levels: Object.fromEntries(
+      PLOT_IDS.map((id) => [id, Math.floor(num(g.levels?.[id]))]).filter(
+        ([, level]) => (level as number) > 0
+      )
+    ),
+    dust: Math.floor(num(g.dust)),
+    opened: Math.floor(num(g.opened)),
+    reveal: isPlot(g.reveal) ? g.reveal : null,
+  };
+};
+
+/** Gardens from before the golden chrysalis: it has been ripening all along. */
+const withGolden = (json: Json): Json =>
+  isObject(json.golden)
+    ? json
+    : {
+        ...json,
+        golden: {
+          ripeness: num(isObject(json.stats) ? json.stats.timePlayed : 0),
+        },
+      };
 
 const cleanDeities = (list: unknown): DeityId[] => [
   ...new Set((Array.isArray(list) ? list : []).filter(isDeity)),
@@ -448,7 +482,7 @@ export const migrate = (data: unknown, seed = Date.now()): GameState => {
   const fed = (json.version as number) < 3 && num(json.population) > 0;
   if ((json.version as number) < 3) json = migrateV2(json);
   const state = sanitize(
-    mergeDeep(createInitialState(seed), json as Partial<GameState>)
+    mergeDeep(createInitialState(seed), withGolden(json) as Partial<GameState>)
   );
   return fed
     ? withLog(

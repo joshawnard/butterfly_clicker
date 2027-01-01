@@ -313,7 +313,7 @@ export const UNLOCK_LIFT: Partial<Record<number, number>> = {
   15: 1.4,
   18: 0.8,
   19: 0.5,
-  20: 0.33,
+  20: 0.41,
 };
 
 export const PLOTS = Object.fromEntries(
@@ -2973,6 +2973,21 @@ export const CHRYSALIS = {
    * open together when you return and set off Mass Emergence.
    */
   overwinterSec: 600,
+};
+
+/** The golden chrysalis: one at a time, ripening over most of a day. */
+export const GOLDEN = {
+  /** Real seconds it takes to ripen, all of them counted while you're away. */
+  ripeSec: 20 * 60 * 60,
+  /** Each golden level adds this much income and growth to its species. */
+  levelBonus: 0.1,
+  /** Gold dust one leaves, and what levelling a species you pick costs. */
+  dustEach: 1,
+  dustPerLevel: 5,
+  /** From this level a golden butterfly visits the plot now and then... */
+  visitLevel: 5,
+  /** ...and from this one the plot's sign has a gold edge. */
+  edgeLevel: 10,
 };
 
 export const BUFF_IDS = ['massEmergence', 'kaleidoscopeBurst'] as const;

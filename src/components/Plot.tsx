@@ -1,7 +1,7 @@
 import React from 'react';
 
 import { useGame } from '../useGame';
-import { BANDS, EVENTS, PLOTS, PlotId } from '../game/config';
+import { BANDS, EVENTS, GOLDEN, PLOTS, PlotId } from '../game/config';
 import { formatDuration, formatSmallRate } from '../game/format';
 import {
   caterpillarSprites,
@@ -74,7 +74,13 @@ const Plot = ({ plot }: { plot: PlotId }) => {
 
   return (
     <article
-      className={blessings.length > 0 ? 'plot plot-blessed' : 'plot'}
+      className={[
+        'plot',
+        blessings.length > 0 && 'plot-blessed',
+        (state.golden.levels[plot] ?? 0) >= GOLDEN.edgeLevel && 'plot-golden',
+      ]
+        .filter(Boolean)
+        .join(' ')}
       data-testid={`unlocked-plot-section-${plot}`}
     >
       {blessings.length > 0 && (

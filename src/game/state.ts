@@ -149,6 +149,28 @@ export interface SeasonsState {
   blessings: DeityId[];
 }
 
+/** The golden chrysalis and what it has given. Kept through New Seasons. */
+export interface GoldenState {
+  /** Seconds it has ripened, up to GOLDEN.ripeSec. */
+  ripeness: number;
+  /** Golden levels of each species that has any. */
+  levels: Partial<Record<PlotId, number>>;
+  /** Gold dust in hand. */
+  dust: number;
+  /** Golden chrysalises opened so far. */
+  opened: number;
+  /** The one just opened, until it's been admired. */
+  reveal: PlotId | null;
+}
+
+export const emptyGolden = (): GoldenState => ({
+  ripeness: 0,
+  levels: {},
+  dust: 0,
+  opened: 0,
+  reveal: null,
+});
+
 export interface ActiveEvent {
   id: EventId;
   remaining: number;
@@ -199,6 +221,8 @@ export interface OfflineSummary {
   wonderBuilt?: number;
   /** Butterflies that overwintered as chrysalises and opened on return. */
   overwintered?: number;
+  /** The golden chrysalis ripened while you were away. */
+  goldenRipe?: boolean;
 }
 
 /** Interface text sizes, smallest first. `compact` is the default. */
@@ -267,6 +291,7 @@ export interface GameState {
   hunger: HungerState;
   devotion: DevotionState;
   seasons: SeasonsState;
+  golden: GoldenState;
   market: MarketState;
   /** Times the Flower Garden has been expanded; each doubles its room. */
   gardenExpansions: number;
@@ -329,6 +354,7 @@ export const createInitialState = (seed = Date.now()): GameState => ({
   hunger: fedHunger(),
   devotion: emptyDevotion(),
   seasons: { count: 0, blessings: [] },
+  golden: emptyGolden(),
   market: emptyMarket(),
   gardenExpansions: 0,
   settings: {

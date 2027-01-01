@@ -149,8 +149,12 @@ const TWIG_HANGS = 6;
 
 const firstPlace = (tree: TreeShape) => tree.trunk + tree.half + 13;
 const lastPlace = (tree: TreeShape) => Math.min(tree.reach, tree.width) - 8;
+/** Half the width kept clear for the golden chrysalis, on its own branch. */
+const goldenRoom = (tree: TreeShape) => (tree.width < NARROW ? 9 : 11);
 const roomOn = (tree: TreeShape, apart: number) =>
-  Math.floor((lastPlace(tree) - firstPlace(tree)) / apart) + 1;
+  Math.floor(
+    (lastPlace(tree) - firstPlace(tree) - goldenRoom(tree) * 2) / apart
+  ) + 1;
 
 /** Branches for whatever the bough hasn't room for: twigs spread along it, or
  *  low limbs from the trunk where there's no width to spare. */
@@ -190,6 +194,26 @@ export const twigY = (tree: TreeShape, twig: Twig, x: number): number => {
 export const twigThick = (twig: Twig, x: number): number =>
   3.4 - 1.8 * Math.min(1, Math.max(0, (x - twig.from) / (twig.to - twig.from)));
 
+/**
+ * Where the golden chrysalis hangs: from the bough, in a gap past the end of a
+ * twig, or under the lowest limb, so there's nothing below it.
+ */
+export const goldenSpot = (tree: TreeShape): Spot => {
+  const first = firstPlace(tree);
+  const last = lastPlace(tree);
+  const { twigs } = tree;
+  const low = twigs.filter((t) => t.low).at(-1) ?? null;
+  const beside = low ? undefined : twigs[Math.ceil(twigs.length / 2) - 1];
+  const wanted = beside
+    ? beside.to + goldenRoom(tree)
+    : first + (last - first) * 0.45;
+  const x = Math.min(wanted, last - goldenRoom(tree));
+  const y = low
+    ? twigY(tree, low, x) + twigThick(low, x) / 2
+    : boughY(tree, x) + boughThick(tree, x) / 2;
+  return { x, y, twig: low, side: 1 };
+};
+
 const spotCache = new WeakMap<TreeShape, Spot[]>();
 
 /** Every place to hang: along the bough from the trunk outwards, then along
@@ -197,14 +221,19 @@ const spotCache = new WeakMap<TreeShape, Spot[]>();
 export const treeSpots = (tree: TreeShape): Spot[] => {
   let spots = spotCache.get(tree);
   if (!spots) {
-    const row = (n: number, from: number, to: number, twig: Twig | null) =>
-      Array.from({ length: n }, (_, i): Spot => {
-        const x = from + (i * (to - from)) / Math.max(1, n - 1);
+    const golden = goldenSpot(tree);
+    const row = (n: number, from: number, to: number, twig: Twig | null) => {
+      // Its branch-mates leave a gap around the golden chrysalis.
+      const gap = twig === golden.twig ? goldenRoom(tree) * 2 : 0;
+      return Array.from({ length: n }, (_, i): Spot => {
+        let x = from + (i * (to - from - gap)) / Math.max(1, n - 1);
+        if (gap && x > golden.x - gap / 2) x += gap;
         const y = twig
           ? twigY(tree, twig, x) + twigThick(twig, x) / 2
           : boughY(tree, x) + boughThick(tree, x) / 2;
         return { x, y, twig, side: i % 2 ? 1 : -1 };
       });
+    };
     const onTwigs = tree.twigs.reduce((n, t) => n + t.hangs, 0);
     const first = firstPlace(tree);
     const last = lastPlace(tree);

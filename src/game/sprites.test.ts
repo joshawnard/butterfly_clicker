@@ -8,6 +8,7 @@ import {
   SPRITE_IDS,
   SPRITE_SIZE,
   butterflyPicture,
+  raisedWings,
 } from './sprites';
 
 const FRAMES = ['open', 'closed'] as const;
@@ -90,6 +91,25 @@ describe('sprites', () => {
   });
 });
 
+describe('raised wings', () => {
+  test.each(SPRITE_IDS)(
+    '%s keeps its own colours, in a narrower shape',
+    (id) => {
+      const { open } = SPRITES[id];
+      const raised = raisedWings(open);
+      const count = (rows: readonly string[]) =>
+        rows.join('').replace(/[.]/g, '').length;
+      raised.forEach((row, y) => {
+        expect(row).toHaveLength(SPRITE_HALF_WIDTH);
+        expect(row[7]).toBe(open[y][7]);
+        for (const ch of row) expect(open[y] + '.').toContain(ch);
+      });
+      expect(count(raised)).toBeLessThan(count(open));
+      expect(count(raised)).toBeGreaterThan(count(open) * 0.4);
+    }
+  );
+});
+
 describe('<ButterflySprite />', () => {
   test('renders an svg holding the picture', () => {
     const { container } = render(
@@ -106,6 +126,6 @@ describe('<ButterflySprite />', () => {
       createElement(ButterflySprite, { id: 'lupine', animate: true })
     );
     expect(container.querySelector('image.bsprite-open')).not.toBeNull();
-    expect(container.querySelector('image.bsprite-closed')).not.toBeNull();
+    expect(container.querySelector('image.bsprite-raised')).not.toBeNull();
   });
 });

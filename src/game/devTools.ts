@@ -6,6 +6,7 @@ import {
   DayPhase,
   EVENTS,
   EventId,
+  GOLDEN,
   PLOT_IDS,
   PlotId,
   RESOURCE_IDS,
@@ -52,6 +53,9 @@ export type DevOp =
   | { op: 'plants'; count: number }
   /** Open the next plot for free. */
   | { op: 'plot' }
+  /** Ripen the golden chrysalis, or add enough gold dust for a level. */
+  | { op: 'golden' }
+  | { op: 'dust' }
   /** Meet everything a New Season asks for (needs a deity). */
   | { op: 'season' }
   /** Own every upgrade on offer, for free. */
@@ -148,6 +152,15 @@ export const applyDev = (state: GameState, action: DevOp): GameState => {
       next.plots[id].readyIn = CHRYSALIS.readySec;
       break;
     }
+    case 'golden':
+      next.golden = { ...next.golden, ripeness: GOLDEN.ripeSec };
+      break;
+    case 'dust':
+      next.golden = {
+        ...next.golden,
+        dust: next.golden.dust + GOLDEN.dustPerLevel,
+      };
+      break;
     case 'season':
       if (!next.devotion.deity) return state;
       for (const id of PLOT_IDS) next.plots[id].unlocked = true;

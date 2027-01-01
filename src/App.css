@@ -1,5 +1,7 @@
 /* ---------- Theme ---------- */
 :root {
+  /* A temporary boost: nectar gold. */
+  --boost: #a3600a;
   --bg: #bfd199;
   --surface: #fbf3dc;
   --surface-2: #f4e8c8;
@@ -43,6 +45,7 @@
    Settings), or whenever Dark is picked. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
+    --boost: #ffd166;
     --bg: #0c1024;
     --surface: #1c2556;
     --surface-2: #27326c;
@@ -84,6 +87,7 @@
 }
 
 :root[data-theme='dark'] {
+  --boost: #ffd166;
   --bg: #0c1024;
   --surface: #1c2556;
   --surface-2: #27326c;
@@ -472,6 +476,186 @@ textarea {
 .nectar > .mine-btn {
   grid-column: 1 / -1;
   margin-top: 0.4rem;
+}
+
+/* What's multiplying Nectar right now: beside "trillion", just over the rate,
+   in space that's otherwise empty so nothing moves when one starts. */
+.nectar-boosts {
+  position: relative;
+  grid-column: 2;
+  display: inline-flex;
+  align-items: center;
+  align-self: center;
+  gap: 0.2rem;
+  /* Never the tallest thing in its row. */
+  margin-block: -0.4rem;
+  padding-bottom: 0.2rem;
+  color: var(--boost);
+  font-size: 1.05rem;
+  animation: boost-in 0.5s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+/* Under a million there's no word: use the room beside the name instead. */
+.nectar-wordless .nectar-name {
+  grid-column: 1;
+}
+
+.nectar-wordless .nectar-boosts {
+  grid-row: 1;
+}
+
+.boost-icons {
+  display: inline-flex;
+}
+
+.boost-icon {
+  animation: boost-bob 1.6s ease-in-out infinite;
+}
+
+.boost-icon + .boost-icon {
+  margin-left: -0.35rem;
+}
+
+.boost-icon:nth-child(2n) {
+  animation-delay: -0.8s;
+}
+
+/* Runs down to when the first boost ends. */
+.boost-time {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 2px;
+  background: linear-gradient(
+    90deg,
+    var(--boost) var(--left),
+    color-mix(in srgb, var(--boost) 25%, transparent) var(--left)
+  );
+}
+
+.nectar-rate {
+  position: relative;
+}
+
+.nectar-fine {
+  position: relative;
+  display: inline-block;
+}
+
+.nectar-fine.boosted {
+  color: var(--boost);
+  animation: boost-glow 1.6s ease-in-out infinite;
+}
+
+/* Drops of nectar drifting up off the number. */
+.boost-motes i {
+  position: absolute;
+  bottom: 60%;
+  left: 15%;
+  width: 4px;
+  height: 4px;
+  background: #ffc83d;
+  opacity: 0;
+  pointer-events: none;
+  animation: boost-mote 1.8s ease-out infinite;
+}
+
+.boost-motes i:nth-child(2) {
+  left: 50%;
+  animation-delay: -0.6s;
+}
+
+.boost-motes i:nth-child(3) {
+  left: 85%;
+  animation-delay: -1.2s;
+}
+
+.rate-gain {
+  position: absolute;
+  /* Over "per second:", so it never hides a number. */
+  bottom: 0.1rem;
+  left: 0;
+  padding: 0.1rem 0.35rem;
+  background: var(--accent);
+  color: #fff;
+  font-size: 0.8rem;
+  line-height: 1.2;
+  pointer-events: none;
+  animation: rate-gain 1.8s ease-out forwards;
+}
+
+.nectar-clicking > .mine-btn {
+  animation: boost-button 0.7s ease-in-out infinite;
+}
+
+@keyframes boost-in {
+  from {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+}
+
+@keyframes boost-bob {
+  50% {
+    transform: translateY(-3px) rotate(6deg);
+  }
+}
+
+@keyframes boost-glow {
+  50% {
+    filter: brightness(1.25);
+    transform: scale(1.04);
+  }
+}
+
+@keyframes boost-mote {
+  0% {
+    opacity: 0;
+    transform: translateY(0);
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-1.3rem);
+  }
+}
+
+@keyframes rate-gain {
+  0% {
+    opacity: 0;
+    transform: translateY(0.6rem);
+  }
+  12%,
+  70% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-0.6rem);
+  }
+}
+
+@keyframes boost-button {
+  50% {
+    filter: brightness(1.3) saturate(1.2);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nectar-boosts,
+  .boost-icon,
+  .nectar-fine.boosted,
+  .nectar-clicking > .mine-btn {
+    animation: none;
+  }
+
+  .boost-motes {
+    display: none;
+  }
 }
 
 /* ---------- Gather ---------- */
@@ -1528,12 +1712,25 @@ textarea {
 
   .nectar-digits {
     grid-column: 1 / 3;
+    grid-row: 1;
     font-size: min(2.5rem, 18rem / var(--digits));
   }
 
   .nectar-word,
   .nectar-rate {
     font-size: 1.05rem;
+  }
+
+  /* At the end of the big number's line, unless that fills it. */
+  .nectar .nectar-boosts {
+    grid-row: 1;
+    grid-column: 2;
+    justify-self: end;
+    font-size: 0.95rem;
+  }
+
+  .nectar-long .nectar-boosts {
+    display: none;
   }
 
   /* Beside "trillion", to keep the pinned card short. */
@@ -1659,8 +1856,8 @@ textarea {
     infinite;
 }
 
-.bsprite--animate .bsprite-closed {
-  animation: wings-closed var(--wing-cycle, 6s) step-end var(--wing-delay, 0s)
+.bsprite--animate .bsprite-raised {
+  animation: wings-raised var(--wing-cycle, 6s) step-end var(--wing-delay, 0s)
     infinite;
 }
 
@@ -1678,7 +1875,7 @@ textarea {
   }
 }
 
-@keyframes wings-closed {
+@keyframes wings-raised {
   0%,
   8%,
   16% {
@@ -1697,8 +1894,8 @@ textarea {
   animation-name: aloft-open;
 }
 
-.bsprite--aloft .bsprite-closed {
-  animation-name: aloft-closed;
+.bsprite--aloft .bsprite-raised {
+  animation-name: aloft-raised;
 }
 
 @keyframes aloft-open {
@@ -1715,7 +1912,7 @@ textarea {
   }
 }
 
-@keyframes aloft-closed {
+@keyframes aloft-raised {
   0%,
   24%,
   48% {
@@ -1790,7 +1987,7 @@ textarea {
     opacity: 1;
   }
 
-  .bsprite--animate .bsprite-closed {
+  .bsprite--animate .bsprite-raised {
     animation: none;
     opacity: 0;
   }
@@ -1923,9 +2120,10 @@ textarea {
   }
 }
 
+/* Solid, since it sits over the tree and sky. */
 .badge-buff {
-  background: color-mix(in srgb, var(--butterfly) 18%, transparent);
-  color: var(--butterfly);
+  background: color-mix(in srgb, var(--butterfly) 22%, var(--surface));
+  color: color-mix(in srgb, var(--butterfly) 55%, var(--text));
 }
 
 /* ---------- Store and achievements ---------- */
@@ -4800,6 +4998,277 @@ textarea {
   .bee,
   .plot-fairy,
   .village-gnome {
+    animation: none;
+  }
+}
+
+/* ---------- The golden chrysalis ---------- */
+.golden-chrysalis {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  left: 50%;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  transform: translateX(-50%);
+  pointer-events: auto;
+}
+
+.golden-chrysalis.is-ripe {
+  cursor: pointer;
+}
+
+.golden-chrysalis:focus-visible {
+  outline: 3px solid var(--accent);
+}
+
+/* Its light, stronger as it ripens. */
+.golden-chrysalis::before {
+  content: '';
+  position: absolute;
+  inset: -1.5rem;
+  background: radial-gradient(
+    closest-side,
+    rgb(255 220 100 / 0.9),
+    rgb(255 214 90 / 0.4) 55%,
+    transparent
+  );
+  opacity: var(--ripe);
+  pointer-events: none;
+}
+
+.golden-chrysalis.is-ripe::before {
+  animation: golden-glow 2.4s ease-in-out infinite;
+}
+
+/* A pad of silk on the bark holds it. */
+.golden-hang {
+  position: relative;
+  display: block;
+  transform-origin: top center;
+  animation: golden-sway 5s ease-in-out infinite;
+}
+
+.golden-hang::before {
+  content: '';
+  display: block;
+  width: 8px;
+  height: 3px;
+  margin: 0 auto -1px;
+  background: #f4efe0;
+}
+
+.golden-hang img {
+  display: block;
+  image-rendering: pixelated;
+}
+
+.golden-chrysalis.is-ripe .golden-hang {
+  animation: golden-wriggle 4s ease-in-out infinite;
+}
+
+.golden-note {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  padding: 0.15rem 0.45rem;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+.golden-reveal {
+  position: absolute;
+  z-index: 6;
+  top: 50%;
+  left: 50%;
+  display: flex;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: calc(100% - 1rem);
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.7rem 1rem;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 0 0 3px #d79a2a;
+  font-size: 0.9rem;
+  line-height: 1.45;
+  text-align: left;
+  transform: translate(-50%, -50%);
+  animation: golden-arrive 0.6s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+
+.golden-prize {
+  display: grid;
+  flex: none;
+  padding: 0.5rem;
+  background: radial-gradient(closest-side, #ffe08a, transparent);
+  place-items: center;
+}
+
+.golden-name {
+  font-size: 1.1rem;
+}
+
+.golden-level {
+  color: var(--butterfly);
+  font-weight: 700;
+}
+
+.golden-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem 0.7rem;
+  margin-top: 0.4rem;
+  color: var(--boost);
+  font-weight: 600;
+}
+
+.golden-dust {
+  margin: 0.5rem 0;
+}
+
+.golden-dust strong {
+  color: var(--boost);
+}
+
+.golden-grid {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+  gap: 0.5rem;
+  list-style: none;
+}
+
+.golden-grid li {
+  display: flex;
+  min-height: 3rem;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.4rem 0.6rem;
+  background: var(--surface-2);
+}
+
+.golden-grid li.is-golden {
+  background: color-mix(in srgb, #ffc83d 22%, var(--surface-2));
+}
+
+.golden-grid .bsprite {
+  flex: none;
+}
+
+.golden-who small,
+.golden-grid button {
+  white-space: nowrap;
+}
+
+.golden-grid button {
+  flex: none;
+}
+
+.golden-who {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+  line-height: 1.3;
+}
+
+/* A golden one crosses the plot, then stays away most of a minute. */
+.golden-visit {
+  position: absolute;
+  z-index: 1;
+  top: 0.4rem;
+  left: 0;
+  opacity: 0;
+  pointer-events: none;
+  animation: golden-visit 60s linear infinite;
+}
+
+.bed-golden:not(.bed-tended) .bed-sign {
+  --line: #d79a2a;
+  --px: 3px;
+}
+
+.plot-golden {
+  border-color: #d79a2a;
+}
+
+@keyframes golden-glow {
+  50% {
+    opacity: 0.65;
+  }
+}
+
+@keyframes golden-sway {
+  0%,
+  100% {
+    transform: rotate(-2deg);
+  }
+  50% {
+    transform: rotate(2deg);
+  }
+}
+
+@keyframes golden-wriggle {
+  0%,
+  70%,
+  100% {
+    transform: rotate(0);
+  }
+  76%,
+  88% {
+    transform: rotate(-7deg);
+  }
+  82%,
+  94% {
+    transform: rotate(7deg);
+  }
+}
+
+@keyframes golden-arrive {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.6);
+  }
+}
+
+@keyframes golden-visit {
+  0% {
+    left: 0;
+    opacity: 0;
+  }
+  2% {
+    opacity: 1;
+  }
+  7% {
+    top: 1.4rem;
+  }
+  13% {
+    top: 0;
+    opacity: 1;
+  }
+  15%,
+  100% {
+    top: 0.8rem;
+    left: 85%;
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .golden-chrysalis.is-ripe::before,
+  .golden-hang,
+  .golden-chrysalis.is-ripe .golden-hang,
+  .golden-reveal,
+  .golden-visit {
     animation: none;
   }
 }

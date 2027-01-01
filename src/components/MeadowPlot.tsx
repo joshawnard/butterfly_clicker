@@ -1,7 +1,7 @@
 import React from 'react';
 
 import { useGame } from '../useGame';
-import { EVENTS, PLOTS, PlotId } from '../game/config';
+import { EVENTS, GOLDEN, PLOTS, PlotId } from '../game/config';
 import { phaseAt } from '../game/daynight';
 import { formatDuration } from '../game/format';
 import {
@@ -141,11 +141,13 @@ const MeadowPlot = ({ plot, tended, onTend }: Props) => {
     full >= 1 ? GATHERING.length : Math.ceil(full * (GATHERING.length - 1));
   const night = phaseAt(state.clock).phase === 'night';
   const blessings = plotBlessings(state, plot);
+  const golden = state.golden.levels[plot] ?? 0;
   const classes = [
     'bed',
     tended && 'bed-tended',
     full >= 1 && 'bed-ready',
     blessings.length > 0 && 'bed-blessed',
+    golden >= GOLDEN.edgeLevel && 'bed-golden',
   ];
 
   return (
@@ -208,6 +210,23 @@ const MeadowPlot = ({ plot, tended, onTend }: Props) => {
             );
           })}
         </span>
+        {golden >= GOLDEN.visitLevel && (
+          <span
+            aria-hidden
+            className="golden-visit"
+            data-testid={`golden-visit-${plot}`}
+            style={{ animationDelay: `${-PLOTS[plot].order * 17}s` }}
+          >
+            <ButterflySprite
+              id={plot}
+              animate
+              at="air"
+              golden
+              pixel={1.75}
+              seed={PLOTS[plot].order}
+            />
+          </span>
+        )}
         {plants > 0 && (
           <div className="critters">
             <div

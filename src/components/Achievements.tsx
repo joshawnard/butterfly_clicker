@@ -11,6 +11,7 @@ import { formatDuration } from '../game/format';
 import { achievementBonus } from '../game/selectors';
 import AchievementBadge from './AchievementBadge';
 import FieldGuide from './FieldGuide';
+import GoldenButterflies from './GoldenButterflies';
 import ProgressBar from './ProgressBar';
 import SeasonRecord from './SeasonRecord';
 
@@ -115,6 +116,7 @@ const Achievements = () => {
           ))}
         </dl>
       </section>
+      <GoldenButterflies />
       <FieldGuide />
     </>
   );

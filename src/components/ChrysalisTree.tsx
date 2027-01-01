@@ -13,6 +13,7 @@ import {
   STAGE,
   Spot,
   crawl,
+  goldenSpot,
   plotPlaces,
   trunkX,
   treeShape,
@@ -26,6 +27,7 @@ import { gardenIncome, readyChrysalises } from '../game/selectors';
 import { butterflyPicture } from '../game/sprites';
 import { BIRDS, SQUIRREL, birdsAt, squirrelAt } from '../game/treeLife';
 import ButterflySprite from './ButterflySprite';
+import GoldenChrysalis from './GoldenChrysalis';
 import Icon from './Icon';
 import { toCanvas } from './toCanvas';
 
@@ -61,7 +63,7 @@ const MOTES = Array.from({ length: 12 }, (_, i) => {
 });
 
 type Art = Record<
-  'caterpillar' | 'hanging' | 'ready' | 'open' | 'closed',
+  'caterpillar' | 'hanging' | 'ready' | 'open' | 'closed' | 'raised',
   HTMLCanvasElement | null
 >;
 const artCache = new Map<PlotId, Art>();
@@ -76,6 +78,7 @@ const artFor = (id: PlotId): Art => {
       ready: toCanvas(pictureOf(ready)),
       open: toCanvas(butterflyPicture(id, 'open')),
       closed: toCanvas(butterflyPicture(id, 'closed')),
+      raised: toCanvas(butterflyPicture(id, 'raised')),
     };
     artCache.set(id, art);
   }
@@ -196,6 +199,7 @@ const ChrysalisTree = () => {
   const [tally, setTally] = useState<Tally | null>(null);
   const tallyTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const spots = useMemo(() => plotPlaces(tree), [tree]);
+  const gold = useMemo(() => goldenSpot(tree), [tree]);
   const seed = state.gardenSeed;
   const night = phaseAt(state.clock).phase === 'night';
   // Read as it draws, so the light moves without starting the loop again.
@@ -377,11 +381,11 @@ const ChrysalisTree = () => {
           scale: 0.4 + age,
         });
       } else if (age < 1.5) {
-        const wings = Math.sin(age * 9) > 0 ? art.open : art.closed;
+        const wings = Math.sin(age * 9) > 0 ? art.open : art.raised;
         draw(g, wings, spot.x, spot.y + 11);
       } else {
         const up = age - 1.5;
-        const wings = Math.sin(age * 15) > 0 ? art.open : art.closed;
+        const wings = Math.sin(age * 15) > 0 ? art.open : art.raised;
         g.globalAlpha = Math.max(0, Math.min(1, 3 - up));
         draw(
           g,
@@ -622,6 +626,11 @@ const ChrysalisTree = () => {
           />
         );
       })}
+      <GoldenChrysalis
+        pixel={tree.width < 280 ? 3 : 4}
+        x={gold.x * PIXEL}
+        y={gold.y * PIXEL}
+      />
       {tally && (
         <span
           key={tally.key}

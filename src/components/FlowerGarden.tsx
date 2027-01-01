@@ -41,6 +41,8 @@ import Fireflies from './Fireflies';
 import GardenDeity from './GardenDeity';
 import GardenGround from './GardenGround';
 import GardenSwarm from './GardenSwarm';
+import GoldenChrysalis from './GoldenChrysalis';
+import GoldenReveal from './GoldenReveal';
 import Visitors from './Visitors';
 import GardenWonders from './GardenWonders';
 
@@ -211,7 +213,8 @@ const FlowerGarden = () => {
           upgrades={state.upgrades}
         />
         {/* Nearest of all, so no flowers grow across it. */}
-        {meadow && <ChrysalisTree />}
+        {meadow ? <ChrysalisTree /> : <GoldenChrysalis />}
+        <GoldenReveal />
         {phase !== 'day' && <Fireflies />}
         <Visitors />
       </div>

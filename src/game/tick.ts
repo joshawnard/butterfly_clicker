@@ -22,6 +22,7 @@ import { updateEvents } from './events';
 import { updateSighting } from './sightings';
 import { growCaterpillars, hatched, refine } from './formulas';
 import { pushLog } from './log';
+import { ripenGolden } from './golden';
 import { Rng } from './rng';
 import {
   buildingProduction,
@@ -395,6 +396,7 @@ export const advance = (
   updateMarket(next, dt, rng);
   updateSighting(next, dt, rng, live);
   next.stats.timePlayed += dt;
+  ripenGolden(next, dt);
   checkAchievements(next);
   next.averageLight = false;
   next.clock = wrapClock(next.clock + dt);

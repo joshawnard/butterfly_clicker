@@ -55,9 +55,9 @@ export const perchedHabit = (seed: number) => {
 export const wingPose = (
   { resting, cycle, offset }: WingHabit,
   seconds: number
-): 'open' | 'closed' => {
+): 'open' | 'closed' | 'raised' => {
   if (resting) return resting;
   const through = ((seconds + offset) % cycle) / cycle;
   if (through >= FLAPPING) return 'open';
-  return Math.floor((through / FLAPPING) * BEATS) % 2 === 0 ? 'closed' : 'open';
+  return Math.floor((through / FLAPPING) * BEATS) % 2 === 0 ? 'raised' : 'open';
 };

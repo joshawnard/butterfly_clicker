@@ -3,13 +3,19 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useGame } from '../useGame';
 import { useHeightVar } from '../useHeightVar';
 import { BASE_RESOURCE_IDS, BaseResourceId, RESOURCES } from '../game/config';
-import { formatRate } from '../game/format';
+import {
+  formatDuration,
+  formatFineRate,
+  formatSmallRate,
+} from '../game/format';
 import {
   discoveredMaterials,
   gatherPower,
+  nectarBoosts,
   resourceCap,
   resourceRates,
   storageOutlook,
+  totalKaleidoscopes,
 } from '../game/selectors';
 import DevTools from './DevTools';
 import Icon from './Icon';
@@ -98,6 +104,89 @@ const GatherButton = ({ id }: { id: BaseResourceId }) => {
   );
 };
 
+/** 7, 1.5 or 1.02: as many decimals as it takes to mean something. */
+const formatFactor = (factor: number) =>
+  `×${Number(factor.toFixed(factor < 1.1 ? 2 : 1)).toLocaleString('en-US')}`;
+
+/** What's boosting Nectar right now, by how much, and how long is left. */
+const Boosts = () => {
+  const { state } = useGame();
+  const { boosts, total } = nectarBoosts(state);
+  if (boosts.length === 0) return null;
+  const list = boosts
+    .map(
+      (b) =>
+        `${b.label} ${formatFactor(b.factor)}, ${formatDuration(b.remaining)} left`
+    )
+    .join('. ');
+  const next = boosts.reduce((a, b) => (b.remaining < a.remaining ? b : a));
+  return (
+    <span className="nectar-boosts" data-testid="nectar-boosts" title={list}>
+      <span className="sr-only">Boosted: {list}</span>
+      <span className="boost-icons" aria-hidden>
+        {boosts.map((b) => (
+          <span key={b.id + b.label} className="boost-icon">
+            <Icon char={b.icon} />
+          </span>
+        ))}
+      </span>
+      <strong aria-hidden>{formatFactor(total)}</strong>
+      <span
+        className="boost-time"
+        aria-hidden
+        style={
+          {
+            '--left': `${Math.min(100, (100 * next.remaining) / next.durationSec)}%`,
+          } as React.CSSProperties
+        }
+      />
+    </span>
+  );
+};
+
+/** Nectar a second. Each release pops up what it added, however small. */
+const NectarRate = ({ boosted }: { boosted: boolean }) => {
+  const { state } = useGame();
+  const { numberFormat } = state.settings;
+  const rate = resourceRates(state).crystalis;
+  const groups = totalKaleidoscopes(state);
+  const [seen, setSeen] = useState({ groups, rate });
+  const [gain, setGain] = useState<Pop | null>(null);
+  if (seen.groups !== groups || seen.rate !== rate) {
+    setSeen({ groups, rate });
+    if (groups > seen.groups && rate > seen.rate) {
+      const text = `+${formatSmallRate(rate - seen.rate, numberFormat)}`;
+      setGain({ key: groups, text });
+    }
+  }
+  return (
+    <span className="nectar-rate" data-testid="rate-crystalis">
+      <span className="nectar-per">per second:</span>{' '}
+      <span className={boosted ? 'nectar-fine boosted' : 'nectar-fine'}>
+        {formatFineRate(rate, numberFormat)}
+        {boosted && (
+          <span className="boost-motes" aria-hidden>
+            <i />
+            <i />
+            <i />
+          </span>
+        )}
+      </span>
+      {gain && (
+        <span
+          key={gain.key}
+          className="rate-gain"
+          data-testid="rate-gain"
+          aria-hidden
+          onAnimationEnd={() => setGain(null)}
+        >
+          ▲ {gain.text}
+        </span>
+      )}
+    </span>
+  );
+};
+
 /**
  * The one number the whole game is about: how much, and how fast. It stays in
  * view while everything under it scrolls. The digits get a line to themselves
@@ -110,10 +199,19 @@ export const NectarCard = () => {
   const amount = state.resources.crystalis;
   const rate = resourceRates(state).crystalis;
   const [digits, word] = fmtLong(amount).split(' ');
+  const boosted = nectarBoosts(state).boosts.length > 0;
+  const clicking = state.buffs.some((b) => b.id === 'kaleidoscopeBurst');
   return (
     <section
       aria-label={label}
-      className="card nectar"
+      className={[
+        'card nectar',
+        !word && 'nectar-wordless',
+        digits.length > 8 && 'nectar-long',
+        clicking && 'nectar-clicking',
+      ]
+        .filter(Boolean)
+        .join(' ')}
       data-testid="nectar"
       ref={card}
       style={
@@ -136,10 +234,8 @@ export const NectarCard = () => {
         </span>
         {word && <span className="nectar-word"> {word}</span>}
       </span>
-      <span className="nectar-rate" data-testid="rate-crystalis">
-        <span className="nectar-per">per second:</span>{' '}
-        {formatRate(rate).replace('+', '')}
-      </span>
+      <Boosts />
+      <NectarRate boosted={boosted} />
       <GatherButton id="crystalis" />
     </section>
   );

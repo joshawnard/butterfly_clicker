@@ -5,6 +5,9 @@ import {
   ACHIEVEMENTS,
   BLEND_UPGRADE_IDS,
   BUFFS,
+  BuffId,
+  EventId,
+  GOLDEN,
   BUILDINGS,
   BUILDING_IDS,
   DEITY_KINDS,
@@ -115,6 +118,12 @@ export const activeEffects = (state: GameState): Effect[] => {
   for (const deity of new Set(blessings)) {
     effects.push(...seasonReward(deity, seasonsWith(state, deity)).effects);
   }
+  for (const id of PLOT_IDS) {
+    const level = state.golden.levels[id];
+    if (!level) continue;
+    const bonus = level * GOLDEN.levelBonus;
+    effects.push(mult(`income.${id}`, bonus), mult(`growth.${id}`, bonus));
+  }
   effects.push(...lightEffects(lightOf(state)));
   return effects;
 };
@@ -140,6 +149,7 @@ const effectInputs = (state: GameState) => [
   state.buffs,
   state.devotion.deity,
   state.seasons,
+  state.golden.levels,
   lightOf(state),
 ];
 const modifierCache = new WeakMap<
@@ -750,6 +760,79 @@ export const resourceRates = (state: GameState): Record<ResourceId, number> => {
     }
   }
   return rates;
+};
+
+/** Something temporary that's raising Nectar a second right now. */
+export interface NectarBoost {
+  id: BuffId | EventId;
+  label: string;
+  icon: string;
+  /** What it multiplies the whole rate by. */
+  factor: number;
+  remaining: number;
+  durationSec: number;
+}
+
+const BOOST_ICONS: Partial<Record<BuffId | EventId, string>> = {
+  massEmergence: '🦋',
+  festival: '🎉',
+  fairyBloom: '🧚',
+  midnightFeast: '🍄',
+};
+
+/** Boosts too small to notice, like a bloom on a tiny plot, don't count. */
+const SMALLEST_BOOST = 1.01;
+
+/**
+ * Every temporary boost to Nectar a second, and what they come to together.
+ * Each is measured by working out the rate without it, so it's what you're
+ * really getting. Day and night aren't here: they have their own badge.
+ */
+export const nectarBoosts = (
+  state: GameState
+): { boosts: NectarBoost[]; total: number } => {
+  const { buffs, events } = state;
+  if (buffs.length + events.active.length === 0)
+    return { boosts: [], total: 1 };
+  const rate = resourceRates(state).crystalis;
+  const without = (
+    keptBuffs: GameState['buffs'],
+    keptEvents: ActiveEvent[]
+  ): number => {
+    const bare = resourceRates({
+      ...state,
+      // Its own list, so the real state's effects stay cached.
+      upgrades: [...state.upgrades],
+      buffs: keptBuffs,
+      events: { ...events, active: keptEvents },
+    }).crystalis;
+    return bare > 0 ? rate / bare : 1;
+  };
+  const boosts = [
+    ...buffs.map((b) => ({
+      id: b.id,
+      label: BUFFS[b.id].label,
+      factor: without(
+        buffs.filter((o) => o !== b),
+        events.active
+      ),
+      remaining: b.remaining,
+      durationSec: BUFFS[b.id].durationSec,
+    })),
+    ...events.active.map((e) => ({
+      id: e.id,
+      label: eventLabel(e).replace('🧚 ', ''),
+      factor: without(
+        buffs,
+        events.active.filter((o) => o !== e)
+      ),
+      remaining: e.remaining,
+      durationSec: EVENTS[e.id].durationSec ?? e.remaining,
+    })),
+  ]
+    .filter((b) => b.factor >= SMALLEST_BOOST)
+    .map((b) => ({ ...b, icon: BOOST_ICONS[b.id] ?? '✨' }));
+  return { boosts, total: boosts.length > 0 ? without([], []) : 1 };
 };
 
 /** Where a store is heading, and how soon it gets there. */

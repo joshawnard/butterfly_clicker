@@ -313,6 +313,10 @@ const DevTools = () => {
           <Tool onClick={() => dev({ op: 'chrysalises' })}>
             Ready chrysalises
           </Tool>
+          <Tool onClick={() => dev({ op: 'golden' })}>
+            Ripen golden chrysalis
+          </Tool>
+          <Tool onClick={() => dev({ op: 'dust' })}>+5 gold dust</Tool>
           <Tool onClick={() => dev({ op: 'upgrades' })}>
             Get offered upgrades
           </Tool>
